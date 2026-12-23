@@ -3,7 +3,7 @@
 #include "source/media_stream.h"
 
 #include <ksmedia.h>
-#include <mfsensorgroup.h> // needs ks headers first
+
 
 using winrt::check_hresult;
 using winrt::com_ptr;

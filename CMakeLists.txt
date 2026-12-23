@@ -16,9 +16,20 @@ add_library(deskcam_source SHARED
   src/source/dll.cpp src/source/media_source.cpp src/source/media_stream.cpp src/source/exports.def)
 target_link_libraries(deskcam_source PRIVATE core mfplat mfuuid mfsensorgroup ole32 windowsapp)
 
+add_executable(DeskCam WIN32
+  src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/capture.cpp src/app/sources.cpp
+  src/app/virtual_camera.cpp src/app/setup.cpp src/app/app.rc src/app/app.manifest)
+target_link_libraries(DeskCam PRIVATE
+  core mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
+add_dependencies(DeskCam deskcam_source)
+
 add_executable(core_tests tests/core_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
 
-add_executable(source_tests tests/source_tests.cpp)
+add_executable(e2e_tests tests/e2e_tests.cpp src/app/app.manifest)
+target_link_libraries(e2e_tests PRIVATE core mfplat mf mfreadwrite mfuuid dwmapi user32 gdi32 ole32 windowsapp)
+add_dependencies(e2e_tests DeskCam)
+
+add_executable(source_teststests/source_tests.cpp)
 target_link_libraries(source_tests PRIVATE core mfplat mf mfreadwrite mfuuid ole32 windowsapp)
 add_dependencies(source_tests deskcam_source)

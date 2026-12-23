@@ -66,8 +66,9 @@ ChannelMemory ChannelMemory::Map(HANDLE section)
 
 ChannelMemory ChannelMemory::Create(const std::wstring& userSid)
 {
-    // SYSTEM and LOCAL SERVICE own it; the one user may read and write; medium integrity.
-    const std::wstring sddl = L"D:P(A;;GA;;;SY)(A;;GA;;;LS)(A;;GRGW;;;" + userSid + L")S:(ML;;NW;;;ME)";
+    // Full access for SYSTEM, LOCAL SERVICE and the creator; the one user may read and
+    // write; medium integrity, so the app can write to memory a service made.
+    const std::wstring sddl = L"D:P(A;;GA;;;SY)(A;;GA;;;LS)(A;;GA;;;OW)(A;;GRGW;;;" + userSid + L")S:(ML;;NW;;;ME)";
     SECURITY_ATTRIBUTES sa{ sizeof(sa) };
     if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
             sddl.c_str(), SDDL_REVISION_1, &sa.lpSecurityDescriptor, nullptr))

@@ -1,5 +1,5 @@
 // COM entry points and the activation object that Windows creates from our CLSID.
-#include "source/media_source.h"
+#include "source/media_stream.h"
 
 #include "core/camera_ids.h"
 #include "core/frame_channel.h"

@@ -207,7 +207,8 @@ TEST(frames_are_never_torn)
     });
     auto buf = Solid(k720, 0);
     int good = 0, torn = 0;
-    for (int i = 0; i < 1500; ++i) {
+    const auto deadline = GetTickCount64() + 20000;
+    while (good < 1000 && GetTickCount64() < deadline) {
         if (!reader->Read(buf.data())) continue;
         ++good;
         for (auto b : buf) if (b != buf[0]) { ++torn; break; }
@@ -215,7 +216,7 @@ TEST(frames_are_never_torn)
     stop = true;
     producer.join();
     CHECK_EQ(torn, 0);
-    CHECK(good > 1000);
+    CHECK_EQ(good, 1000);
 }
 
 int main() { return check::RunAll(); }

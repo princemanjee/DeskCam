@@ -1,0 +1,84 @@
+// Windows.Graphics.Capture in, a scaled picture with black bars out.
+#pragma once
+#include <unknwn.h>
+#include <winrt/base.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Graphics.h>
+#include <winrt/Windows.Graphics.Capture.h>
+#include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
+
+#include <d3d11_1.h>
+
+#include "app/sources.h"
+#include "core/geometry.h"
+
+namespace deskcam {
+
+// A GPU device. Each thread that captures has its own.
+struct Gpu {
+    Gpu();
+    winrt::com_ptr<ID3D11Device> device;
+    winrt::com_ptr<ID3D11DeviceContext> context;
+    winrt::Windows::Graphics::DirectX::Direct3D11::IDirect3DDevice winrtDevice{ nullptr };
+};
+
+class Capture {
+public:
+    Capture(const Gpu& gpu, const Source& source);
+    ~Capture();
+    Capture(const Capture&) = delete;
+
+    // Moves on to the newest frame. False when the picture has not changed.
+    bool Poll();
+
+    ID3D11Texture2D* Texture() const { return texture_.get(); } // Null before the first frame.
+    Size Content() const { return content_; }                    // The used top-left part of it.
+
+private:
+    const Gpu& gpu_;
+    winrt::Windows::Graphics::Capture::GraphicsCaptureItem item_{ nullptr };
+    winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool pool_{ nullptr };
+    winrt::Windows::Graphics::Capture::GraphicsCaptureSession session_{ nullptr };
+    winrt::Windows::Graphics::Capture::Direct3D11CaptureFrame frame_{ nullptr }; // Held, so its texture is not reused.
+    winrt::Windows::Graphics::SizeInt32 poolSize_{};
+    winrt::com_ptr<ID3D11Texture2D> texture_;
+    Size content_;
+};
+
+// Scales a texture into a frame of a fixed size with the GPU's video processor.
+class Renderer {
+public:
+    // Format is DXGI_FORMAT_NV12 or DXGI_FORMAT_B8G8R8A8_UNORM.
+    Renderer(const Gpu& gpu, Size frame, DXGI_FORMAT format);
+
+    // Calls use(const D3D11_MAPPED_SUBRESOURCE&) with the finished picture.
+    template <class Use>
+    void Render(ID3D11Texture2D* source, Size content, Use&& use)
+    {
+        Draw(source, content);
+        D3D11_MAPPED_SUBRESOURCE map{};
+        winrt::check_hresult(gpu_.context->Map(readable_.get(), 0, D3D11_MAP_READ, 0, &map));
+        use(map);
+        gpu_.context->Unmap(readable_.get(), 0);
+    }
+
+    Size Frame() const { return frame_; }
+
+private:
+    void Draw(ID3D11Texture2D* source, Size content);
+    void Prepare(Size texture);
+
+    const Gpu& gpu_;
+    const Size frame_;
+    Size input_;
+    winrt::com_ptr<ID3D11VideoDevice> videoDevice_;
+    winrt::com_ptr<ID3D11VideoContext1> videoContext_;
+    winrt::com_ptr<ID3D11VideoProcessorEnumerator> enumerator_;
+    winrt::com_ptr<ID3D11VideoProcessor> processor_;
+    winrt::com_ptr<ID3D11Texture2D> target_;
+    winrt::com_ptr<ID3D11Texture2D> readable_;
+    winrt::com_ptr<ID3D11VideoProcessorOutputView> targetView_;
+    const bool nv12_;
+};
+
+}
