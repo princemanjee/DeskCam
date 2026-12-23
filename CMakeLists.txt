@@ -16,6 +16,14 @@ add_library(deskcam_source SHARED
   src/source/dll.cpp src/source/media_source.cpp src/source/media_stream.cpp src/source/exports.def)
 target_link_libraries(deskcam_source PRIVATE core mfplat mfuuid mfsensorgroup ole32 windowsapp)
 
+# The same source gives the same DLL, byte for byte, in any folder. DeskCam compares its
+# DLL with the installed one, so a rebuild without changes does not ask for setup again.
+cmake_path(NATIVE_PATH CMAKE_SOURCE_DIR source_dir)
+foreach(target core deskcam_source)
+  target_compile_options(${target} PRIVATE /Brepro "/d1trimfile:${source_dir}\\")
+endforeach()
+target_link_options(deskcam_source PRIVATE /Brepro /INCREMENTAL:NO /DEBUG:NONE)
+
 add_executable(DeskCam WIN32
   src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/capture.cpp src/app/sources.cpp
   src/app/virtual_camera.cpp src/app/setup.cpp src/app/app.rc src/app/app.manifest)
