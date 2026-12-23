@@ -5,6 +5,7 @@
 
 #include <windowsx.h>
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -13,6 +14,9 @@ namespace deskcam {
 namespace {
 constexpr UINT_PTR kTimer = 1;
 constexpr UINT kPreviewMs = 66;
+// Posted, never called directly: a screen reader selects by sending messages from its
+// own process, and COM (so capture too) refuses to work while such a message is handled.
+constexpr UINT kStartPreview = WM_APP + 1;
 
 // Layout in 96-dpi pixels.
 constexpr int kMargin = 12, kListWidth = 320, kPreviewWidth = 480, kPreviewHeight = 270, kButtonHeight = 30, kButtonWidth = 140;
@@ -70,6 +74,35 @@ void StartPreview(Picker& p)
     InvalidateRect(p.window, &r, FALSE);
 }
 
+void FillList(Picker& p, const std::optional<Source>& selected)
+{
+    int select = -1;
+    SetWindowRedraw(p.list, FALSE);
+    ListBox_ResetContent(p.list);
+    for (auto& s : p.sources) {
+        const int at = ListBox_AddString(p.list, s.label.c_str());
+        if (selected && s.SameAs(*selected)) select = at;
+    }
+    ListBox_SetCurSel(p.list, select);
+    SetWindowRedraw(p.list, TRUE);
+    InvalidateRect(p.list, nullptr, TRUE);
+}
+
+// Windows open, close and change title while the picker is open.
+void Refresh(Picker& p)
+{
+    if (!p.list) return;
+    auto now = ListSources();
+    const bool same = std::equal(now.begin(), now.end(), p.sources.begin(), p.sources.end(),
+        [](const Source& a, const Source& b) { return a.SameAs(b) && a.label == b.label; });
+    if (same) return;
+    const int at = ListBox_GetCurSel(p.list);
+    const auto selected = at >= 0 ? std::optional(p.sources[at]) : std::nullopt;
+    p.sources = std::move(now);
+    FillList(p, selected);
+    if (at >= 0 && ListBox_GetCurSel(p.list) < 0) PostMessageW(p.window, kStartPreview, 0, 0); // It closed: clear the preview.
+}
+
 void UpdatePreview(Picker& p)
 {
     if (!p.capture) return;
@@ -125,9 +158,18 @@ LRESULT CALLBACK PickerProc(HWND window, UINT message, WPARAM wp, LPARAM lp)
     Picker& p = *g_picker;
     switch (message) {
     case WM_COMMAND:
-        if (LOWORD(wp) == IDC_LIST && HIWORD(wp) == LBN_SELCHANGE) StartPreview(p);
+        if (LOWORD(wp) == IDC_LIST && HIWORD(wp) == LBN_SELCHANGE) PostMessageW(window, kStartPreview, 0, 0);
         else if (LOWORD(wp) == IDC_USE || (LOWORD(wp) == IDC_LIST && HIWORD(wp) == LBN_DBLCLK)) Use(p);
         else if (LOWORD(wp) == IDCANCEL) DestroyWindow(window);
+        return 0;
+    case WM_ACTIVATE:
+        if (LOWORD(wp) != WA_INACTIVE) {
+            Refresh(p);
+            SetFocus(p.list);
+        }
+        return 0;
+    case kStartPreview:
+        StartPreview(p);
         return 0;
     case WM_TIMER:
         UpdatePreview(p);
@@ -213,12 +255,7 @@ void OpenPicker(HINSTANCE instance, const std::optional<Source>& current, std::f
     Child(p, L"BUTTON", L"Use this source", BS_DEFPUSHBUTTON, IDC_USE, right - kButtonWidth * 2 - 8, row, kButtonWidth, kButtonHeight);
     Child(p, L"BUTTON", L"Cancel", 0, IDCANCEL, right - kButtonWidth, row, kButtonWidth, kButtonHeight);
 
-    int select = -1;
-    for (auto& s : p.sources) {
-        const int at = ListBox_AddString(p.list, s.label.c_str());
-        if (current && s.SameAs(*current)) select = at;
-    }
-    ListBox_SetCurSel(p.list, select);
+    FillList(p, current);
     StartPreview(p);
     SetTimer(window, kTimer, kPreviewMs, nullptr);
     ShowWindow(window, SW_SHOW);

@@ -21,6 +21,7 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 | The source window is minimised | Windows stops drawing it, so the last picture stays until it is restored. |
 | The resolution changes | The camera is removed and added again, so a running call must select DeskCam again. |
 | DeskCam is started twice | The running copy opens its picker. |
+| Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
 | A window blocks capture (DRM, password managers) | It is black. This is Windows policy. |
 
 ## Setup

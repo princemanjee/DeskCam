@@ -266,7 +266,7 @@ public:
         CHECK_EQ(ProcessCount(L"DeskCam.exe"), 0);
         STARTUPINFOW si{ sizeof(si) };
         CHECK(CreateProcessW(L"DeskCam.exe", nullptr, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &process));
-        if (!WaitFor([] { return Tray() && Picker(); })) {
+        if (!WaitFor([] { return Tray() && Picker() && IsWindowVisible(Picker()); })) { // Shown last, when complete.
             TerminateProcess(process.hProcess, 1); // No destructor runs after a failed constructor.
             check::Fail(__FILE__, __LINE__, "DeskCam did not open. Is this build set up? Run build\\DeskCam.exe --install");
         }
@@ -282,6 +282,25 @@ public:
     static HWND Picker() { return FindWindowW(DESKCAM_PICKER_CLASS, nullptr); }
     static void Command(int id) { SendMessageW(Tray(), WM_COMMAND, id, 0); }
 
+    // An empty preview is black with grey text; every source in this test has strong colours.
+    static bool PreviewHasPicture(HWND picker)
+    {
+        RECT list, client;
+        GetWindowRect(GetDlgItem(picker, IDC_LIST), &list);
+        MapWindowPoints(nullptr, picker, reinterpret_cast<POINT*>(&list), 2);
+        GetClientRect(picker, &client);
+        HDC dc = GetDC(picker);
+        int coloured = 0;
+        for (int y = 40; y < client.bottom - 60; y += 5)
+            for (int x = list.right + 20; x < client.right - 20; x += 5) {
+                const COLORREF c = GetPixel(dc, x, y);
+                const int r = GetRValue(c), g = GetGValue(c), b = GetBValue(c);
+                if (std::max({ r, g, b }) - std::min({ r, g, b }) > 100) ++coloured;
+            }
+        ReleaseDC(picker, dc);
+        return coloured > 50;
+    }
+
     static void Choose(const std::wstring& label)
     {
         if (!Picker()) PostMessageW(Tray(), WM_COMMAND, IDM_CHOOSE, 0);
@@ -291,7 +310,7 @@ public:
         CHECK(at != LB_ERR);
         SendMessageW(list, LB_SETCURSEL, at, 0);
         SendMessageW(picker, WM_COMMAND, MAKEWPARAM(IDC_LIST, LBN_SELCHANGE), reinterpret_cast<LPARAM>(list));
-        Sleep(400); // Let the preview draw.
+        CHECK(WaitFor([&] { return PreviewHasPicture(picker); }));
         PostMessageW(picker, WM_COMMAND, IDC_USE, 0);
         CHECK(WaitFor([] { return !Picker(); }));
     }
@@ -397,6 +416,27 @@ TEST(window_as_camera_from_pick_to_quit)
     CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
     CHECK(WaitFor([] { return DeskCams().empty(); }));
     CHECK_EQ(ProcessCount(L"DeskCam.exe"), 0);
+}
+
+TEST(picker_lists_a_window_opened_after_it)
+{
+    DeskCamApp app;
+    HWND list = GetDlgItem(app.Picker(), IDC_LIST);
+    const auto find = [&](const wchar_t* label) {
+        return SendMessageW(list, LB_FINDSTRING, WPARAM(-1), reinterpret_cast<LPARAM>(label));
+    };
+    SendMessageW(list, LB_SETCURSEL, find(L"Monitor "), 0);
+    CHECK_EQ(find(kPatternTitle), LRESULT(LB_ERR));
+    {
+        Pattern pattern;
+        SendMessageW(app.Picker(), WM_ACTIVATE, WA_ACTIVE, 0); // The person clicks the picker again.
+        CHECK(find(kPatternTitle) != LB_ERR);
+        CHECK_EQ(SendMessageW(list, LB_GETCURSEL, 0, 0), find(L"Monitor ")); // The choice is kept.
+    }
+    SendMessageW(app.Picker(), WM_ACTIVATE, WA_ACTIVE, 0);
+    CHECK_EQ(find(kPatternTitle), LRESULT(LB_ERR));
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
+    CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
 }
 
 TEST(camera_disappears_when_the_app_is_killed)
