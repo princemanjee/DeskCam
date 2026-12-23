@@ -1,0 +1,10 @@
+{
+  "name": "deskcam",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "check": "bun scripts/build.ts --test",
+    "e2e": "bun scripts/build.ts --e2e"
+  }
+}

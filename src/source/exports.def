@@ -1,0 +1,4 @@
+LIBRARY deskcam_source
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow   PRIVATE

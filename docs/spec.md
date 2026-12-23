@@ -1,0 +1,32 @@
+# DeskCam v1 spec
+
+DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a tray app for Windows 11 (build 22000 or later).
+
+## What v1 does
+
+- **Pick a source.** Tray menu > *Choose source...* lists the monitors and the open windows, with a live preview of the selected one. *Use this source* makes it the picture. The picker opens by itself when DeskCam starts.
+- **Be a camera.** Choosing a source starts the camera. Any app that uses Windows cameras can select it.
+- **Follow the window.** Moving, resizing or covering the window does not break the picture. The whole window is always shown, aspect kept, with black bars where it does not fill the frame.
+- **Switch live.** Choosing another source changes the picture inside a running call. The call does not have to reselect the camera.
+- **Start / stop.** *Stop camera* removes the camera from Windows; *Start camera* brings it back with the same source.
+- **Resolution.** 1280x720 (default) or 1920x1080, both at 30 fps. The choice is remembered.
+- **Quit.** The camera disappears, and no DeskCam process is left. The same is true if DeskCam crashes.
+- **Idle cost.** DeskCam captures only while an app is reading the camera or the picker is open.
+
+## Behaviour at the edges
+
+| Case | Result |
+| --- | --- |
+| The source window closes | The camera stays and turns black; a tray notification asks for another source. |
+| The source window is minimised | Windows stops drawing it, so the last picture stays until it is restored. |
+| The resolution changes | The camera is removed and added again, so a running call must select DeskCam again. |
+| DeskCam is started twice | The running copy opens its picker. |
+| A window blocks capture (DRM, password managers) | It is black. This is Windows policy. |
+
+## Setup
+
+Windows loads the camera's media source inside its own camera service, so the source DLL must be registered for the whole machine **once**, as administrator. DeskCam offers this at first start (`DeskCam.exe --install`); `DeskCam.exe --uninstall` undoes it. Normal use needs no administrator rights.
+
+## What v1 does not do
+
+Audio, effects, overlays, scenes, more than one source at a time, recording, streaming, a signed installer, start with Windows, Windows 10.
