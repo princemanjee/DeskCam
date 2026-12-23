@@ -127,9 +127,9 @@ void Engine::Run(std::stop_token stop)
         SetWaitableTimer(timer.get(), &due, 0, nullptr, nullptr, FALSE);
         try {
             Tick(live, source, version);
-        } catch (const winrt::hresult_error& e) {
+        } catch (...) {
             // The GPU was reset, or the source cannot be captured now. Start over.
-            OutputDebugStringW((L"DeskCam: " + std::wstring(e.message()) + L"\n").c_str());
+            OutputDebugStringW((L"DeskCam: " + std::wstring(winrt::to_message()) + L"\n").c_str());
             live = {};
             Sleep(kRetryMs);
             continue;

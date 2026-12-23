@@ -266,7 +266,10 @@ public:
         CHECK_EQ(ProcessCount(L"DeskCam.exe"), 0);
         STARTUPINFOW si{ sizeof(si) };
         CHECK(CreateProcessW(L"DeskCam.exe", nullptr, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &process));
-        CHECK(WaitFor([] { return Tray() && Picker(); }));
+        if (!WaitFor([] { return Tray() && Picker(); })) {
+            TerminateProcess(process.hProcess, 1); // No destructor runs after a failed constructor.
+            check::Fail(__FILE__, __LINE__, "DeskCam did not open. Is this build set up? Run build\\DeskCam.exe --install");
+        }
     }
     ~DeskCamApp()
     {

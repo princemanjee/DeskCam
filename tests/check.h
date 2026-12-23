@@ -36,6 +36,14 @@ inline int RunAll()
         } catch (const std::exception& e) {
             ++failed;
             std::printf("FAIL  %s\n      %s\n", c.name, e.what());
+#ifdef CPPWINRT_VERSION // Include this header after winrt/base.h to see these messages.
+        } catch (const winrt::hresult_error& e) {
+            ++failed;
+            std::printf("FAIL  %s\n      0x%08X %s\n", c.name, unsigned(e.code()), winrt::to_string(e.message()).c_str());
+#endif
+        } catch (...) {
+            ++failed;
+            std::printf("FAIL  %s\n      unknown exception\n", c.name);
         }
         std::fflush(stdout);
     }

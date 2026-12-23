@@ -35,7 +35,11 @@ public:
     Size Content() const { return content_; }                    // The used top-left part of it.
 
 private:
+    void StartSession();
+    void CloseSession() noexcept;
+
     const Gpu& gpu_;
+    uint64_t cutOffAt_ = 0; // When a resize cut off the newest frame; 0 if it is whole.
     winrt::Windows::Graphics::Capture::GraphicsCaptureItem item_{ nullptr };
     winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool pool_{ nullptr };
     winrt::Windows::Graphics::Capture::GraphicsCaptureSession session_{ nullptr };

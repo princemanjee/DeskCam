@@ -33,6 +33,7 @@ Gpu::Gpu()
 
 namespace {
 constexpr auto kPixelFormat = wdx::DirectXPixelFormat::B8G8R8A8UIntNormalized;
+constexpr uint64_t kResizeWaitMs = 100;
 constexpr int kPoolFrames = 3; // One is held for repeats; two keep the capture flowing.
 }
 
@@ -47,7 +48,14 @@ Capture::Capture(const Gpu& gpu, const Source& source) : gpu_(gpu)
     poolSize_ = item_.Size();
     poolSize_.Width = std::max(poolSize_.Width, 1);
     poolSize_.Height = std::max(poolSize_.Height, 1);
-    pool_ = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(gpu.winrtDevice, kPixelFormat, kPoolFrames, poolSize_);
+    StartSession();
+}
+
+void Capture::StartSession()
+{
+    // The last picture stays usable: texture_ keeps it alive without its pool.
+    CloseSession();
+    pool_ = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(gpu_.winrtDevice, kPixelFormat, kPoolFrames, poolSize_);
     session_ = pool_.CreateCaptureSession(item_);
 
     using winrt::Windows::Foundation::Metadata::ApiInformation;
@@ -63,11 +71,22 @@ Capture::Capture(const Gpu& gpu, const Source& source) : gpu_(gpu)
     session_.StartCapture();
 }
 
-Capture::~Capture()
+Capture::~Capture() { CloseSession(); }
+
+// The frame goes first: it belongs to the pool, and closing it after the pool fails.
+void Capture::CloseSession() noexcept
 {
-    if (frame_) frame_.Close();
-    if (session_) session_.Close();
-    if (pool_) pool_.Close();
+    const auto close = [](auto& object) {
+        try {
+            if (object) object.Close();
+        } catch (const winrt::hresult_error&) {
+            // The GPU or the source is already gone.
+        }
+        object = nullptr;
+    };
+    close(frame_);
+    close(session_);
+    close(pool_);
 }
 
 bool Capture::Poll()
@@ -77,7 +96,15 @@ bool Capture::Poll()
         if (newest) newest.Close();
         newest = next;
     }
-    if (!newest) return false;
+    if (!newest) {
+        // The last frame was cut off by a resize, and a still window sends no other.
+        // A new session always starts with a whole frame.
+        if (cutOffAt_ && GetTickCount64() > cutOffAt_ + kResizeWaitMs) {
+            cutOffAt_ = 0;
+            StartSession();
+        }
+        return false;
+    }
 
     if (frame_) frame_.Close();
     frame_ = newest;
@@ -87,7 +114,9 @@ bool Capture::Poll()
 
     const auto size = frame_.ContentSize();
     content_ = { uint32_t(std::clamp(size.Width, 1, poolSize_.Width)), uint32_t(std::clamp(size.Height, 1, poolSize_.Height)) };
+    cutOffAt_ = 0;
     if (size != poolSize_ && size.Width > 0 && size.Height > 0) {
+        cutOffAt_ = GetTickCount64();
         // The window was resized: later frames come in the new size.
         poolSize_ = size;
         pool_.Recreate(gpu_.winrtDevice, kPixelFormat, kPoolFrames, poolSize_);

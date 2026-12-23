@@ -275,9 +275,12 @@ void App::Quit()
 }
 }
 
-int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR arguments, int)
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 {
-    const std::wstring option = arguments;
+    int count = 0;
+    wchar_t** words = CommandLineToArgvW(GetCommandLineW(), &count);
+    const std::wstring option = count > 1 ? words[1] : L"";
+    LocalFree(words);
     if (option == L"--install" || option == L"--uninstall") {
         if (!IsElevated()) return RunElevated(option.c_str());
         return option == L"--install" ? Install() : Uninstall();
