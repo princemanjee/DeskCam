@@ -1,8 +1,11 @@
 // Runs scripts/pages.ts in a throwaway repository whose origin is a local bare repository.
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+// Each test starts dozens of git processes. On a busy PC that can pass the usual 5 seconds.
+setDefaultTimeout(30_000);
 
 let dir: string, repo: string, origin: string;
 
