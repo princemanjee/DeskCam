@@ -30,7 +30,7 @@ public func fit(_ content: CGSize, into frame: FrameSize) -> CGRect {
 ///
 /// While a window is captured, macOS covers its close, minimise and zoom buttons with a small "sharing" button.
 /// That button is a window of its own, always 66x20, and centred in the title bar, also when the bar holds a
-/// toolbar or the app draws it. `others` are the other windows of the same app on screen. All in screen
+/// toolbar. For an app that places its buttons itself it stays at the standard place, which gives 32. `others` are the other windows of the same app on screen. All in screen
 /// points with y down.
 public func titleBarHeight(window: CGRect, others: [CGRect]) -> CGFloat? {
     let button = others.first {

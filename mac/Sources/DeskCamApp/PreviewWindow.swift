@@ -35,8 +35,6 @@ final class PreviewWindow: NSObject, NSWindowDelegate {
         window.contentAspectRatio = NSSize(width: 16, height: 9)
         window.contentMinSize = NSSize(width: 320, height: 180)
         window.isReleasedWhenClosed = false
-        // Or a captured monitor would show the preview inside the preview. `--args -previewInCaptures YES` is for tests.
-        if !UserDefaults.standard.bool(forKey: "previewInCaptures") { window.sharingType = .none }
         window.delegate = self
         engine.feed.add(picture)
     }

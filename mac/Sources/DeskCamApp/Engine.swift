@@ -24,6 +24,7 @@ public final class Engine {
     private var filter: SCContentFilter?
     private var capture: ScreenCapture?
     private var watcher: WindowWatcher?
+    private var isPaused = false
     private var measuredBar: CGFloat?
 
     public init(settings: UserDefaults = .standard) {
@@ -61,6 +62,7 @@ public final class Engine {
     /// Starts again with the last source.
     public func start() {
         guard let filter else { return }
+        isPaused = false
         let old = endCapture()
         let new = ScreenCapture(filter: filter, feed: feed)
         capture = new
@@ -92,8 +94,20 @@ public final class Engine {
         }
     }
 
+    /// Ends the capture but not the frames: they go on with the last picture, until `resume` or `choose`.
+    public func pause() async {
+        guard let old = endCapture() else { return }
+        isPaused = true
+        await old.stop()
+    }
+
+    public func resume() {
+        if isPaused { start() }
+    }
+
     public func stop() {
         guard state != .nothingChosen, state != .stopped else { return }
+        isPaused = false
         let old = endCapture()
         feed.stop()
         state = .stopped

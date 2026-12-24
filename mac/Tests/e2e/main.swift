@@ -177,6 +177,21 @@ func isWhole(_ c: [Colour]) -> Bool {
     engine.size = .hd720
     check(await until { seen.last.count == 720 }, "1280x720")
 
+    print("the picker is open")
+    engine.choose(try await filter(for: w))
+    _ = await until { isWhole(seen.last) }
+    from = seen.count
+    await engine.pause()
+    await pause(0.3)
+    check(seen.since(from).allSatisfy(isWhole) && seen.count > from + 5, "frames go on with the last picture")
+    w.setContentSize(NSSize(width: 800, height: 300))
+    await pause(0.2)
+    check(isWhole(seen.last), "the source is not captured meanwhile")
+    engine.resume()
+    check(await until { seen.last[0].isBlack && seen.last[360].isGreen }, "cancelled: live again")
+    w.setContentSize(NSSize(width: 400, height: 300))
+    _ = await until { isWhole(seen.last) }
+
     print("stop and start")
     engine.choose(try await filter(for: w))
     _ = await until { isWhole(seen.last) }

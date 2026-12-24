@@ -20,6 +20,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         let picker = SCContentSharingPicker.shared
         var configuration = SCContentSharingPickerConfiguration()
         configuration.allowedPickerModes = [.singleWindow, .singleDisplay]
+        // Also keeps the preview out of the picture of a monitor.
         configuration.excludedBundleIDs = [Bundle.main.bundleIdentifier].compactMap { $0 }
         configuration.allowsChangingSelectedContent = false // changing goes through our menu
         picker.defaultConfiguration = configuration
@@ -73,8 +74,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     @objc private func choose() {
         problem = nil
-        SCContentSharingPicker.shared.isActive = true
-        SCContentSharingPicker.shared.present()
+        Task {
+            // While something is captured, macOS shows a "currently sharing" panel instead of the picker.
+            await engine.pause()
+            SCContentSharingPicker.shared.isActive = true
+            SCContentSharingPicker.shared.present()
+        }
     }
 
     @objc private func showPreview() { preview.show() }
@@ -123,10 +128,13 @@ extension AppDelegate: SCContentSharingPickerObserver {
         }
     }
 
-    nonisolated public func contentSharingPicker(_ picker: SCContentSharingPicker, didCancelFor stream: SCStream?) {}
+    nonisolated public func contentSharingPicker(_ picker: SCContentSharingPicker, didCancelFor stream: SCStream?) {
+        Task { @MainActor in engine.resume() }
+    }
 
     nonisolated public func contentSharingPickerStartDidFailWithError(_ error: Error) {
         Task { @MainActor in
+            engine.resume()
             problem = "The picker did not open: \(error.localizedDescription)"
             show()
             preview.show()
