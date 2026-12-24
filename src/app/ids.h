@@ -8,10 +8,8 @@
 #define IDM_720P   103
 #define IDM_1080P  104
 #define IDM_QUIT   105
+#define IDM_HIDE_TITLE_BAR 106
 
 #define IDC_LIST    201
 #define IDC_USE     202
 #define IDC_PREVIEW 203
-
-#define DESKCAM_TRAY_CLASS   L"DeskCamTray"
-#define DESKCAM_PICKER_CLASS L"DeskCamPicker"

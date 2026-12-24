@@ -27,4 +27,8 @@ private:
 
 std::wstring CurrentUserSid();
 
+// The SID of this sign-in, which only its own programs hold. The test copy uses it, so its
+// frames go through other shared memory than those of the DeskCam in use.
+std::wstring LogonSid();
+
 }

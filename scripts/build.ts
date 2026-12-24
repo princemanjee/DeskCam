@@ -1,7 +1,8 @@
 // Builds DeskCam with the Visual Studio C++ tools.
 //   bun run build   build only
 //   bun run check   build, then the tests that need no setup and show nothing on screen
-//   bun run e2e     build, then drive the real app and camera (needs DeskCam.exe --install once)
+//   bun run e2e     build, capture test windows, then drive a test copy of the app and its camera
+//                   (needs DeskCam.exe --install once; a running DeskCam is left alone)
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -59,4 +60,7 @@ if (process.argv.includes("--test")) {
   run([join(out, "core_tests.exe")]);
   run([join(out, "source_tests.exe")]);
 }
-if (process.argv.includes("--e2e")) run([join(out, "e2e_tests.exe"), ...process.argv.slice(3)]);
+if (process.argv.includes("--e2e")) {
+  run([join(out, "capture_tests.exe")]);
+  run([join(out, "e2e_tests.exe"), ...process.argv.slice(3)]);
+}

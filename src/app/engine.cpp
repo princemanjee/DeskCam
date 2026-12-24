@@ -31,7 +31,7 @@ void PublishBlack(FrameWriter& writer, Size size)
     writer.Publish(size, black.data(), size.width, black.data() + luma, size.width);
 }
 
-void Tick(Live& live, const std::optional<Source>& source, unsigned version)
+void Tick(Live& live, const std::optional<Source>& source, unsigned version, const std::atomic<bool>& hideTitleBar)
 {
     auto& writer = *live.writer;
     const auto wanted = writer.Wanted();
@@ -45,7 +45,7 @@ void Tick(Live& live, const std::optional<Source>& source, unsigned version)
     }
     if (live.version != version) {
         live.capture = nullptr;
-        if (source) live.capture = std::make_unique<Capture>(*live.gpu, *source);
+        if (source) live.capture = std::make_unique<Capture>(*live.gpu, *source, hideTitleBar);
         live.version = version;
         // Never leave the last source on air when the new one is minimised and draws nothing.
         live.blankAt = GetTickCount64() + (source ? kFirstFrameMs : 0);
@@ -56,8 +56,10 @@ void Tick(Live& live, const std::optional<Source>& source, unsigned version)
         live.blankAt = 0;
     }
     if (live.capture && live.capture->Texture()) {
-        if (draw)
-            live.renderer->Render(live.capture->Texture(), live.capture->Content(), [&](const D3D11_MAPPED_SUBRESOURCE& map) {
+        if (draw && !live.capture->Picture().width)
+            PublishBlack(writer, *wanted);
+        else if (draw)
+            live.renderer->Render(live.capture->Texture(), live.capture->Picture(), [&](const D3D11_MAPPED_SUBRESOURCE& map) {
                 auto y = static_cast<const uint8_t*>(map.pData);
                 writer.Publish(*wanted, y, map.RowPitch, y + size_t(map.RowPitch) * wanted->height, map.RowPitch);
             });
@@ -71,8 +73,8 @@ void Tick(Live& live, const std::optional<Source>& source, unsigned version)
 }
 }
 
-Engine::Engine(std::wstring userSid, std::function<void()> sourceGone)
-    : userSid_(std::move(userSid)), sourceGone_(std::move(sourceGone)),
+Engine::Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, std::function<void()> sourceGone)
+    : userSid_(std::move(userSid)), hideTitleBar_(hideTitleBar), sourceGone_(std::move(sourceGone)),
       thread_([this](std::stop_token stop) { Run(stop); })
 {
 }
@@ -126,7 +128,7 @@ void Engine::Run(std::stop_token stop)
         due.QuadPart = -(10'000'000 / LONGLONG(kFramesPerSecond));
         SetWaitableTimer(timer.get(), &due, 0, nullptr, nullptr, FALSE);
         try {
-            Tick(live, source, version);
+            Tick(live, source, version, hideTitleBar_);
         } catch (...) {
             // The GPU was reset, or the source cannot be captured now. Start over.
             OutputDebugStringW((L"DeskCam: " + std::wstring(winrt::to_message()) + L"\n").c_str());

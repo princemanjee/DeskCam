@@ -2,6 +2,7 @@
 
 #include "app/capture.h"
 #include "app/ids.h"
+#include "app/instance.h"
 
 #include <windowsx.h>
 
@@ -30,6 +31,7 @@ struct Picker {
     int dpi = 96;
     std::vector<Source> sources;
     std::function<void(Source)> chosen;
+    const std::atomic<bool>* hideTitleBar = nullptr;
 
     // The preview is made by the same code as the camera picture, so it shows the same bars.
     std::unique_ptr<Gpu> gpu;
@@ -65,7 +67,7 @@ void StartPreview(Picker& p)
         try {
             if (!p.gpu) p.gpu = std::make_unique<Gpu>();
             if (!p.renderer) p.renderer = std::make_unique<Renderer>(*p.gpu, p.previewSize, DXGI_FORMAT_B8G8R8A8_UNORM);
-            p.capture = std::make_unique<Capture>(*p.gpu, p.sources[at]);
+            p.capture = std::make_unique<Capture>(*p.gpu, p.sources[at], *p.hideTitleBar);
         } catch (const winrt::hresult_error&) {
             StopPreview(p); // The preview stays empty; the source may still be chosen.
         }
@@ -108,8 +110,9 @@ void UpdatePreview(Picker& p)
     if (!p.capture) return;
     try {
         if (!p.capture->Poll()) return;
-        p.renderer->Render(p.capture->Texture(), p.capture->Content(), [&](const D3D11_MAPPED_SUBRESOURCE& map) {
-            p.pixels.resize(size_t(p.previewSize.width) * p.previewSize.height);
+        p.pixels.assign(size_t(p.previewSize.width) * p.previewSize.height, 0);
+        const Rect part = p.capture->Picture();
+        if (part.width) p.renderer->Render(p.capture->Texture(), part, [&](const D3D11_MAPPED_SUBRESOURCE& map) {
             for (uint32_t y = 0; y < p.previewSize.height; ++y)
                 memcpy(&p.pixels[size_t(y) * p.previewSize.width],
                     static_cast<const uint8_t*>(map.pData) + size_t(y) * map.RowPitch, p.previewSize.width * 4);
@@ -199,7 +202,8 @@ HWND Child(Picker& p, const wchar_t* type, const wchar_t* text, DWORD style, int
 }
 }
 
-void OpenPicker(HINSTANCE instance, const std::optional<Source>& current, std::function<void(Source)> chosen)
+void OpenPicker(HINSTANCE instance, const std::optional<Source>& current,
+    const std::atomic<bool>& hideTitleBar, std::function<void(Source)> chosen)
 {
     if (g_picker) {
         SetForegroundWindow(g_picker->window);
@@ -212,7 +216,7 @@ void OpenPicker(HINSTANCE instance, const std::optional<Source>& current, std::f
         c.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(IDI_DESKCAM));
         c.hCursor = LoadCursorW(nullptr, IDC_ARROW);
         c.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
-        c.lpszClassName = DESKCAM_PICKER_CLASS;
+        c.lpszClassName = g_instance->pickerClass;
         return RegisterClassExW(&c);
     }();
     if (!registered) return;
@@ -226,7 +230,7 @@ void OpenPicker(HINSTANCE instance, const std::optional<Source>& current, std::f
     GetMonitorInfoW(MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY), &monitor);
 
     constexpr DWORD kStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN;
-    HWND window = CreateWindowExW(0, DESKCAM_PICKER_CLASS, L"DeskCam - choose a source", kStyle,
+    HWND window = CreateWindowExW(0, g_instance->pickerClass, L"DeskCam - choose a source", kStyle,
         monitor.rcWork.left, monitor.rcWork.top, 100, 100, nullptr, nullptr, instance, nullptr);
     if (!window) return;
 
@@ -236,6 +240,7 @@ void OpenPicker(HINSTANCE instance, const std::optional<Source>& current, std::f
     p.dpi = int(GetDpiForWindow(window));
     p.sources = std::move(sources);
     p.chosen = std::move(chosen);
+    p.hideTitleBar = &hideTitleBar;
     p.previewSize = { uint32_t(p.Px(kPreviewWidth)), uint32_t(p.Px(kPreviewHeight)) };
 
     NONCLIENTMETRICSW metrics{ sizeof(metrics) };

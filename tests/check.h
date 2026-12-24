@@ -26,10 +26,13 @@ void Equal(const A& a, const B& b, const char* text, const char* file, int line)
     Fail(file, line, s.str());
 }
 
-inline int RunAll()
+// With a part of a name, only the tests that have it in theirs.
+inline int RunAll(const std::string& part = "")
 {
-    int failed = 0;
+    int failed = 0, run = 0;
     for (auto& c : cases()) {
+        if (std::string(c.name).find(part) == std::string::npos) continue;
+        ++run;
         try {
             c.fn();
             std::printf("ok    %s\n", c.name);
@@ -47,8 +50,8 @@ inline int RunAll()
         }
         std::fflush(stdout);
     }
-    std::printf("%zu tests, %d failed\n", cases().size(), failed);
-    return failed ? 1 : 0;
+    std::printf("%d tests, %d failed\n", run, failed);
+    return failed || !run ? 1 : 0;
 }
 }
 

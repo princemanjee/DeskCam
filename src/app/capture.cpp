@@ -34,11 +34,16 @@ Gpu::Gpu()
 namespace {
 constexpr auto kPixelFormat = wdx::DirectXPixelFormat::B8G8R8A8UIntNormalized;
 constexpr uint64_t kResizeWaitMs = 100;
+constexpr uint64_t kSettledMs = 300; // Longer than Windows takes to maximise or restore a window.
+constexpr uint64_t kRefreshMs = 400;
+constexpr int kDragStep = 64; // A frame cut off by more than this is a corner of the window, not worth showing.
 constexpr int kPoolFrames = 3; // One is held for repeats; two keep the capture flowing.
 }
 
-Capture::Capture(const Gpu& gpu, const Source& source) : gpu_(gpu)
+Capture::Capture(const Gpu& gpu, const Source& source, const std::atomic<bool>& hideTitleBar)
+    : gpu_(gpu), hideTitleBar_(hideTitleBar)
 {
+    if (source.window) window_.emplace(source.window);
     auto interop = winrt::get_activation_factory<wgc::GraphicsCaptureItem, IGraphicsCaptureItemInterop>();
     if (source.window)
         check_hresult(interop->CreateForWindow(source.window, winrt::guid_of<wgc::GraphicsCaptureItem>(), winrt::put_abi(item_)));
@@ -91,6 +96,51 @@ void Capture::CloseSession() noexcept
 
 bool Capture::Poll()
 {
+    const bool fresh = TakeFrame();
+    if (!texture_) return false;
+    if (window_) {
+        const auto now = window_->Now();
+        if (now && shape_ && *now != *shape_) {
+            changedAt_ = GetTickCount64();
+            refreshed_ = false;
+        }
+        if (now) shape_ = now;
+        RefreshWhenSettled(fresh);
+    }
+    // The crop may change under a still picture: by the menu, or by a frame that came early.
+    const Rect before = picture_;
+    picture_ = Crop();
+    return fresh || picture_ != before;
+}
+
+// While a window is maximised or restored, a frame may show it with the frame of one state in
+// the size of the other. If the window is still after that, no other frame comes by itself.
+void Capture::RefreshWhenSettled(bool fresh)
+{
+    if (!changedAt_) return;
+    const uint64_t since = GetTickCount64() - changedAt_;
+    if (fresh && since >= kSettledMs) {
+        changedAt_ = 0;
+    } else if (since >= kRefreshMs && !refreshed_ && !IsIconic(window_->Window())) {
+        refreshed_ = true;
+        StartSession();
+    }
+}
+
+Rect Capture::Crop()
+{
+    Rect r{ 0, 0, content_.width, content_.height };
+    if (!window_ || !hideTitleBar_) return r;
+    const auto now = IsIconic(window_->Window()) ? std::nullopt : shape_;
+    r = CropRect(frameSize_, cropper_.For(frameSize_, now, !changedAt_, GetTickCount64()));
+    if (!r.width || r.x >= content_.width || r.y >= content_.height) return {};
+    r.width = std::min(r.width, content_.width - r.x);
+    r.height = std::min(r.height, content_.height - r.y);
+    return r;
+}
+
+bool Capture::TakeFrame()
+{
     wgc::Direct3D11CaptureFrame newest{ nullptr };
     while (auto next = pool_.TryGetNextFrame()) {
         if (newest) newest.Close();
@@ -106,14 +156,26 @@ bool Capture::Poll()
         return false;
     }
 
+    const auto size = newest.ContentSize();
+    if (texture_ && (size.Width > poolSize_.Width + kDragStep || size.Height > poolSize_.Height + kDragStep)) {
+        newest.Close();
+        cutOffAt_ = GetTickCount64();
+        poolSize_ = size;
+        pool_.Recreate(gpu_.winrtDevice, kPixelFormat, kPoolFrames, poolSize_);
+        return false; // The last picture stays: texture_ keeps it alive without its pool.
+    }
+
     if (frame_) frame_.Close();
     frame_ = newest;
     auto access = frame_.Surface().as<::Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess>();
     texture_ = nullptr;
     check_hresult(access->GetInterface(IID_PPV_ARGS(texture_.put())));
 
-    const auto size = frame_.ContentSize();
-    content_ = { uint32_t(std::clamp(size.Width, 1, poolSize_.Width)), uint32_t(std::clamp(size.Height, 1, poolSize_.Height)) };
+    frameSize_ = { uint32_t(std::max(size.Width, 1)), uint32_t(std::max(size.Height, 1)) };
+    // The texture, not poolSize_: a frame may still come from before the pool got a new size.
+    D3D11_TEXTURE2D_DESC held{};
+    texture_->GetDesc(&held);
+    content_ = { std::min(frameSize_.width, held.Width), std::min(frameSize_.height, held.Height) };
     cutOffAt_ = 0;
     if (size != poolSize_ && size.Width > 0 && size.Height > 0) {
         cutOffAt_ = GetTickCount64();
@@ -182,7 +244,7 @@ void Renderer::Prepare(Size texture)
     input_ = texture;
 }
 
-void Renderer::Draw(ID3D11Texture2D* source, Size content)
+void Renderer::Draw(ID3D11Texture2D* source, Rect part)
 {
     D3D11_TEXTURE2D_DESC d{};
     source->GetDesc(&d);
@@ -193,8 +255,8 @@ void Renderer::Draw(ID3D11Texture2D* source, Size content)
     com_ptr<ID3D11VideoProcessorInputView> view;
     check_hresult(videoDevice_->CreateVideoProcessorInputView(source, enumerator_.get(), &in, view.put()));
 
-    const Rect fit = FitRect(content, frame_);
-    const RECT from{ 0, 0, LONG(content.width), LONG(content.height) };
+    const Rect fit = FitRect({ part.width, part.height }, frame_);
+    const RECT from{ LONG(part.x), LONG(part.y), LONG(part.x + part.width), LONG(part.y + part.height) };
     const RECT to{ LONG(fit.x), LONG(fit.y), LONG(fit.x + fit.width), LONG(fit.y + fit.height) };
     const RECT all{ 0, 0, LONG(frame_.width), LONG(frame_.height) };
     videoContext_->VideoProcessorSetStreamSourceRect(processor_.get(), 0, TRUE, &from);

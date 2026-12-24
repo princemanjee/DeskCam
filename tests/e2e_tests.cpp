@@ -1,6 +1,8 @@
 // Uses DeskCam as a person and a call app do: presses the real tray and picker
 // controls, and reads the camera through the Windows camera service.
 // Needs `DeskCam.exe --install` once. Opens a coloured window on the main monitor.
+// It drives a test copy with its own camera, settings and window names, so a DeskCam
+// that a person is using goes on undisturbed.
 #include <unknwn.h>
 #include <winrt/base.h>
 
@@ -10,9 +12,9 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <mferror.h>
-#include <tlhelp32.h>
 
 #include "app/ids.h"
+#include "app/instance.h"
 #include "check.h"
 #include "core/camera_ids.h"
 #include "core/geometry.h"
@@ -137,7 +139,7 @@ std::vector<com_ptr<IMFActivate>> DeskCams()
         device.attach(list[i]);
         wchar_t name[256]{};
         device->GetString(MF_DEVSOURCE_ATTRIBUTE_FRIENDLY_NAME, name, ARRAYSIZE(name), nullptr);
-        if (std::wstring(name).starts_with(kCameraName)) found.push_back(device);
+        if (std::wstring(name).starts_with(kTestInstance.cameraName)) found.push_back(device);
     }
     CoTaskMemFree(list);
     return found;
@@ -243,29 +245,40 @@ bool ShowsPattern(const Viewer& v, const Pattern& p, RECT shown, Colours colours
     }
     return true;
 }
-bool ShowsWindow(const Viewer& v, const Pattern& p, Colours c = { kRed, kGreen, kBlue, kWhite })
+bool ShowsWholeWindow(const Viewer& v, const Pattern& p, Colours c = { kRed, kGreen, kBlue, kWhite })
 {
     return ShowsPattern(v, p, p.Bounds(), c);
 }
-
-int ProcessCount(const wchar_t* name)
+// The content alone fills the picture: its colours reach the top and side edges.
+bool ShowsWindow(const Viewer& v, const Pattern& p, Colours c = { kRed, kGreen, kBlue, kWhite })
 {
-    int count = 0;
-    winrt::file_handle all{ CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
-    PROCESSENTRY32W e{ sizeof(e) };
-    for (BOOL ok = Process32FirstW(all.get(), &e); ok; ok = Process32NextW(all.get(), &e))
-        if (!_wcsicmp(e.szExeFile, name)) ++count;
-    return count;
+    RECT r;
+    GetClientRect(p.Window(), &r);
+    MapWindowPoints(p.Window(), nullptr, reinterpret_cast<POINT*>(&r), 2);
+    if (!ShowsPattern(v, p, r, c)) return false;
+    const Rect fit = FitRect({ uint32_t(r.right - r.left), uint32_t(r.bottom - r.top) }, v.size);
+    return Near(v.At(fit.x + fit.width / 4, fit.y + 2), c[0]) && Near(v.At(fit.x + fit.width * 3 / 4, fit.y + 2), c[1])
+        && Near(v.At(fit.x + 2, fit.y + fit.height / 4), c[0]) && Near(v.At(fit.x + fit.width - 4, fit.y + fit.height / 4), c[1]);
 }
 
-// DeskCam itself, driven through its windows.
+PROCESS_INFORMATION StartTestCopy()
+{
+    STARTUPINFOW si{ sizeof(si) };
+    PROCESS_INFORMATION process{};
+    std::wstring line = std::wstring(L"DeskCam.exe ") + kTestCopyOption;
+    CHECK(CreateProcessW(L"DeskCam.exe", line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &process));
+    return process;
+}
+
+void ForgetSettings() { RegDeleteTreeW(HKEY_CURRENT_USER, kTestInstance.settingsKey); }
+
+// The test copy of DeskCam, driven through its windows.
 class DeskCamApp {
 public:
     DeskCamApp()
     {
-        CHECK_EQ(ProcessCount(L"DeskCam.exe"), 0);
-        STARTUPINFOW si{ sizeof(si) };
-        CHECK(CreateProcessW(L"DeskCam.exe", nullptr, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &process));
+        CHECK(!Tray());
+        process = StartTestCopy();
         if (!WaitFor([] { return Tray() && Picker() && IsWindowVisible(Picker()); })) { // Shown last, when complete.
             TerminateProcess(process.hProcess, 1); // No destructor runs after a failed constructor.
             check::Fail(__FILE__, __LINE__, "DeskCam did not open. Is this build set up? Run build\\DeskCam.exe --install");
@@ -278,8 +291,8 @@ public:
         CloseHandle(process.hProcess);
     }
 
-    static HWND Tray() { return FindWindowW(DESKCAM_TRAY_CLASS, nullptr); }
-    static HWND Picker() { return FindWindowW(DESKCAM_PICKER_CLASS, nullptr); }
+    static HWND Tray() { return FindWindowW(kTestInstance.trayClass, nullptr); }
+    static HWND Picker() { return FindWindowW(kTestInstance.pickerClass, nullptr); }
     static void Command(int id) { SendMessageW(Tray(), WM_COMMAND, id, 0); }
 
     // An empty preview is black with grey text; every source in this test has strong colours.
@@ -415,7 +428,34 @@ TEST(window_as_camera_from_pick_to_quit)
     PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
     CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
     CHECK(WaitFor([] { return DeskCams().empty(); }));
-    CHECK_EQ(ProcessCount(L"DeskCam.exe"), 0);
+}
+
+TEST(hide_title_bar_is_on_at_first_and_remembered)
+{
+    ForgetSettings();
+    Pattern pattern;
+    for (const bool hidden : { true, false, true }) {
+        DeskCamApp app;
+        app.Choose(kPatternTitle);
+        Viewer v;
+        const auto shows = [&](bool content) {
+            return content ? ShowsWindow(v, pattern) : ShowsWholeWindow(v, pattern) && !ShowsWindow(v, pattern);
+        };
+        std::printf("    started with the title bar %s\n", hidden ? "hidden" : "shown");
+        CHECK(v.WaitUntil([&] { return shows(hidden); }));
+        v.Save(hidden ? "title-hidden" : "title-shown");
+
+        if (hidden) {
+            std::printf("    maximised\n");
+            ShowWindow(pattern.Window(), SW_MAXIMIZE);
+            CHECK(v.WaitUntil([&] { return IsZoomed(pattern.Window()) && shows(true); }));
+            ShowWindow(pattern.Window(), SW_SHOWNOACTIVATE);
+            CHECK(v.WaitUntil([&] { return !IsZoomed(pattern.Window()) && shows(true); }));
+        }
+        std::printf("    changed in the menu, with nothing moving\n");
+        app.Command(IDM_HIDE_TITLE_BAR);
+        CHECK(v.WaitUntil([&] { return shows(!hidden); }));
+    }
 }
 
 TEST(picker_lists_a_window_opened_after_it)
@@ -454,12 +494,9 @@ TEST(second_start_opens_the_picker_of_the_first)
     DeskCamApp app;
     SendMessageW(app.Picker(), WM_CLOSE, 0, 0);
     CHECK(!app.Picker());
-    STARTUPINFOW si{ sizeof(si) };
-    PROCESS_INFORMATION second{};
-    CHECK(CreateProcessW(L"DeskCam.exe", nullptr, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &second));
+    const PROCESS_INFORMATION second = StartTestCopy();
     CHECK_EQ(WaitForSingleObject(second.hProcess, 10000), DWORD(WAIT_OBJECT_0));
     CHECK(WaitFor([] { return DeskCamApp::Picker() != nullptr; }));
-    CHECK_EQ(ProcessCount(L"DeskCam.exe"), 1);
     PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
     CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
 }
@@ -473,7 +510,9 @@ int main()
     GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
     *wcsrchr(path, L'\\') = 0;
     SetCurrentDirectoryW(path);
+    ForgetSettings();
     const int result = check::RunAll();
+    ForgetSettings();
     MFShutdown();
     return result;
 }

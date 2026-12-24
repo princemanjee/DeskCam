@@ -8,7 +8,8 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 add_compile_options(/W4 /WX /permissive- /utf-8 /EHsc)
 add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00 NTDDI_VERSION=0x0A00000C)
 
-add_library(core STATIC src/core/geometry.cpp src/core/frame_channel.cpp)
+add_library(core STATIC src/core/geometry.cpp src/core/frame_channel.cpp
+  src/core/crop.cpp src/core/title_strip.cpp)
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC advapi32)
 
@@ -26,13 +27,18 @@ target_link_options(deskcam_source PRIVATE /Brepro /INCREMENTAL:NO /DEBUG:NONE)
 
 add_executable(DeskCam WIN32
   src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/capture.cpp src/app/sources.cpp
-  src/app/virtual_camera.cpp src/app/setup.cpp src/app/app.rc src/app/app.manifest)
+  src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/app.rc src/app/app.manifest)
 target_link_libraries(DeskCam PRIVATE
   core mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)
 
 add_executable(core_tests tests/core_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
+
+add_executable(capture_tests tests/capture_tests.cpp
+  src/app/capture.cpp src/app/sources.cpp src/app/title_bar.cpp src/app/app.manifest)
+target_link_libraries(capture_tests PRIVATE core d3d11 dxgi dwmapi user32 gdi32 ole32 windowsapp)
+target_include_directories(capture_tests PRIVATE tests)
 
 add_executable(e2e_tests tests/e2e_tests.cpp src/app/app.manifest)
 target_link_libraries(e2e_tests PRIVATE core mfplat mf mfreadwrite mfuuid dwmapi user32 gdi32 ole32 windowsapp)

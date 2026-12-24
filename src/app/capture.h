@@ -10,7 +10,10 @@
 #include <d3d11_1.h>
 
 #include "app/sources.h"
+#include "app/title_bar.h"
 #include "core/geometry.h"
+
+#include <atomic>
 
 namespace deskcam {
 
@@ -24,42 +27,55 @@ struct Gpu {
 
 class Capture {
 public:
-    Capture(const Gpu& gpu, const Source& source);
+    // While hideTitleBar is true, the picture of a window is its content only.
+    Capture(const Gpu& gpu, const Source& source, const std::atomic<bool>& hideTitleBar);
     ~Capture();
     Capture(const Capture&) = delete;
 
-    // Moves on to the newest frame. False when the picture has not changed.
+    // Moves on to the newest frame and crop. False when the picture has not changed.
     bool Poll();
 
     ID3D11Texture2D* Texture() const { return texture_.get(); } // Null before the first frame.
-    Size Content() const { return content_; }                    // The used top-left part of it.
+    Rect Picture() const { return picture_; }                    // The part of it to show. Empty: show black.
 
 private:
     void StartSession();
     void CloseSession() noexcept;
+    bool TakeFrame();
+    Rect Crop();
+    void RefreshWhenSettled(bool fresh);
 
     const Gpu& gpu_;
     uint64_t cutOffAt_ = 0; // When a resize cut off the newest frame; 0 if it is whole.
+    uint64_t changedAt_ = 0; // When the window last changed shape; 0 once a later frame is here.
+    bool refreshed_ = false; // A new session was started for that change.
+    std::optional<WindowShape> shape_;
     winrt::Windows::Graphics::Capture::GraphicsCaptureItem item_{ nullptr };
     winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool pool_{ nullptr };
     winrt::Windows::Graphics::Capture::GraphicsCaptureSession session_{ nullptr };
     winrt::Windows::Graphics::Capture::Direct3D11CaptureFrame frame_{ nullptr }; // Held, so its texture is not reused.
     winrt::Windows::Graphics::SizeInt32 poolSize_{};
     winrt::com_ptr<ID3D11Texture2D> texture_;
-    Size content_;
+    Size content_;   // The used top-left part of the texture.
+    Size frameSize_; // The whole window in that frame; larger than content_ if cut off.
+    Rect picture_;
+
+    const std::atomic<bool>& hideTitleBar_;
+    std::optional<WindowMeasure> window_; // Empty for a monitor.
+    FrameCropper cropper_;
 };
 
-// Scales a texture into a frame of a fixed size with the GPU's video processor.
+// Scales a part of a texture into a frame of a fixed size with the GPU's video processor.
 class Renderer {
 public:
     // Format is DXGI_FORMAT_NV12 or DXGI_FORMAT_B8G8R8A8_UNORM.
     Renderer(const Gpu& gpu, Size frame, DXGI_FORMAT format);
 
-    // Calls use(const D3D11_MAPPED_SUBRESOURCE&) with the finished picture.
+    // Calls use(const D3D11_MAPPED_SUBRESOURCE&) with the finished picture. The part is not empty.
     template <class Use>
-    void Render(ID3D11Texture2D* source, Size content, Use&& use)
+    void Render(ID3D11Texture2D* source, Rect part, Use&& use)
     {
-        Draw(source, content);
+        Draw(source, part);
         D3D11_MAPPED_SUBRESOURCE map{};
         winrt::check_hresult(gpu_.context->Map(readable_.get(), 0, D3D11_MAP_READ, 0, &map));
         use(map);
@@ -69,7 +85,7 @@ public:
     Size Frame() const { return frame_; }
 
 private:
-    void Draw(ID3D11Texture2D* source, Size content);
+    void Draw(ID3D11Texture2D* source, Rect part);
     void Prepare(Size texture);
 
     const Gpu& gpu_;

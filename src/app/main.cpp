@@ -1,12 +1,14 @@
 // DeskCam: the tray icon, its menu, and what the menu does.
 #include "app/engine.h"
 #include "app/ids.h"
+#include "app/instance.h"
 #include "app/picker.h"
 #include "app/setup.h"
 #include "app/virtual_camera.h"
 
 #include <shellapi.h>
 
+#include <atomic>
 #include <memory>
 #include <string>
 
@@ -16,7 +18,6 @@ namespace {
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kSourceGoneMessage = WM_APP + 2;
 constexpr UINT kOpenPickerMessage = WM_APP + 3; // Sent by a second start of DeskCam.
-constexpr wchar_t kSettingsKey[] = L"Software\\DeskCam";
 constexpr Size k720p{ 1280, 720 };
 constexpr Size k1080p{ 1920, 1080 };
 
@@ -35,6 +36,7 @@ private:
     void StartCamera();
     void StopCamera();
     void SetSize(Size size);
+    void ToggleTitleBar();
     void Quit();
 
     HINSTANCE instance_ = nullptr;
@@ -42,6 +44,7 @@ private:
     UINT taskbarCreated_ = 0;
     std::wstring userSid_;
     Size size_ = k720p;
+    std::atomic<bool> hideTitleBar_ = true; // Before engine_, which reads it.
     std::unique_ptr<Engine> engine_;
     std::unique_ptr<VirtualCamera> camera_;
 };
@@ -60,18 +63,27 @@ std::wstring MenuText(const std::wstring& text)
     return out;
 }
 
-Size LoadSize()
+DWORD LoadSetting(const wchar_t* name, DWORD otherwise)
 {
-    DWORD height = 0, bytes = sizeof(height);
-    RegGetValueW(HKEY_CURRENT_USER, kSettingsKey, L"Height", RRF_RT_REG_DWORD, nullptr, &height, &bytes);
-    return height == k1080p.height ? k1080p : k720p;
+    DWORD value = 0, bytes = sizeof(value);
+    return RegGetValueW(HKEY_CURRENT_USER, g_instance->settingsKey, name, RRF_RT_REG_DWORD, nullptr, &value, &bytes)
+        ? otherwise : value;
 }
 
-void SaveSize(Size size)
+void SaveSetting(const wchar_t* name, DWORD value)
 {
-    const DWORD height = size.height;
-    RegSetKeyValueW(HKEY_CURRENT_USER, kSettingsKey, L"Height", REG_DWORD, &height, sizeof(height));
+    RegSetKeyValueW(HKEY_CURRENT_USER, g_instance->settingsKey, name, REG_DWORD, &value, sizeof(value));
 }
+
+constexpr wchar_t kHeightSetting[] = L"Height";
+constexpr wchar_t kHideTitleBarSetting[] = L"HideTitleBar";
+
+Size LoadSize()
+{
+    return LoadSetting(kHeightSetting, k720p.height) == k1080p.height ? k1080p : k720p;
+}
+
+void SaveSize(Size size) { SaveSetting(kHeightSetting, size.height); }
 
 int App::Run(HINSTANCE instance)
 {
@@ -93,19 +105,20 @@ int App::Run(HINSTANCE instance)
         }
     }
 
-    userSid_ = CurrentUserSid();
+    userSid_ = g_instance == &kTestInstance ? LogonSid() : CurrentUserSid();
     size_ = LoadSize();
+    hideTitleBar_ = LoadSetting(kHideTitleBarSetting, 1) != 0;
     taskbarCreated_ = RegisterWindowMessageW(L"TaskbarCreated");
 
     WNDCLASSEXW c{ sizeof(c) };
     c.lpfnWndProc = Proc;
     c.hInstance = instance;
-    c.lpszClassName = DESKCAM_TRAY_CLASS;
+    c.lpszClassName = g_instance->trayClass;
     RegisterClassExW(&c);
-    window_ = CreateWindowExW(0, DESKCAM_TRAY_CLASS, L"DeskCam", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
+    window_ = CreateWindowExW(0, g_instance->trayClass, L"DeskCam", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr);
     if (!window_) return 1;
 
-    engine_ = std::make_unique<Engine>(userSid_, [window = window_] { PostMessageW(window, kSourceGoneMessage, 0, 0); });
+    engine_ = std::make_unique<Engine>(userSid_, hideTitleBar_, [window = window_] { PostMessageW(window, kSourceGoneMessage, 0, 0); });
     ShowIcon();
     Choose();
 
@@ -148,6 +161,7 @@ LRESULT App::Handle(HWND window, UINT message, WPARAM wp, LPARAM lp)
         case IDM_TOGGLE: camera_ ? StopCamera() : StartCamera(); break;
         case IDM_720P: SetSize(k720p); break;
         case IDM_1080P: SetSize(k1080p); break;
+        case IDM_HIDE_TITLE_BAR: ToggleTitleBar(); break;
         case IDM_QUIT: Quit(); break;
         }
         return 0;
@@ -213,6 +227,7 @@ void App::Menu()
     AppendMenuW(menu, MF_STRING, IDM_CHOOSE, L"Choose source...");
     AppendMenuW(menu, MF_STRING | (source || camera_ ? 0 : MF_GRAYED), IDM_TOGGLE, camera_ ? L"Stop camera" : L"Start camera");
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sizes), L"Resolution");
+    AppendMenuW(menu, MF_STRING | (hideTitleBar_ ? MF_CHECKED : 0), IDM_HIDE_TITLE_BAR, L"Hide title bar");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, IDM_QUIT, L"Quit");
     SetMenuDefaultItem(menu, IDM_CHOOSE, FALSE);
@@ -227,7 +242,7 @@ void App::Menu()
 
 void App::Choose()
 {
-    OpenPicker(instance_, engine_->CurrentSource(), [this](Source source) {
+    OpenPicker(instance_, engine_->CurrentSource(), hideTitleBar_, [this](Source source) {
         engine_->SetSource(std::move(source));
         if (!camera_) StartCamera();
         ShowIcon();
@@ -265,6 +280,13 @@ void App::SetSize(Size size)
     }
 }
 
+// The engine and an open picker see the change at their next frame.
+void App::ToggleTitleBar()
+{
+    hideTitleBar_ = !hideTitleBar_;
+    SaveSetting(kHideTitleBarSetting, hideTitleBar_);
+}
+
 void App::Quit()
 {
     ClosePicker();
@@ -285,10 +307,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
         if (!IsElevated()) return RunElevated(option.c_str());
         return option == L"--install" ? Install() : Uninstall();
     }
+    if (option == kTestCopyOption) g_instance = &kTestInstance;
 
-    CreateMutexW(nullptr, TRUE, L"Local\\DeskCam-one-instance");
+    CreateMutexW(nullptr, TRUE, g_instance->mutex);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        if (HWND running = FindWindowW(DESKCAM_TRAY_CLASS, nullptr)) {
+        if (HWND running = FindWindowW(g_instance->trayClass, nullptr)) {
             DWORD process = 0;
             GetWindowThreadProcessId(running, &process);
             AllowSetForegroundWindow(process);
