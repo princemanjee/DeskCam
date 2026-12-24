@@ -245,12 +245,26 @@ if CommandLine.arguments.contains("--window") {
     DispatchQueue.main.asyncAfter(deadline: .now() + 20) { exit(0) } // never left behind
     withExtendedLifetime(w) { app.run() }
 }
+if CommandLine.arguments.contains("--by-hand") {
+    Task { @MainActor in
+        do { try await runByHand() } catch { print("stopped by an error: \(error)"); exit(1) }
+    }
+    app.run()
+}
+if let at = CommandLine.arguments.firstIndex(of: "--restarted") {
+    let port = UInt16(CommandLine.arguments[at + 1])!
+    Task { @MainActor in
+        await runRestarted(port: port)
+        exit(0)
+    }
+    app.run()
+}
 guard CGPreflightScreenCaptureAccess() else {
     print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)
 }
 Task { @MainActor in
-    do { try await run() } catch { check(false, "stopped by an error: \(error)") }
+    do { try await CommandLine.arguments.contains("--send") ? runSend() : run() } catch { check(false, "stopped by an error: \(error)") }
     print(failures == 0 ? "e2e: all passed" : "e2e: \(failures) failed")
     exit(failures == 0 ? 0 : 1)
 }

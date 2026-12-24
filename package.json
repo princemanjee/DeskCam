@@ -6,6 +6,7 @@
     "build": "bun scripts/build.ts",
     "check": "bun scripts/build.ts --test && bun test ./scripts/ ./tests/",
     "e2e": "bun scripts/build.ts --e2e",
+    "try:send": "bun scripts/build.ts --try",
     "site:build": "bun scripts/pages.ts build",
     "site:publish": "bun scripts/pages.ts publish"
   }

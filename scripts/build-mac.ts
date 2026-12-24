@@ -1,8 +1,9 @@
 // Builds DeskCam for the Mac with the command line tools; no Xcode needed.
 //   bun run build   build/DeskCam.app
 //   bun run check   build, and beside it the tests that need no permission and show nothing on screen
-//   bun run e2e     build, then capture small test windows with the real engine (about 15 seconds; the
+//   bun run e2e     build, then capture and send small test windows with the real app (about 20 seconds; the
 //                   terminal needs Screen Recording)
+//   bun run try:send   build, then the app with a test receiver beside it, to try "Send to" by hand
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -49,6 +50,15 @@ async function test() {
 const [bin] = await Promise.all([build(), process.argv.includes("--test") ? test() : undefined]);
 
 if (process.argv.includes("--e2e")) {
-  const p = Bun.spawn([join(bin, "e2e")], { stdout: "inherit", stderr: "inherit" });
+  // The two parts have their own windows and settings, so they run side by side.
+  const parts = await Promise.all([[], ["--send"]].map(async (args) => {
+    const p = Bun.spawn([join(bin, "e2e"), ...args], { stdout: "pipe", stderr: "inherit" });
+    console.log(await new Response(p.stdout).text());
+    return p.exited;
+  }));
+  process.exit(Math.max(...parts));
+}
+if (process.argv.includes("--try")) {
+  const p = Bun.spawn([join(bin, "e2e"), "--by-hand"], { stdout: "inherit", stderr: "inherit" });
   process.exit(await p.exited);
 }

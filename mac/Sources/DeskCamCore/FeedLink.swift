@@ -2,7 +2,7 @@ import Foundation
 
 /// The TCP connection to a receiver: bytes in and out without ever waiting, pings, silence and a clean end.
 /// Everything happens on `queue`, the calls too.
-final class FeedLink {
+final class FeedLink: @unchecked Sendable {
     enum End {
         /// Nobody answered at the address.
         case noAnswer

@@ -48,10 +48,16 @@ final class PreviewWindow: NSObject, NSWindowDelegate {
         }
         window.orderFrontRegardless()
         picture.isShown = true
+        onChange?()
     }
+
+    var isShown: Bool { picture.isShown }
+    /// It was opened or closed.
+    var onChange: (() -> Void)?
 
     func windowWillClose(_ notification: Notification) {
         picture.isShown = false
+        onChange?()
     }
 
     func say(_ text: String) {

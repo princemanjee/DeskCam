@@ -3,7 +3,7 @@ import Foundation
 
 /// Sends the picture to one of the owner's machines, by docs/protocol.md. Off until `send(to:)`, and nothing
 /// about it is stored, so it is off again after a restart. Calls may come from any thread.
-public final class FeedSender: FrameSink {
+public final class FeedSender: FrameSink, @unchecked Sendable {
     public enum State: Equatable, Sendable {
         /// With the reason when it was not the owner who ended it.
         case off(String?)
@@ -168,7 +168,7 @@ public final class FeedSender: FrameSink {
 
     /// Goes on only if the owner's chosen machine is at the other end; asks again every minute.
     private func identify(_ remote: String, _ link: FeedLink, then next: @escaping () -> Void) {
-        Task { [weak self, tailscale] in
+        Task { [weak self, weak link, tailscale] in
             let who = await tailscale.identify(remote)
             self?.queue.async { [weak self, weak link] in
                 guard let self, let link, link === self.link, let machine = self.status.machine else { return }

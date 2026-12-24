@@ -45,12 +45,12 @@ public struct Tailscale: Sendable {
         self.ask = ask
     }
 
-    /// The command at `path`, or an answer that Tailscale is off when there is none.
-    public init(path: String?) {
-        self.init { arguments in
-            guard let path else { return nil }
+    /// The command that `find` gives, looked up each time, because Tailscale may be installed later.
+    public init(find: @escaping @Sendable () -> String?) {
+        self.init(ask: { arguments in
+            guard let path = find() else { return nil }
             return await Self.run(path, arguments, limit: 5)
-        }
+        })
     }
 
     /// `address:port` is the other end, as the socket gives it.
