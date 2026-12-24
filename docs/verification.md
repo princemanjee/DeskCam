@@ -103,8 +103,24 @@ Cost while receiving 1920x1080 at 30 frames a second: 17 % of one core, decoding
 
 Found by the tests: Windows' decoder sometimes gives a picture a moment late, so the last change before a still picture could stay unseen. DeskCam now fetches it as soon as it is ready.
 
-With `bun run try:receive`'s test copy, which uses the real Tailscale: nothing listens until Receive is on, then only the Tailscale address does, and a connection from this PC itself is refused. **The real Mac has not sent to it yet**; the steps for that are in the README.
+With `bun run try:receive`'s test copy, which uses the real Tailscale: nothing listens until Receive is on, then only the Tailscale address does, and a connection from this PC itself is refused. The real Mac's picture is [below](#from-the-real-mac-to-the-pc-2026-12-24).
 
 Found by reading the Mac's sender: after a break in the network it can be back before the PC has noticed. The PC then said that it was busy, and the Mac switched sending off. Now the new connection of the same machine takes the place of the old one; the protocol says so too.
 
-**Not tested:** a picture from a second machine over a real network, so also a real relayed link and a real loss of the network; a stream from a Mac; sleep and wake of the PC (only the receiver's part of it); a machine of another Tailscale user (only by the samples).
+**Not tested:** a real relayed link and a real loss of the network; sleep and wake of the PC (only the receiver's part of it); a machine of another Tailscale user (only by the samples).
+
+# From the real Mac to the PC, 2026-12-24
+
+The Mac app on the Mac Studio sent its moving test window (a green bar) to the test copy on the PC (`bun run try:receive`), over the real Tailscale: a direct link, 1 ms. 1280x720. A program held the camera *DeskCam test copy* open and looked at every frame. One run of a minute.
+
+| What | Result |
+| --- | --- |
+| First contact | The PC asked about the Mac by its Tailscale name. The first picture was on the camera 0.2 s after Allow was pressed. |
+| Frames | 30.0 a second for 60 s: 1810 camera frames, never the same picture twice in a row, 29 to 31 new ones in each second. |
+| Delay | **Not measured**: it needs the Mac's clock at the same moment. How much it varies was: within about 17 ms to either side, and the same at the end as at the start, so no delay builds up. |
+| Menu | *Receiving from macstudios-mac-studio (direct)* |
+| Stop sending on the Mac | Black, and the menu says *macstudios-mac-studio stopped sending.* The PC went on waiting. |
+
+One picture of that run, as an app on the PC got it: [mac-to-pc.png](mac-to-pc.png). The bar, its colour and the edges are right. The window's title bar is in it; whether *Hide title bar* was on at the Mac is not known here.
+
+Not tried in this run: 1920x1080, a break in the network, sleep of either machine.
