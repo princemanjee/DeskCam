@@ -46,3 +46,17 @@ Cost while showing the 1920x1080 monitor at 1280x720 with the preview open: abou
 Found by the Try it, not by the tests: with a window already shown, *Choose* opened macOS's "currently sharing" panel instead of the picker. Fixed by pausing the capture while picking. The tests build their sources without the picker, so they could not see it.
 
 Not tested: a Retina monitor (only the arithmetic, by unit test), more than one monitor, a full-screen window in the app (its rectangles were measured and are in a unit test), macOS versions before 27.2.1.
+
+# Protocol for sending the picture between machines: Try it results, 2026-12-24
+
+A document, samples and their test. No app sends or receives yet, so nothing here was tried between two machines.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. A stranger could build either side | Not tested | Judged by its author only. The test's reader was written from the same rules and gives the expected text for all 81 samples. |
+| 2. `bun run check` reads every sample | Pass | On Windows, and the samples also from a fresh clone with `core.autocrlf=true`. |
+| 3. Change one byte in a sample | Pass | One random bit changed in each of the 162 sample files in turn, bad ones too: the test failed every time. |
+
+- The pictures in the good samples were decoded with ffmpeg: right size, BT.709 video range, one flat grey, no error.
+- The H.264 rules were held against real streams in both sizes from Media Foundation, NVIDIA, AMD and x264. All pass, except AMD's second key frame, which has no SPS and PPS; the document tells the sender to add them. VideoToolbox on the Mac was not tried.
+- The identity fields were read from the real `tailscale` 1.106.3 on Windows. A tagged machine, a shared one and one of another user were not there to look at; their samples follow Tailscale's source.
