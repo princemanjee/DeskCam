@@ -83,7 +83,9 @@ if (process.argv.includes("--e2e")) {
   run([join(out, "e2e_tests.exe"), ...process.argv.slice(3)]);
 }
 if (process.argv.includes("--try-receive")) {
-  Bun.spawn([join(out, "DeskCam.exe"), "--test-copy", "--tailscale"], { cwd: out, stdio: ["ignore", "ignore", "ignore"] }).unref();
+  const p = Bun.spawn([join(out, "DeskCam.exe"), "--test-copy", "--tailscale"], { cwd: out });
   console.log("A test copy of DeskCam has started. Turn on Receive from my machines in its tray menu,");
   console.log("then choose this PC under Send to on the Mac. Its camera is called DeskCam test copy.");
+  console.log("This ends when you quit the test copy, and the test copy ends with this.");
+  process.exit(await p.exited);
 }
