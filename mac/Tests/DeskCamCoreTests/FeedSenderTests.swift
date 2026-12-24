@@ -48,12 +48,14 @@ import TestReceiver
             let port = receiver.port
             sender = FeedSender(tailscale: answers.tailscale, limits: limits) { _ in ("127.0.0.1", port) }
             source = { first }
-            sender.onChange = { [unowned self] status in
-                lock.withLock { if log.last != status.state { log.append(status.state) } }
+            sender.onChange = { [weak self] status in
+                guard let self else { return }
+                lock.withLock { if self.log.last != status.state { self.log.append(status.state) } }
             }
             ticks.schedule(deadline: .now(), repeating: 1.0 / 30)
-            ticks.setEventHandler { [unowned self] in
-                guard let picture = lock.withLock({ source })() else { return }
+            // A tick may be on its way when `finish` returns and this object goes.
+            ticks.setEventHandler { [weak self] in
+                guard let self, let picture = lock.withLock({ self.source })() else { return }
                 sender.receive(VideoFrame(pixelBuffer: picture, time: CMClockGetTime(CMClockGetHostTimeClock())))
             }
             ticks.resume()
