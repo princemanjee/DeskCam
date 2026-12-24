@@ -327,9 +327,30 @@ TEST(a_second_sender_is_told_that_there_is_one)
     Pc pc;
     Client first(kLoopback, kPort);
     LetIn(first);
+    {
+        std::lock_guard hold(pc.tailnet.lock);
+        pc.tailnet.id = "nOTHERMAC";
+    }
     Client second(kLoopback, kPort);
     second.Send(HelloMessage());
     CHECK_EQ(Closed(second), 5);
+    CHECK(pc.Is(State::Connected));
+}
+
+TEST(a_machine_that_comes_back_takes_the_place_of_its_old_connection)
+{
+    Pc pc;
+    pc.feed.InUse(k720);
+    Client old(kLoopback, kPort); // Its network broke: it is still open here.
+    LetIn(old);
+    old.Send(Frames("720p.bin"));
+    CHECK(WaitFor([&] { return pc.Luma(k720) == 138; }));
+    Client again(kLoopback, kPort);
+    LetIn(again);
+    CHECK_EQ(Closed(old), 5);
+    CHECK_EQ(pc.Luma(k720), -1);
+    again.Send(Frames("720p.bin"));
+    CHECK(WaitFor([&] { return pc.Luma(k720) == 138; }));
     CHECK(pc.Is(State::Connected));
 }
 

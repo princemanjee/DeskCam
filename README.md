@@ -33,9 +33,9 @@ For less than half a second after a window is maximised, restored or moved to a 
 
 ### Receive from my machines
 
-Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). **No DeskCam sends yet**; until the Mac app does, only the [test sender](#try-receiving-without-a-second-machine) can.
+Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). The [Mac app sends](#send-to-another-computer).
 
-1. Turn on **Receive from my machines** in the tray menu. The camera is black until a machine sends.
+1. Turn on **Receive from my machines** in the tray menu. The camera is black until a machine sends. On the Mac, choose this PC under **Send to**.
 2. The first time a machine connects, DeskCam asks. Press **Allow**. It does not ask again for that machine; *Allowed machines* in the menu removes it.
 
 - It is **off when DeskCam starts**, always. While it is off, nothing listens.
@@ -66,7 +66,18 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 4. Stop the sender with Ctrl+C. The picture turns black, and the menu says why.
 5. `deskcam_test_sender --file tests\protocol\samples\to-receiver\bad\<name>.bin` sends a broken message. The connection is closed, and DeskCam stays.
 
-The test copy listens on 127.0.0.1, where no other machine can come, and takes the test sender's word in place of Tailscale's. The normal DeskCam never does either. From another Windows machine of yours, `deskcam_test_sender --to <Tailscale address>` sends to a normal DeskCam.
+This test copy listens on 127.0.0.1, where no other machine can come, and takes the test sender's word in place of Tailscale's. The normal DeskCam never does either. From another Windows machine of yours, `deskcam_test_sender --to <Tailscale address>` sends to a normal DeskCam.
+
+### Try receiving from the real Mac
+
+`bun run try:receive` builds and starts a test copy that uses the real Tailscale and its real identity check (`DeskCam.exe --test-copy --tailscale`). The DeskCam you are using goes on undisturbed.
+
+1. Close the picker of the test copy, and turn on **Receive from my machines** in its menu. The menu says *Waiting for one of your machines*.
+2. On the Mac, pick a window and choose this PC under **Send to**. Press **Allow** on this PC.
+3. Open the camera *DeskCam test copy* in any app. The Mac records only while an app uses it.
+4. Choose **Stop sending** on the Mac. The picture turns black, and the menu here says why.
+
+Only one program on this PC can receive from other machines at a time. If another DeskCam has Receive on, the menu says that the port is in use.
 
 ## Setup and removal
 
@@ -91,7 +102,7 @@ or H.264 from your other machine
 
 ## Between machines
 
-One DeskCam sends its picture to another DeskCam of the same owner, over Tailscale. **The Windows app can receive; no app can send yet.** How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that every side is tested against.
+One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. The [Mac app sends](#send-to-another-computer), and the [Windows app receives](#receive-from-my-machines). How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps are tested against.
 
 ## Mac
 
@@ -109,6 +120,19 @@ Good to know:
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups of the window are not in the picture.
 
+### Send to another computer
+
+Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
+
+1. Pick a window or monitor.
+2. In the menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is off is grey.
+3. The first time, allow this Mac on the other computer.
+
+While sending is on, the menu bar icon has an arrow, and the menu names the computer, says whether the traffic is direct or relayed (slower), and has **Stop sending**. Sending is off whenever DeskCam starts.
+
+- The other computer sets the size of the picture. The Mac records the screen only while the camera there is in use, or while the preview is open here.
+- When the connection is lost, DeskCam tries again until you stop it. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
+
 ### Build on the Mac
 
 Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --install`), not Xcode.
@@ -117,7 +141,9 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 | --- | --- |
 | `bun run build` | Builds `build/DeskCam.app`. |
 | `bun run check` | Builds, and runs the tests that need no permission and show nothing on screen. |
-| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame. Takes about 15 seconds. The terminal needs Screen Recording. |
+| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, and sends one to a test receiver through the real menu. Takes about 35 seconds. The terminal needs Screen Recording. |
+| `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. |
 
-- `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second. `FrameSink` is where a camera or a network sender plugs in.
+- `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second; who is on the other side (`Tailnet`), H.264 and the connection (`FeedSender`, `FeedLink`). `FrameSink` is where the preview and the sender plug in, and a camera could.
 - `mac/Sources/DeskCamApp` - menu, picker, capture, preview
+- `mac/Tests/TestReceiver` - the receiving side, for tests. It listens on this Mac only and is not part of the app.

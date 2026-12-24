@@ -343,7 +343,11 @@ void Receiver::FinishCheck(Connection& c, uint64_t now)
         return;
     }
     if (!checked.who) return Drop(c, WhyRefused(checked.who.refusal));
-    if (Current()) return Close(c, CloseReason::Busy, L"", now);
+    if (Connection* old = Current()) {
+        if (old->who.who.id != checked.who.id) return Close(c, CloseReason::Busy, L"", now);
+        // After a break in the network it is back before we noticed that the old connection is dead.
+        Close(*old, CloseReason::Busy, ShownName(checked.who.name) + L" connected again.", now);
+    }
     c.who = std::move(checked);
     c.stage = Stage::Hello;
     c.recheckAt = now + options_.firstRecheck;

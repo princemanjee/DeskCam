@@ -1,6 +1,6 @@
 # Sending the picture between machines: protocol, version 1
 
-One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. **The Windows app is a receiver; neither app sends yet.** `tests/sender.cpp` is a small sender for tests.
+One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. The Mac app sends, the Windows app receives.
 
 - The **sender** has the window or monitor. It opens the connection.
 - The **receiver** has the camera (or a preview). It listens.
@@ -33,6 +33,7 @@ capture > H.264  -- one TCP connection -->  H.264 > camera
 
 - If the Tailscale address changes or goes away, the receiver closes its socket and listens again when there is one.
 - The receiver serves one sender at a time. While it has one, or is asking about one, it checks the identity of any other and then closes with reason 5.
+- **A new connection of the same machine** (the same `Node.StableID`) takes the place of its old one, which is closed with reason 5. After a break in the network the sender may be back before the receiver has noticed, and reason 5 would make it give up.
 - Windows Firewall: Tailscale adds its own rule for its address, on private and domain networks. If Windows still asks about DeskCam and the owner declines, Windows blocks it, and senders only see that nobody answers.
 
 ## 3. The identity check
@@ -42,7 +43,7 @@ capture > H.264  -- one TCP connection -->  H.264 > camera
 Start the command by its full path, not through `PATH`, without a shell, and give it 5 seconds:
 
 - Windows: `%ProgramFiles%\Tailscale\tailscale.exe`
-- Mac: `/Applications/Tailscale.app/Contents/MacOS/Tailscale`, or where the owner installed it. *Not tried yet.*
+- Mac: `/Applications/Tailscale.app/Contents/MacOS/Tailscale`, or where the owner installed it. Set `TAILSCALE_BE_CLI=1`, because that program is the app and the command in one. *Tried with 1.106.3: the same fields as on Windows.*
 
 ```
 tailscale status --json
@@ -229,7 +230,7 @@ Notes for the encoders:
 - Frames go out only after a CAMERA with "in use" 1, in the size it asks for. **The first frame after every CAMERA with "in use" 1 is a key frame.** So is every frame that changes size.
 - A picture that did not change need not be sent again.
 - If the source closes, send black. If the owner stops sending, send CLOSE.
-- **Do not let delay build up:** if an earlier frame is still waiting to be written, skip the new picture *before* encoding it. A frame that was encoded must be sent, because the next one builds on it. Keep the socket's send buffer small, about 256 KB, or the waiting frames hide in it.
+- **Do not let delay build up:** if an earlier frame is still waiting to be written, skip the new picture *before* encoding it. A frame that was encoded must be sent, because the next one builds on it. Keep the socket's send buffer small, about 256 KB, or the waiting frames hide in it. Better still, ask how much is in it (`SO_NWRITE` on the Mac) and skip above 64 KB: 256 KB can be ten frames.
 - A frame over 2 MiB is not sent: lower the bit rate and make a key frame.
 
 ### Receiver

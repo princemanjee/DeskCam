@@ -3,6 +3,7 @@
 //   bun run check   build, then the tests that need no setup and show nothing on screen
 //   bun run e2e     build, capture test windows, then drive a test copy of the app and its camera
 //                   (needs DeskCam.exe --install once; a running DeskCam is left alone)
+//   bun run try:receive   build, then start a test copy that can receive from your real machines
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -80,4 +81,9 @@ if (process.argv.includes("--test")) {
 if (process.argv.includes("--e2e")) {
   run([join(out, "capture_tests.exe")]);
   run([join(out, "e2e_tests.exe"), ...process.argv.slice(3)]);
+}
+if (process.argv.includes("--try-receive")) {
+  Bun.spawn([join(out, "DeskCam.exe"), "--test-copy", "--tailscale"], { cwd: out, stdio: ["ignore", "ignore", "ignore"] }).unref();
+  console.log("A test copy of DeskCam has started. Turn on Receive from my machines in its tray menu,");
+  console.log("then choose this PC under Send to on the Mac. Its camera is called DeskCam test copy.");
 }

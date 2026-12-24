@@ -18,6 +18,8 @@ public final class Engine {
     public private(set) var state = State.nothingChosen { didSet { onChange?() } }
     public private(set) var sourceName = ""
     public private(set) var sourceIsWindow = false
+    /// macOS is recording the source right now.
+    public var isCapturing: Bool { capture != nil }
     public var onChange: (() -> Void)?
 
     private let settings: UserDefaults
@@ -25,6 +27,7 @@ public final class Engine {
     private var capture: ScreenCapture?
     private var watcher: WindowWatcher?
     private var isPaused = false
+    private var ending: Task<Void, Never>?
     private var measuredBar: CGFloat?
 
     public init(settings: UserDefaults = .standard) {
@@ -33,12 +36,32 @@ public final class Engine {
         feed = FrameFeed(size: settings.integer(forKey: "height") == 1080 ? .hd1080 : .hd720)
     }
 
+    /// The size the owner chose. It is remembered.
     public var size: FrameSize {
-        get { feed.size }
+        get { settings.integer(forKey: "height") == 1080 ? .hd1080 : .hd720 }
         set {
-            feed.size = newValue
             settings.set(newValue.height, forKey: "height")
+            feed.size = sentSize ?? newValue
             onChange?()
+        }
+    }
+
+    /// The size another machine asked for. It goes before the owner's until it is nil again.
+    public var sentSize: FrameSize? {
+        didSet { feed.size = sentSize ?? size }
+    }
+
+    /// Whether anybody looks at the picture. If not, nothing is captured, but the source stays chosen and the
+    /// frames go on with the last picture.
+    public var isWanted = true {
+        didSet {
+            guard isWanted != oldValue, state == .running, !isPaused else { return }
+            if isWanted {
+                start()
+            } else {
+                let old = endCapture()
+                ending = Task { await old?.stop() }
+            }
         }
     }
 
@@ -64,6 +87,13 @@ public final class Engine {
         guard let filter else { return }
         isPaused = false
         let old = endCapture()
+        feed.start()
+        guard isWanted else {
+            state = .running
+            ending = Task { await old?.stop() }
+            return
+        }
+        let ending = ending
         let new = ScreenCapture(filter: filter, feed: feed)
         capture = new
         measuredBar = sourceIsWindow ? nil : 0
@@ -74,10 +104,10 @@ public final class Engine {
                 self.captureFailed(error)
             }
         }
-        feed.start()
         state = .running
 
         Task {
+            await ending?.value
             await old?.stop()
             guard capture === new else { return }
             do {
@@ -96,9 +126,10 @@ public final class Engine {
 
     /// Ends the capture but not the frames: they go on with the last picture, until `resume` or `choose`.
     public func pause() async {
-        guard let old = endCapture() else { return }
+        guard state == .running else { return }
         isPaused = true
-        await old.stop()
+        await endCapture()?.stop()
+        await ending?.value
     }
 
     public func resume() {

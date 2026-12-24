@@ -46,7 +46,8 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 - **Follow the window**, hide its title bar (on by default, remembered), black bars, 1280x720 (default) or 1920x1080 at 30 fps.
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
 - **Quit** leaves no process.
-- **One way out for the frames** (`FrameSink`), for a camera extension and a network sender later.
+- **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*.
+- **One way out for the frames** (`FrameSink`): the preview and the sender use it, a camera extension could later.
 
 | Case | Result |
 | --- | --- |
@@ -54,5 +55,10 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 | The window is minimised, or its app only hides it | The last picture stays. |
 | The picker is open | The last picture stays until you pick or cancel. |
 | DeskCam is opened twice | The running copy opens its picker. |
+| Sending, but the other machine's camera is not in use | Nothing is sent, and nothing is captured unless the preview is open. |
+| Sending, and the source stops or is gone | The other machine sees black. |
+| Sending, and the network is too slow | Pictures are skipped, so that the rest is not late. |
+| Sending, and the connection is lost, or a machine slept | It tries again by itself until *Stop sending*. |
+| The other machine refuses, is busy or does not answer the first time | Sending is switched off, and the menu says why. |
 
-Not in this version: a camera for call apps, sending to another machine, start at login.
+Not in this version: a camera for call apps, receiving, start at login.

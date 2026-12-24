@@ -119,7 +119,7 @@ int App::Run(HINSTANCE instance)
         }
     }
 
-    userSid_ = g_instance == &kTestInstance ? LogonSid() : CurrentUserSid();
+    userSid_ = g_instance == &kNormalInstance ? CurrentUserSid() : LogonSid();
     size_ = LoadSize();
     feed_.SetIdleSize(size_);
     hideTitleBar_ = LoadSetting(kHideTitleBarSetting, 1) != 0;
@@ -404,13 +404,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
 {
     int count = 0;
     wchar_t** words = CommandLineToArgvW(GetCommandLineW(), &count);
-    const std::wstring option = count > 1 ? words[1] : L"";
+    const std::wstring option = count > 1 ? words[1] : L"", second = count > 2 ? words[2] : L"";
     LocalFree(words);
     if (option == L"--install" || option == L"--uninstall") {
         if (!IsElevated()) return RunElevated(option.c_str());
         return option == L"--install" ? Install() : Uninstall();
     }
-    if (option == kTestCopyOption) g_instance = &kTestInstance;
+    if (option == kTestCopyOption) g_instance = second == kRealTailscaleOption ? &kTestInstanceWithTailscale : &kTestInstance;
 
     CreateMutexW(nullptr, TRUE, g_instance->mutex);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {

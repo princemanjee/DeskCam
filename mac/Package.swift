@@ -11,8 +11,10 @@ let package = Package(
         .target(name: "DeskCamApp", dependencies: ["DeskCamCore"]),
         .executableTarget(name: "DeskCam", dependencies: ["DeskCamApp"]),
         // Captures real test windows; needs screen recording for the terminal that runs it.
-        .executableTarget(name: "e2e", dependencies: ["DeskCamApp", "DeskCamCore"], path: "Tests/e2e"),
-        .testTarget(name: "DeskCamCoreTests", dependencies: ["DeskCamCore"]),
+        .executableTarget(name: "e2e", dependencies: ["DeskCamApp", "DeskCamCore", "TestReceiver"], path: "Tests/e2e"),
+        // Stands in for the other machine: listens on this Mac only, checks and decodes what is sent.
+        .target(name: "TestReceiver", dependencies: ["DeskCamCore"], path: "Tests/TestReceiver"),
+        .testTarget(name: "DeskCamCoreTests", dependencies: ["DeskCamCore", "TestReceiver"]),
     ],
     swiftLanguageModes: [.v5]
 )

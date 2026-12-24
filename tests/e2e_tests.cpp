@@ -645,8 +645,10 @@ TEST(receive_the_picture_of_another_machine)
 
         std::printf("    a window on this PC takes over, and Receive is off\n");
         Pattern pattern;
+        const Colours other{ kWhite, kBlue, kGreen, kRed }; // Not those of the sender's drawing.
+        pattern.Paint(other);
         app.Choose(kPatternTitle);
-        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern, other); }));
         CHECK(!PortIsOpen());
         CHECK(MenuHas(process, "Receive from my machines"));
 
@@ -656,7 +658,7 @@ TEST(receive_the_picture_of_another_machine)
         Sender last;
         CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
         toggle();
-        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern, other); }));
         CHECK(!PortIsOpen());
         toggle();
         CHECK(WaitFor(PortIsOpen));
