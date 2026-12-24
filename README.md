@@ -2,7 +2,7 @@
 
 Turn any Windows desktop window or monitor into a webcam that Zoom, Discord, Teams and others can pick. A small tray app, not a studio.
 
-Windows 11 only. What it does and does not do: [docs/spec.md](docs/spec.md). Why it is built this way: [docs/adr](docs/adr).
+Windows 11. There is also a [Mac app](#mac), which shows the picture in a preview but is not a camera yet. What it does and does not do: [docs/spec.md](docs/spec.md). Why it is built this way: [docs/adr](docs/adr).
 
 ## Use
 
@@ -31,7 +31,7 @@ For less than half a second after a window is maximised, restored or moved to a 
 
 ## Build
 
-Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK.
+On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK.
 
 | Command | What it does |
 | --- | --- |
@@ -60,3 +60,32 @@ window or monitor                               media source, NV12, 30 fps
 - `src/core` - frame geometry and the shared memory between the two sides
 - `src/source` - the camera DLL
 - `src/app` - tray, picker, capture, setup
+
+## Mac
+
+DeskCam for the Mac (macOS 15.2 or later) shows one window or monitor in a preview, exactly as a call would get it. **It is not a camera yet**: call apps do not list it. What that needs is in [ADR 2](docs/adr/0002-mac-app-without-permissions.md).
+
+1. Start `build/DeskCam.app`. A camera icon appears in the menu bar; there is no Dock icon.
+2. Click it, then **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
+3. The same menu has **Stop** and **Start**, **Hide title bar**, 1280 x 720 or 1920 x 1080, and **Quit DeskCam**.
+
+macOS asks for no permission: your pick is the permission. While DeskCam captures, macOS shows its purple sharing button in the menu bar and on the window.
+
+Good to know:
+
+- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it (Safari, Finder, Notes). Apps that place their own window buttons, such as Claude and Antigravity, lose only the standard 32 points; the lower 12 to 16 points of their bar stay.
+- A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
+- Sheets and pop-ups of the window are not in the picture.
+
+### Build on the Mac
+
+Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --install`), not Xcode.
+
+| Command | What it does |
+| --- | --- |
+| `bun run build` | Builds `build/DeskCam.app`. |
+| `bun run check` | Builds, and runs the tests that need no permission and show nothing on screen. |
+| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame. Takes about 15 seconds. The terminal needs Screen Recording. |
+
+- `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second. `FrameSink` is where a camera or a network sender plugs in.
+- `mac/Sources/DeskCamApp` - menu, picker, capture, preview

@@ -1,0 +1,54 @@
+// Builds DeskCam for the Mac with the command line tools; no Xcode needed.
+//   bun run build   build/DeskCam.app
+//   bun run check   build, and beside it the tests that need no permission and show nothing on screen
+//   bun run e2e     build, then capture small test windows with the real engine (about 15 seconds; the
+//                   terminal needs Screen Recording)
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const root = resolve(import.meta.dir, "..");
+const mac = join(root, "mac");
+const app = join(root, "build", "DeskCam.app");
+
+/** Runs a command and returns what it wrote. A failure shows all of it and ends the build. */
+async function run(...cmd: string[]): Promise<string> {
+  const p = Bun.spawn(cmd, { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  if (code !== 0) {
+    console.error(`${out}${err}\nfailed (${code}): ${cmd.join(" ")}`);
+    process.exit(code);
+  }
+  return out;
+}
+
+async function build(): Promise<string> {
+  const release = ["swift", "build", "--package-path", mac, "-c", "release"];
+  await run(...release);
+  const bin = (await run(...release, "--show-bin-path")).trim();
+
+  rmSync(app, { recursive: true, force: true });
+  mkdirSync(join(app, "Contents/MacOS"), { recursive: true });
+  mkdirSync(join(app, "Contents/Resources"), { recursive: true });
+  copyFileSync(join(bin, "DeskCam"), join(app, "Contents/MacOS/DeskCam"));
+  copyFileSync(join(mac, "Info.plist"), join(app, "Contents/Info.plist"));
+  await run("sips", "-s", "format", "icns", join(root, "src/app/deskcam.ico"), "--out", join(app, "Contents/Resources/DeskCam.icns"));
+  await run("codesign", "--force", "--sign", "-", app);
+  await run("codesign", "--verify", "--strict", app);
+  console.log(`built ${app}`);
+  return bin;
+}
+
+async function test() {
+  // Without Xcode, SwiftPM does not always find the macros of Swift Testing by itself.
+  const plugins = join((await run("xcode-select", "-p")).trim(), "usr/lib/swift/host/plugins/testing");
+  // Its own build folder, because SwiftPM locks the one the release build uses.
+  const out = await run("swift", "test", "--package-path", mac, "--scratch-path", join(mac, ".build/tests"), "-Xswiftc", "-plugin-path", "-Xswiftc", plugins);
+  console.log(out.split("\n").filter((line) => /^. (Test|Suite) /.test(line) && !line.endsWith("started.")).join("\n"));
+}
+
+const [bin] = await Promise.all([build(), process.argv.includes("--test") ? test() : undefined]);
+
+if (process.argv.includes("--e2e")) {
+  const p = Bun.spawn([join(bin, "e2e")], { stdout: "inherit", stderr: "inherit" });
+  process.exit(await p.exited);
+}

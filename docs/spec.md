@@ -32,3 +32,22 @@ Windows loads the camera's media source inside its own camera service, so the so
 ## What v1 does not do
 
 Audio, effects, overlays, scenes, more than one source at a time, recording, streaming, a signed installer, start with Windows, Windows 10.
+
+# DeskCam for the Mac, first version
+
+The same picture as on Windows, without the camera: a menu bar app with a live preview.
+
+- **Pick a source** with Apple's picker, also while another source is shown. Cancelling keeps the source.
+- **Follow the window**, hide its title bar (on by default, remembered), black bars, 1280x720 (default) or 1920x1080 at 30 fps.
+- **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
+- **Quit** leaves no process.
+- **One way out for the frames** (`FrameSink`), for a camera extension and a network sender later.
+
+| Case | Result |
+| --- | --- |
+| The window is gone, or its app quits | The picture turns black, frames go on, and the menu asks for another source. |
+| The window is minimised, or its app only hides it | The last picture stays. |
+| The picker is open | The last picture stays until you pick or cancel. |
+| DeskCam is opened twice | The running copy opens its picker. |
+
+Not in this version: a camera for call apps, sending to another machine, start at login.
