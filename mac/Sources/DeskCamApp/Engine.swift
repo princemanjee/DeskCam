@@ -52,7 +52,7 @@ public final class Engine {
     }
 
     /// Whether anybody looks at the picture. If not, nothing is captured, but the source stays chosen and the
-    /// frames go on with the last picture.
+    /// frames go on, black: whoever looks next must not see a picture of long ago.
     public var isWanted = true {
         didSet {
             guard isWanted != oldValue, state == .running, !isPaused else { return }
@@ -60,6 +60,7 @@ public final class Engine {
                 start()
             } else {
                 let old = endCapture()
+                feed.showBlack()
                 ending = Task { await old?.stop() }
             }
         }

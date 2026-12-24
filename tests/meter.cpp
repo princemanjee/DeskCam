@@ -1,7 +1,7 @@
 // deskcam_meter: the PC's half of `bun run measure`. Starts the test copy of DeskCam with the real Tailscale, turns
 // Receive on, opens its camera as a call app does and says for every picture when it came and which time it shows.
 //
-//   deskcam_meter [--height 1080] [--seconds 60] [--allow] [--pictures folder]
+//   deskcam_meter [--height 1080] [--seconds 60] [--allow] [--sleep 10] [--pictures folder]
 //
 // --allow presses Allow when the test copy asks. Without it, a person does. The picture is that of the busy window
 // of mac/Tests/e2e/busy.swift: 48 black or white squares in its top left corner are the clock of the Mac.
@@ -128,7 +128,7 @@ uint64_t TimeShown(const uint8_t* y, Size size)
     return (sum & 63) == (code & 63) ? time : 0;
 }
 
-void Measure(int height, int seconds, bool allow, const std::string& folder)
+void Measure(int height, int seconds, bool allow, int sleepAt, const std::string& folder)
 {
     const TestCopy app(height == 1080);
     com_ptr<IMFActivate> device;
@@ -145,6 +145,8 @@ void Measure(int height, int seconds, bool allow, const std::string& folder)
     std::printf("ready %ux%u\n", size.width, size.height);
     std::fflush(stdout);
 
+    const uint64_t start = GetTickCount64();
+    bool asleep = false;
     uint64_t nextCpu = 0, nextLook = 0, nextPicture = 0;
     for (const uint64_t end = GetTickCount64() + uint64_t(seconds) * 1000; GetTickCount64() < end;) {
         DWORD flags = 0;
@@ -156,6 +158,12 @@ void Measure(int height, int seconds, bool allow, const std::string& folder)
         if (tick >= nextCpu) {
             nextCpu = tick + 1000;
             std::printf("cpu %lld %.4f\n", arrived, app.Seconds());
+        }
+        // What Windows tells every window. Five seconds later the PC is awake again.
+        if (sleepAt && tick >= start + uint64_t(sleepAt) * 1000) {
+            PostMessageW(Tray(), WM_POWERBROADCAST, asleep ? PBT_APMRESUMEAUTOMATIC : PBT_APMSUSPEND, 0);
+            sleepAt = asleep ? 0 : sleepAt + 5;
+            asleep = true;
         }
         if (allow && tick >= nextLook) {
             nextLook = tick + 200;
@@ -185,7 +193,7 @@ void Measure(int height, int seconds, bool allow, const std::string& folder)
 
 int main(int count, char** words)
 {
-    int height = 720, seconds = 60;
+    int height = 720, seconds = 60, sleepAt = 0;
     bool allow = false;
     std::string folder;
     for (int i = 1; i < count; ++i) {
@@ -193,6 +201,7 @@ int main(int count, char** words)
         if (option == "--allow") allow = true;
         else if (option == "--height" && i + 1 < count) height = std::atoi(words[++i]);
         else if (option == "--seconds" && i + 1 < count) seconds = std::atoi(words[++i]);
+        else if (option == "--sleep" && i + 1 < count) sleepAt = std::atoi(words[++i]);
         else if (option == "--pictures" && i + 1 < count) folder = words[++i];
     }
     wchar_t path[MAX_PATH]; // DeskCam.exe and its DLL are beside this program.
@@ -202,7 +211,7 @@ int main(int count, char** words)
     winrt::init_apartment();
     check_hresult(MFStartup(MF_VERSION));
     try {
-        Measure(height, seconds, allow, folder);
+        Measure(height, seconds, allow, sleepAt, folder);
     } catch (const winrt::hresult_error& e) {
         std::fprintf(stderr, "%ls\n", e.message().c_str());
         return 1;

@@ -4,6 +4,7 @@ import AppKit
 import DeskCamApp
 import DeskCamCore
 import ScreenCaptureKit
+import TestReceiver
 
 /// Text that scrolls up, a detailed picture that moves sideways, and the clock of this Mac in the top left corner.
 /// It moves without being drawn again, so that the measurement is not of this window.
@@ -139,7 +140,7 @@ private func processorSeconds() -> Double {
     return Double(used.ru_utime.tv_sec + used.ru_stime.tv_sec) + Double(used.ru_utime.tv_usec + used.ru_stime.tv_usec) / 1e6
 }
 
-/// `--measure <PC> [--seconds n] [--width points]` and, for a detour that spoils the connection,
+/// `--measure <PC> [--seconds n] [--width points] [--sleep at,seconds]` and, for a detour that spoils the connection,
 /// `[--kbits n] [--wait ms] [--break at,seconds]`.
 @MainActor func runMeasure(_ words: [String]) async throws {
     func value(_ name: String) -> String? { words.firstIndex(of: name).flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil } }
@@ -166,7 +167,7 @@ private func processorSeconds() -> Double {
         }
     }
     let port = detour?.port
-    let sender = FeedSender(tailscale: tailscale) { machine in port.map { ("127.0.0.1", $0) } ?? (machine.address, FeedProtocol.port) }
+    let sender = FeedSender(tailscale: tailscale, detour: detour.map { d in { d.load } }) { machine in port.map { ("127.0.0.1", $0) } ?? (machine.address, FeedProtocol.port) }
 
     let other = Process()
     other.executableURL = Bundle.main.executableURL
@@ -189,15 +190,31 @@ private func processorSeconds() -> Double {
 
     let begin = CACurrentMediaTime()
     func say(_ line: String) { print(String(format: "%6.2f  ", CACurrentMediaTime() - begin) + line) }
-    if let plan = value("--break")?.split(separator: ",").compactMap({ Double($0) }), plan.count == 2 {
+    /// Does one thing at a time that was asked for, and the other some seconds later.
+    func plan(_ option: String, _ first: @escaping () -> Void, then second: @escaping () -> Void) {
+        guard let times = value(option)?.split(separator: ",").compactMap({ Double($0) }), times.count == 2 else { return }
         Task {
-            await pause(plan[0])
-            say("the connection breaks")
-            detour?.isBroken = true
-            await pause(plan[1])
-            say("the connection is whole again")
-            detour?.isBroken = false
+            await pause(times[0])
+            first()
+            await pause(times[1])
+            second()
         }
+    }
+    plan("--break") {
+        say("the connection breaks")
+        detour?.isBroken = true
+    } then: {
+        say("the connection is whole again")
+        detour?.isBroken = false
+    }
+    // Only this app hears it.
+    let events = NSWorkspace.shared.notificationCenter
+    plan("--sleep") {
+        say("this Mac says that it goes to sleep")
+        events.post(name: NSWorkspace.willSleepNotification, object: nil)
+    } then: {
+        say("and that it is awake")
+        events.post(name: NSWorkspace.didWakeNotification, object: nil)
     }
     var said = "", last = (at: begin, sent: sender.sent, used: processorSeconds())
     while CACurrentMediaTime() < begin + seconds {

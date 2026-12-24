@@ -30,19 +30,25 @@ func bar(_ picture: CVPixelBuffer?) -> Double? {
     return green.isEmpty ? nil : Double(green.reduce(0, +)) / Double(green.count) / Double(c.count)
 }
 
-/// Looks for a title bar in every picture that the other machine decodes.
+/// Looks for a title bar in every picture that the other machine decodes, and at the first of them.
 final class ReceivedBars: @unchecked Sendable {
     private let lock = NSLock()
     private var counts = (pictures: 0, withBar: 0)
+    private var firstIsBlack: Bool?
     func look(_ picture: CVPixelBuffer) {
         // More than a few rows: a bar is 70 of them, a compressed edge one or two.
-        let hasBar = column(picture).filter(\.isTitleBar).count > 8
-        lock.withLock { counts.pictures += 1; counts.withBar += hasBar ? 1 : 0 }
+        let c = column(picture), hasBar = c.filter(\.isTitleBar).count > 8
+        lock.withLock {
+            if counts.pictures == 0 { firstIsBlack = c.allSatisfy(\.isBlack) }
+            counts.pictures += 1
+            counts.withBar += hasBar ? 1 : 0
+        }
     }
     /// Since the last call.
     func take() -> (pictures: Int, withBar: Int) {
         lock.withLock { defer { counts = (0, 0) }; return counts }
     }
+    var startsBlack: Bool { lock.withLock { firstIsBlack ?? false } }
 }
 
 @MainActor func makeMovingWindow() -> NSWindow {
@@ -98,7 +104,7 @@ func pretendTailscale() -> Tailscale {
     let settings = UserDefaults(suiteName: "deskcam-e2e-send")!
     settings.removePersistentDomain(forName: "deskcam-e2e-send")
     defer { settings.removePersistentDomain(forName: "deskcam-e2e-send") }
-    let receiver = try TestReceiver()
+    let receiver = try TestReceiver(answer: .ask)
     let bars = ReceivedBars()
     receiver.onPicture(bars.look)
     let app = makeApp(settings: settings, port: receiver.port)
@@ -115,6 +121,9 @@ func pretendTailscale() -> Tailscale {
 
     print("Send to > test-receiver")
     check(press(list, "test-receiver"), "chosen in the menu")
+    await pause(0.4) // as long as a real one takes to look up who this is
+    receiver.allow()
+    receiver.answer(.welcome)
     var places: Set<Int> = []
     check(await until {
         if let place = bar(receiver.lastPicture) { places.insert(Int(place * 100)) }
@@ -122,6 +131,9 @@ func pretendTailscale() -> Tailscale {
     }, "the moving window arrives (the bar was seen at \(places.count) heights)")
     var received = bars.take()
     check(received.pictures > 40 && received.withBar == 0, "no title bar in any of the \(received.pictures) pictures received")
+    let first = receiver.frames.prefix(20).map { Int($0.time) }
+    let gap = zip(first, first.dropFirst()).map { $1 - $0 }.max() ?? 0
+    check(gap < 80_000, "no gap at the start: at most \(gap / 1000) ms between the first 20 pictures")
     var line: String { app.menu.items.map(\.title).first { $0.contains("test-receiver") } ?? "" }
     check(titles(app).contains("Stop sending") && app.menu.item(withTitle: "Send to") == nil, "the menu has Stop sending")
     check(await until { line == "Sending to test-receiver - direct" }, "and names the machine: \(line)")
@@ -142,8 +154,11 @@ func pretendTailscale() -> Tailscale {
     let idle = receiver.frames.count
     await pause(0.5)
     check(receiver.frames.count == idle && app.iconDescription == "DeskCam, sending", "no frames, but the icon still says that sending is on")
+    received = bars.take()
+    check(received.withBar == 0, "no title bar in the \(received.pictures) pictures at 1920x1080")
     receiver.camera(.hd720, inUse: true)
     check(await until { app.engine.isCapturing && receiver.frames.last?.size == .hd720 }, "in use again: live again")
+    check(await until { bars.startsBlack }, "black until then, and not the picture of before")
     let before = receiver.frames.count
     places = []
     check(await until {
@@ -152,7 +167,7 @@ func pretendTailscale() -> Tailscale {
     }, "and moving")
 
     received = bars.take()
-    check(received.pictures > 40 && received.withBar == 0, "no title bar in the \(received.pictures) pictures received since, though the capture started again")
+    check(received.pictures > 15 && received.withBar == 0, "no title bar in the \(received.pictures) pictures received since, though the capture started again")
     app.engine.hideTitleBar = false
     check(await until { bars.take().withBar > 0 }, "Hide title bar off: the other machine sees it")
     app.engine.hideTitleBar = true

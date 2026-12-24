@@ -44,6 +44,7 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
     private let queue = DispatchQueue(label: "deskcam.send", qos: .userInteractive)
     private let tailscale: Tailscale
     private let limits: Limits
+    private let detour: (@Sendable () -> (bytes: Int, roundTrip: Double))?
     private let route: @Sendable (Machine) -> (address: String, port: UInt16)
 
     private var status = Status() {
@@ -66,14 +67,16 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
     private var lastTime: UInt64 = 0
     private var repeats = 0
     private var encoderFailures = 0
-    private var bitRateShare = 1.0
+    private var rate = BitRate()
     private var sentSoFar = (frames: 0, bytes: 0)
 
+    /// - detour: only tests have one: a pretended network, what it holds and the seconds there and back.
     /// - route: where a machine is reached; only tests have another one.
-    public init(tailscale: Tailscale, limits: Limits = Limits(),
+    public init(tailscale: Tailscale, limits: Limits = Limits(), detour: (@Sendable () -> (bytes: Int, roundTrip: Double))? = nil,
                 route: @escaping @Sendable (Machine) -> (address: String, port: UInt16) = { ($0.address, FeedProtocol.port) }) {
         self.tailscale = tailscale
         self.limits = limits
+        self.detour = detour
         self.route = route
     }
 
@@ -84,6 +87,7 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
 
     /// Switches sending on. Another machine that was being sent to is left.
     public func send(to machine: Machine) {
+        H264Encoder.warmUp()
         queue.async { [self] in
             leave(.switchedOff)
             wasWelcome = false
@@ -146,8 +150,9 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
 
     private func connect() {
         guard let machine = status.machine else { return }
-        let link = FeedLink(queue: queue, limits: limits)
+        let link = FeedLink(queue: queue, limits: limits, detour: detour)
         self.link = link
+        rate.connectAgain()
         closing.enter()
         link.onClosed = { [closing] in closing.leave() }
         link.onConnected = { [weak self, weak link] remote in
@@ -299,15 +304,21 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
         isEncoding = false
         black = nil
         encoderFailures = 0
-        bitRateShare = 1
+        rate = BitRate()
     }
 
     // MARK: - The picture
 
-    /// Encodes the newest picture, unless an earlier one is still on its way: then it is skipped, and never encoded.
+    /// Encodes the newest picture, unless too much is still on its way: then it is skipped, and never encoded.
     private func pump(isTick: Bool) {
-        guard let link, let size = status.wanted, !isEncoding else { return }
-        guard link.keepsUp else {
+        guard let link, let size = status.wanted else { return }
+        let load = link.load
+        let isBehind = load.waiting >= rate.mayWait(roundTrip: load.roundTrip)
+        if isTick {
+            rate.look(at: Double(DispatchTime.now().uptimeNanoseconds) / 1e9, delivered: load.delivered, isBehind: isBehind)
+        }
+        guard !isEncoding else { return }
+        guard !isBehind else {
             if newest == nil { pumpSoon() }
             return
         }
@@ -322,13 +333,14 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
             repeats = 0
         }
 
+        let bitRate = rate.bits(most: size == .hd1080 ? 10_000_000 : 6_000_000)
         if encoder?.size != size {
-            let bitRate = (size == .hd1080 ? 10_000_000 : 6_000_000) * bitRateShare
-            guard let made = try? H264Encoder(size: size, bitRate: Int(bitRate)) else { return encoderFailed() }
+            guard let made = try? H264Encoder(size: size, bitRate: bitRate) else { return encoderFailed() }
             encoder = made
             needsKey = true
         }
         guard let encoder else { return }
+        encoder.bitRate = bitRate
         lastPicture = picture // also keeps its memory from being drawn into again
         let taken = newest.map { UInt64(max(0, $0.time.seconds * 1_000_000)) } ?? DispatchTime.now().uptimeNanoseconds / 1000
         lastTime = max(lastTime + 1, taken)
@@ -353,7 +365,7 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
             return pumpSoon()
         }
         guard frame.picture.count <= FeedProtocol.maxPicture else {
-            bitRateShare /= 2
+            rate.halve(from: encoder?.bitRate ?? 0)
             encoder = nil
             needsKey = true
             return pumpSoon()

@@ -40,13 +40,13 @@ import TestReceiver
         private var source: () -> CVPixelBuffer?
         private var log: [FeedSender.State] = []
 
-        init(_ receiver: TestReceiver, picture first: CVPixelBuffer? = picture(.hd720, luma: 100), limits change: (inout FeedSender.Limits) -> Void = { _ in }) {
+        init(_ receiver: TestReceiver, over detour: Detour? = nil, picture first: CVPixelBuffer? = picture(.hd720, luma: 100), limits change: (inout FeedSender.Limits) -> Void = { _ in }) {
             self.receiver = receiver
             var limits = FeedSender.Limits()
             limits.retry = [0.05, 0.1]
             change(&limits)
-            let port = receiver.port
-            sender = FeedSender(tailscale: answers.tailscale, limits: limits) { _ in ("127.0.0.1", port) }
+            let port = detour?.port ?? receiver.port
+            sender = FeedSender(tailscale: answers.tailscale, limits: limits, detour: detour.map { d in { d.load } }) { _ in ("127.0.0.1", port) }
             source = { first }
             sender.onChange = { [weak self] status in
                 guard let self else { return }
@@ -335,5 +335,24 @@ import TestReceiver
         #expect(!s.receiver.events.contains { $0.hasPrefix("error") || $0 == "ended" }, "every frame that was encoded came: \(s.receiver.events)")
         let late = frames.filter { $0.time > again + 300_000 }.map { Int($0.arrived) - Int($0.time) }.max()!
         #expect(late < 150_000, "\(late / 1000) ms behind afterwards")
+    }
+
+    /// The encoder would like to send more than gets through.
+    @Test func onASlowNetworkThePictureGetsCoarserAndNotOlder() async throws {
+        let receiver = try TestReceiver()
+        let slow = try Detour(to: "127.0.0.1", port: receiver.port, kbits: 1200, wait: 0.02)
+        let s = Setup(receiver, over: slow)
+        defer { s.finish() }
+        let pages = (0..<6).map { _ in picture(.hd720, luma: 0, noise: true) }
+        var n = 0
+        s.show { n += 1; return pages[n / 8 % 6] } // another page four times a second
+        s.sender.send(to: Self.machine)
+        #expect(await Self.until { s.receiver.frames.count > 5 })
+        try await Task.sleep(for: .seconds(4)) // to find out
+        let from = s.receiver.frames.count
+        try await Task.sleep(for: .seconds(3))
+        let frames = s.receiver.frames.dropFirst(from), late = frames.map { Int($0.arrived) - Int($0.time) }.sorted()
+        #expect(frames.count > 13, "\(frames.count) pictures in 3 seconds")
+        #expect(late.count > 1 && late[late.count / 2] < 300_000, "usually \((late.isEmpty ? 0 : late[late.count / 2]) / 1000) ms old")
     }
 }

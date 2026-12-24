@@ -1,7 +1,10 @@
 // Measures sending a busy window from the Mac to the camera on the PC. Run it on both, the PC first:
-//   PC    bun run measure --mac <ssh name of the Mac> [--height 1080] [--seconds 60] [--allow] [--pictures folder] [--raw file]
-//   Mac   bun run measure <name of the PC> [--width 1280] [--seconds 60] [--kbits n] [--wait ms] [--break at,seconds]
-// On the Mac, the last three send through a detour on that Mac that is slow, late, or broken for a while.
+//   PC    bun run measure --mac <ssh name of the Mac> [--height 1080] [--seconds 60] [--allow] [--sleep at]
+//                         [--pictures folder] [--raw file]
+//   Mac   bun run measure <name of the PC> [--width 1280] [--seconds 60] [--sleep at,seconds]
+//                         [--kbits n] [--wait ms] [--break at,seconds]
+// --sleep only tells the app what the system would tell it; no computer sleeps. The last three send through a detour
+// on the Mac that is slow, late, or broken for a while.
 import { join, resolve } from "node:path";
 
 export type Frame = { arrived: number; shown: number; black: boolean }; // Both in ms; shown on the Mac's clock, 0: unreadable.
@@ -53,6 +56,7 @@ function blacks(frames: Frame[]): { from: number; ms: number }[] {
       from = undefined;
     }
   }
+  if (from !== undefined) out.push({ from, ms: frames.at(-1)!.arrived - from });
   return out;
 }
 

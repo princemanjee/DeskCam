@@ -1,35 +1,49 @@
 import Foundation
 
 /// A bad network between the app and the PC, made on this Mac: it takes connections on 127.0.0.1 and passes them on,
-/// late, slowly, or not at all. It holds little, as a slow link does, so that the sender feels it.
-final class Detour: @unchecked Sendable {
-    let port: UInt16
+/// late, slowly, or not at all.
+///
+/// On a real network TCP itself knows how much is on the way. Here the sender's TCP only knows its way to this Mac,
+/// where macOS lets half a megabyte wait. So the detour says what it holds (`load`), and the sender adds that.
+public final class Detour: @unchecked Sendable {
+    public let port: UInt16
     private let listener: Int32
     private let address: String, there: UInt16
     private let bytesPerSecond: Double
     private let wait: Double
     private let lock = NSLock()
     private var broken = false
+    private var near: Int32 = -1 // the newest connection of the app
+    private var underWay: [(until: Double, bytes: Int)] = [] // from the app; until the PC's word that it came is back
 
     /// Nothing gets through in either direction, and nobody is told.
-    var isBroken: Bool {
+    public var isBroken: Bool {
         get { lock.withLock { broken } }
         set { lock.withLock { broken = newValue } }
     }
 
+    /// Bytes that the app has sent and the PC has not confirmed, and the seconds for the way there and back.
+    public var load: (bytes: Int, roundTrip: Double) {
+        lock.withLock {
+            var unread: Int32 = 0
+            var length = socklen_t(4)
+            if near >= 0 { getsockopt(near, SOL_SOCKET, SO_NREAD, &unread, &length) }
+            if !broken { underWay.removeAll { $0.until < now() } }
+            return (Int(unread) + underWay.reduce(0) { $0 + $1.bytes }, 2 * wait)
+        }
+    }
+
     /// - kbits: a second, from the app to the PC; 0 for as fast as it goes.
     /// - wait: seconds on the way, in each direction.
-    init(to address: String, port there: UInt16, kbits: Int, wait: Double) throws {
+    public init(to address: String, port there: UInt16, kbits: Int, wait: Double) throws {
         self.address = address
         self.there = there
         bytesPerSecond = Double(kbits) * 125
         self.wait = wait
-        listener = socket(AF_INET, SOCK_STREAM, 0)
-        var small: Int32 = 32 * 1024
-        setsockopt(listener, SOL_SOCKET, SO_RCVBUF, &small, 4)
+        let listener = socket(AF_INET, SOCK_STREAM, 0)
+        self.listener = listener
         var here = Self.place("127.0.0.1", 0)
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        let listener = listener
         let bound = withUnsafeMutablePointer(to: &here) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
                 bind(listener, $0, length) == 0 && listen(listener, 8) == 0 && getsockname(listener, $0, &length) == 0
@@ -51,33 +65,37 @@ final class Detour: @unchecked Sendable {
     }
 
     private func join(_ near: Int32) {
+        lock.withLock {
+            self.near = near
+            underWay = []
+        }
         whenWhole()
         let far = socket(AF_INET, SOCK_STREAM, 0)
-        var place = Self.place(address, there), yes: Int32 = 1, small: Int32 = 32 * 1024
+        var place = Self.place(address, there), yes: Int32 = 1
         for fd in [near, far] {
             setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &yes, 4)
             setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &yes, 4)
         }
-        setsockopt(near, SOL_SOCKET, SO_RCVBUF, &small, 4)
         let joined = withUnsafePointer(to: &place) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(far, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0 }
         }
         let ends = DispatchGroup()
         if joined {
-            for (from, to, speed) in [(near, far, bytesPerSecond), (far, near, 0)] {
+            for isForward in [true, false] {
                 ends.enter()
                 Thread.detachNewThread { [self] in
-                    pass(from, to, speed)
+                    isForward ? pass(near, far, isForward: true) : pass(far, near, isForward: false)
                     ends.leave()
                 }
             }
         }
         ends.wait()
+        lock.withLock { if self.near == near { self.near = -1 } }
         close(near)
         close(far)
     }
 
-    private func pass(_ from: Int32, _ to: Int32, _ speed: Double) {
+    private func pass(_ from: Int32, _ to: Int32, isForward: Bool) {
         // What has been read waits here for its time; another thread hands it on.
         let line = NSCondition()
         nonisolated(unsafe) var waiting: [(due: Double, bytes: [UInt8])] = []
@@ -109,9 +127,12 @@ final class Detour: @unchecked Sendable {
             let count = recv(from, &buffer, buffer.count, 0)
             guard count > 0 else { break }
             free = max(free, now())
-            if speed > 0 {
-                free += Double(count) / speed
-                rest(until: free)
+            if isForward {
+                if bytesPerSecond > 0 {
+                    free += Double(count) / bytesPerSecond
+                    rest(until: free)
+                }
+                lock.withLock { if near == from { underWay.append((free + 2 * wait, count)) } }
             }
             line.lock()
             waiting.append((free + wait, Array(buffer[..<count])))
@@ -126,6 +147,9 @@ final class Detour: @unchecked Sendable {
     }
 
     private func whenWhole() { while isBroken { usleep(20_000) } }
-    private func rest(until time: Double) { if time > now() { usleep(UInt32((time - now()).magnitude * 1e6)) } }
+    private func rest(until time: Double) {
+        let early = time - now()
+        if early > 0 { usleep(UInt32(early * 1e6)) }
+    }
     private func now() -> Double { Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1e9 }
 }

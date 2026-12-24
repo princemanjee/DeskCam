@@ -6,10 +6,18 @@ final class H264Encoder {
     struct Failed: Error { let status: OSStatus }
 
     let size: FrameSize
+    /// Bits a second. May change at any time, without a new key frame.
+    var bitRate: Int {
+        didSet {
+            guard bitRate != oldValue else { return }
+            VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: bitRate as CFNumber)
+        }
+    }
     private let session: VTCompressionSession
 
     init(size: FrameSize, bitRate: Int) throws {
         self.size = size
+        self.bitRate = bitRate
         let kind = [kVTVideoEncoderSpecification_EnableLowLatencyRateControl: true] as CFDictionary
         var made: VTCompressionSession?
         let status = VTCompressionSessionCreate(allocator: nil, width: Int32(size.width), height: Int32(size.height),
@@ -36,6 +44,15 @@ final class H264Encoder {
     }
 
     deinit { VTCompressionSessionInvalidate(session) }
+
+    /// The first encoder of a program takes a fifth of a second to make its first picture, later ones a tenth of that.
+    /// Starts that in the background, once, so that it is over when the first picture is wanted.
+    static func warmUp() { _ = warm }
+    private static let warm: Void = DispatchQueue.global(qos: .userInitiated).async {
+        let size = FrameSize.hd720
+        guard let encoder = try? H264Encoder(size: size, bitRate: 6_000_000), let black = Composer(size: size).compose(nil, visible: .zero) else { return }
+        encoder.encode(black, time: 1, asKey: true) { _ in withExtendedLifetime(encoder) {} }
+    }
 
     /// Calls `done` once, on another thread; with nil when the encoder left this picture out.
     func encode(_ picture: CVPixelBuffer, time: UInt64, asKey: Bool, done: @escaping (Result<EncodedFrame?, Error>) -> Void) {

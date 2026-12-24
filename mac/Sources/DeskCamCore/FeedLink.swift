@@ -26,6 +26,7 @@ final class FeedLink: @unchecked Sendable {
 
     private let queue: DispatchQueue
     private let limits: FeedSender.Limits
+    private let detour: (@Sendable () -> (bytes: Int, roundTrip: Double))?
     private let fd: Int32
     private var reading: DispatchSourceRead?
     private var writing: DispatchSourceWrite?
@@ -36,6 +37,8 @@ final class FeedLink: @unchecked Sendable {
     private var reader = FeedReader(side: .sender)
     private var out: [Data] = []
     private var written = 0 // of out[0]
+    private var handedOver = 0 // to the socket, in all
+    private var roundTrip: Double?
     private var isConnected = false
     private var isClosing = false
     private var hasEnded = false
@@ -44,9 +47,10 @@ final class FeedLink: @unchecked Sendable {
     private var lastRead = DispatchTime.now()
     private var lastWrite = DispatchTime.now()
 
-    init(queue: DispatchQueue, limits: FeedSender.Limits) {
+    init(queue: DispatchQueue, limits: FeedSender.Limits, detour: (@Sendable () -> (bytes: Int, roundTrip: Double))?) {
         self.queue = queue
         self.limits = limits
+        self.detour = detour
         fd = socket(AF_INET, SOCK_STREAM, 0)
     }
 
@@ -90,11 +94,29 @@ final class FeedLink: @unchecked Sendable {
         }
     }
 
-    /// Nothing waits here, and little in the socket: 256 KB there would be ten frames of delay on a slow network.
-    var keepsUp: Bool {
-        var waiting: Int32 = 0
+    struct Load {
+        /// Bytes that were written and that the other side does not have yet, as far as it has said.
+        var waiting: Int
+        /// Bytes that it has.
+        var delivered: Int
+        /// Seconds there and back when nothing else is in the way.
+        var roundTrip: Double
+    }
+
+    var load: Load {
+        var inSocket: Int32 = 0
         var length = socklen_t(4)
-        return out.isEmpty && getsockopt(fd, SOL_SOCKET, SO_NWRITE, &waiting, &length) == 0 && waiting < 64 * 1024
+        getsockopt(fd, SOL_SOCKET, SO_NWRITE, &inSocket, &length)
+        var info = tcp_connection_info()
+        length = socklen_t(MemoryLayout<tcp_connection_info>.size)
+        if getsockopt(fd, IPPROTO_TCP, TCP_CONNECTION_INFO, &info, &length) == 0, info.tcpi_srtt > 0 {
+            // The least so far, because it grows when our own bytes wait in the network.
+            roundTrip = min(roundTrip ?? .infinity, Double(info.tcpi_srtt) / 1000)
+        }
+        let elsewhere = detour?() ?? (bytes: 0, roundTrip: 0)
+        let onTheWay = Int(inSocket) + elsewhere.bytes
+        return Load(waiting: out.reduce(-written) { $0 + $1.count } + onTheWay, delivered: handedOver - onTheWay,
+                    roundTrip: (roundTrip ?? 0) + elsewhere.roundTrip)
     }
 
     /// HELLO, and from now on what the other side says.
@@ -159,6 +181,7 @@ final class FeedLink: @unchecked Sendable {
             }
             lastWrite = .now()
             written += count
+            handedOver += count
             if written == first.count {
                 out.removeFirst()
                 written = 0
