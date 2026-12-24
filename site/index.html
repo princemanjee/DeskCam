@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskCam: a window or monitor as a webcam</title>
+<meta name="description" content="A small Windows 11 tray app that shows one window or one monitor as a webcam.">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1rem/1.6 "Segoe UI", system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 2.25rem; margin-bottom: 0; }
+  h2 { font-size: 1.3rem; margin-top: 2.5rem; }
+  li { margin-bottom: .4rem; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: .95em; }
+</style>
+</head>
+<body>
+
+<h1>DeskCam</h1>
+<p>Turns a desktop window or a monitor into a webcam. A small tray app for Windows 11, not a studio.</p>
+
+<h2>What it does</h2>
+<ul>
+  <li>Shows the window or monitor you pick as a camera named <strong>DeskCam</strong>.</li>
+  <li>The picture follows the window when you move or resize it, with black bars where it does not fill the frame.</li>
+  <li>You can switch to another source while the camera is in use.</li>
+  <li><strong>Hide title bar</strong> leaves a window's title bar and frame out of the picture. The window on your desktop does not change. You can turn it off in the tray menu.</li>
+  <li>When you quit, the camera is gone.</li>
+</ul>
+<p>The camera has been seen working in the Windows Camera app, in Chrome and in ffmpeg. It has <strong>not yet been tried in Zoom, Discord or Teams</strong>.</p>
+
+<h2>How to use it</h2>
+<p>There is no download. DeskCam is built from source with Bun and the Visual Studio 2022 C++ tools: <code>bun run build</code>.</p>
+<ol>
+  <li>Start <code>build\DeskCam.exe</code>. The first time, it asks to add its camera to Windows, one step as administrator.</li>
+  <li>Pick a window or a monitor and press <strong>Use this source</strong>.</li>
+  <li>In the other app, choose the camera <strong>DeskCam</strong>. Most apps show it as <em>DeskCam (Windows Virtual Camera)</em>. If it is not listed, reopen the camera menu or restart that app.</li>
+</ol>
+<p>Click the tray icon to change the source, stop the camera or quit.</p>
+
+<h2>Limits</h2>
+<ul>
+  <li>Windows 11 only.</li>
+  <li>One source at a time. No audio, effects, overlays, recording or streaming.</li>
+  <li>A minimised window is not drawn by Windows, so its last picture stays until you restore it.</li>
+  <li>If the source window closes, the picture turns black until you pick another source.</li>
+  <li>Windows that block capture, such as protected video or some password managers, show as black.</li>
+  <li>Changing the resolution adds the camera again, so you have to select it again in the other app.</li>
+  <li>Normally only one app at a time can open the camera.</li>
+</ul>
+
+<h2>Limits of Hide title bar</h2>
+<ul>
+  <li>Some apps draw their own title bar and do not say how high it is. Then part of a tall bar can stay in the picture.</li>
+  <li>A window with no visible title bar, which does not say so, can lose a strip from the top of its content.</li>
+  <li>Some apps report a little more than you see. A maximised Notepad loses about 8 pixels above its menu.</li>
+  <li>For less than half a second after a window is maximised, restored or moved to a monitor with another scale, a few lines of content may be missing.</li>
+  <li>It has not been tried on a real display scaled to anything but 100 %.</li>
+</ul>
+
+</body>
+</html>

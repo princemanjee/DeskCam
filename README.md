@@ -37,6 +37,8 @@ Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C
 | --- | --- |
 | `bun run build` | Builds `build\DeskCam.exe` and `build\deskcam_source.dll`. Keep the two together. |
 | `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. |
+| `bun run pages:build` | Builds the one-page site from `site/` into `build\site`. |
+| `bun run pages:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
 | `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. |
 
 ## Setup and removal
