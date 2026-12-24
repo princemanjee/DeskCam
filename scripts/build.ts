@@ -62,9 +62,20 @@ run([cmake, "-S", root, "-B", out, "-G", "Ninja", `-DCMAKE_MAKE_PROGRAM=${ninja}
 run([cmake, "--build", out], env);
 
 if (process.argv.includes("--test")) {
-  run([join(out, "core_tests.exe")]);
-  run([join(out, "protocol_tests.exe")]);
-  run([join(out, "source_tests.exe")]);
+  // Side by side: they share nothing and mostly wait. What each says is shown in one piece.
+  const tests = ["core_tests", "protocol_tests", "receiver_tests", "source_tests"].map((name) => {
+    const p = Bun.spawn([join(out, `${name}.exe`)], { cwd: root, stdout: "pipe", stderr: "inherit" });
+    return { name, exit: p.exited, text: new Response(p.stdout).text() };
+  });
+  let failed = 0;
+  for (const { name, exit, text } of tests) {
+    console.log(`${name}\n${await text}`);
+    if (await exit) {
+      console.error(`failed (${await exit}): ${name}`);
+      failed = 1;
+    }
+  }
+  if (failed) process.exit(1);
 }
 if (process.argv.includes("--e2e")) {
   run([join(out, "capture_tests.exe")]);
