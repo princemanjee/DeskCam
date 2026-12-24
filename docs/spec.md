@@ -6,7 +6,8 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 
 - **Pick a source.** Tray menu > *Choose source...* lists the monitors and the open windows, with a live preview of the selected one. *Use this source* makes it the picture. The picker opens by itself when DeskCam starts.
 - **Be a camera.** Choosing a source starts the camera. Any app that uses Windows cameras can select it.
-- **Follow the window.** Moving, resizing or covering the window does not break the picture. The whole window is always shown, aspect kept, with black bars where it does not fill the frame.
+- **Follow the window.** Moving, resizing or covering the window does not break the picture. All of its content is shown, aspect kept, with black bars where it does not fill the frame.
+- **Hide title bar.** On by default and remembered. The camera picture and the preview leave out a window's title bar and frame; the window itself does not change. Off, the whole window is shown. Monitors are never cropped. Limits: see the README.
 - **Switch live.** Choosing another source changes the picture inside a running call. The call does not have to reselect the camera.
 - **Start / stop.** *Stop camera* removes the camera from Windows; *Start camera* brings it back with the same source.
 - **Resolution.** 1280x720 (default) or 1920x1080, both at 30 fps. The choice is remembered.

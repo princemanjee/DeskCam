@@ -14,6 +14,21 @@ Click the tray icon to change the source during a call, stop the camera, set 128
 
 If a call app was already running and does not list DeskCam, reopen its camera menu or restart it. Some apps read the camera list only once.
 
+### Hide title bar
+
+The picture of a window leaves out its title bar and frame. The window on the desktop does not change, and monitors are always shown whole. To get the whole window back, turn off **Hide title bar** in the tray menu. DeskCam remembers the choice.
+
+- **Ordinary windows** are cut to their content exactly. A menu bar goes with the title bar.
+- **Windows that draw their own title bar** (Chrome, Discord, Notepad, Terminal and most Electron apps) are asked which part of them is the title bar, with the question Windows itself asks when you drag a window. Tabs in the title bar go with it.
+
+What DeskCam cannot know:
+
+- Some windows do not say how high their own title bar is. DeskCam then cuts as much as the height of Windows' caption buttons (30 pixels at 100 %), so the lower part of a taller bar stays. Seen with Task Manager, which runs as administrator and does not answer other programs, and with FleetCommand.
+- A window with a normal style but no visible title bar, which also does not say so, loses that same height from its content.
+- An app may name a little more than you see. A maximised Notepad loses about 8 pixels above its menu.
+
+For less than half a second after a window is maximised, restored or moved to a monitor with another scale, the picture may leave out a few lines of content, so that no strip of title bar is seen.
+
 ## Build
 
 Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK.
@@ -22,7 +37,7 @@ Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C
 | --- | --- |
 | `bun run build` | Builds `build\DeskCam.exe` and `build\deskcam_source.dll`. Keep the two together. |
 | `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. |
-| `bun run e2e` | Builds, then drives the real app and reads the real camera. Needs the setup below. Opens a coloured window on the main monitor. |
+| `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. |
 
 ## Setup and removal
 

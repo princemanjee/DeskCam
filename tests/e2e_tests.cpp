@@ -287,6 +287,7 @@ public:
     ~DeskCamApp()
     {
         TerminateProcess(process.hProcess, 1); // Does nothing when it has quit.
+        WaitForSingleObject(process.hProcess, 5000); // Its windows and camera are gone after this.
         CloseHandle(process.hThread);
         CloseHandle(process.hProcess);
     }
