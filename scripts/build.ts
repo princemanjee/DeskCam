@@ -63,6 +63,7 @@ run([cmake, "--build", out], env);
 
 if (process.argv.includes("--test")) {
   run([join(out, "core_tests.exe")]);
+  run([join(out, "protocol_tests.exe")]);
   run([join(out, "source_tests.exe")]);
 }
 if (process.argv.includes("--e2e")) {

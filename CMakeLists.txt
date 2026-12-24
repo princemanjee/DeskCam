@@ -9,7 +9,8 @@ add_compile_options(/W4 /WX /permissive- /utf-8 /EHsc)
 add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00 NTDDI_VERSION=0x0A00000C)
 
 add_library(core STATIC src/core/geometry.cpp src/core/frame_channel.cpp
-  src/core/crop.cpp src/core/title_strip.cpp)
+  src/core/crop.cpp src/core/title_strip.cpp
+  src/core/json.cpp src/core/identity.cpp src/core/feed_protocol.cpp)
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC advapi32)
 
@@ -34,6 +35,10 @@ add_dependencies(DeskCam deskcam_source)
 
 add_executable(core_tests tests/core_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
+
+add_executable(protocol_tests tests/protocol_tests.cpp)
+target_link_libraries(protocol_tests PRIVATE core)
+target_compile_definitions(protocol_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 
 add_executable(capture_tests tests/capture_tests.cpp
   src/app/capture.cpp src/app/sources.cpp src/app/title_bar.cpp src/app/app.manifest)
