@@ -1,0 +1,2 @@
+wait
+error wrong-message

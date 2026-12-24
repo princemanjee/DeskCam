@@ -1,0 +1,16 @@
+{
+  "remote": "100.64.0.2:50000",
+  "status": {
+    "BackendState": "Stopped",
+    "Self": { "ID": "nSELF11CNTRL", "UserID": 9007199254740993, "TailscaleIPs": ["100.64.0.1", "fd7a:115c:a1e0::1"] }
+  },
+  "whois": {
+    "Node": {
+      "StableID": "nPEER11CNTRL",
+      "User": 9007199254740993,
+      "Addresses": ["100.64.0.2/32", "fd7a:115c:a1e0::2/128"],
+      "ComputedName": "example-mac"
+    },
+    "UserProfile": { "ID": 9007199254740993, "LoginName": "someone@example.com" }
+  }
+}

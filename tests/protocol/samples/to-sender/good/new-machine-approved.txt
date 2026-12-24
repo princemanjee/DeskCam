@@ -1,0 +1,6 @@
+wait
+ping
+ping
+welcome version=1
+camera size=1280x720 in-use=0
+end

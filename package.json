@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun scripts/build.ts",
-    "check": "bun scripts/build.ts --test && bun test ./scripts/",
+    "check": "bun scripts/build.ts --test && bun test ./scripts/ ./tests/",
     "e2e": "bun scripts/build.ts --e2e",
     "pages:build": "bun scripts/pages.ts build",
     "pages:publish": "bun scripts/pages.ts publish"

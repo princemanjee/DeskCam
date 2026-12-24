@@ -1,0 +1,8 @@
+{
+  "remote": "100.64.0.2:50000",
+  "status": {
+    "BackendState": "Running",
+    "Self": { "ID": "nSELF11CNTRL", "UserID": 9007199254740993, "TailscaleIPs": ["100.64.0.1", "fd7a:115c:a1e0::1"] }
+  },
+  "whois": null
+}

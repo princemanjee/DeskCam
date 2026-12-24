@@ -1,0 +1,4 @@
+welcome version=1
+camera size=1280x720 in-use=1
+ping
+close reason=1 version=1

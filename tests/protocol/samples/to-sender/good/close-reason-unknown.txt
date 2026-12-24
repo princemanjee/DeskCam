@@ -1,0 +1,3 @@
+welcome version=1
+camera size=1280x720 in-use=1
+close reason=999 version=7

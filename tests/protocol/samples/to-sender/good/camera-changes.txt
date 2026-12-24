@@ -1,0 +1,7 @@
+welcome version=1
+camera size=1280x720 in-use=0
+camera size=1280x720 in-use=1
+key
+camera size=1920x1080 in-use=1
+camera size=1920x1080 in-use=0
+end

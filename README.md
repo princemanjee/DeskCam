@@ -1,6 +1,8 @@
 # DeskCam
 
-Turn any Windows desktop window or monitor into a webcam that Zoom, Discord, Teams and others can pick. A small tray app, not a studio.
+Turn any Windows desktop window or monitor into a webcam for call apps such as Zoom, Discord and Teams. A small tray app, not a studio.
+
+The owner has seen the camera working in a call app, but which one is not recorded. What else was tried: [docs/verification.md](docs/verification.md).
 
 Windows 11. There is also a [Mac app](#mac), which shows the picture in a preview but is not a camera yet. What it does and does not do: [docs/spec.md](docs/spec.md). Why it is built this way: [docs/adr](docs/adr).
 
@@ -60,6 +62,10 @@ window or monitor                               media source, NV12, 30 fps
 - `src/core` - frame geometry and the shared memory between the two sides
 - `src/source` - the camera DLL
 - `src/app` - tray, picker, capture, setup
+
+## Between machines
+
+Planned, **not in either app yet**: one DeskCam sends its picture to another DeskCam of the same owner, over Tailscale. How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps will be tested against.
 
 ## Mac
 
