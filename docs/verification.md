@@ -103,7 +103,7 @@ The real `build/DeskCam.app` on the Mac Studio sent to PRINCE-Desktop over Tails
 | DeskCam's processor time, of one core | 11 % | 13 % | 12 % |
 
 - Frames were counted in Tailscale's own packet stream on the Mac, by the headers of the protocol. Skipped is what 30 a second would have given, less what was sent.
-- In each run there was one gap over 50 ms, of 160 to 180 ms, and it accounts for the skipped frames. In run 1 it came right after the first frame; the cause was not looked for.
+- In each run there was one gap over 50 ms, of 160 to 180 ms, and it accounts for the skipped frames. It always came right after the first frame; the cause was not looked for.
 - The processor time includes the open preview and opening the menu once. In run 1 macOS's video encoder used about 3 % more, in a process of its own.
 - The traffic was only about 0.1 Mbit/s, because the test window is black with one green bar. A busy picture was not tried.
 
