@@ -69,6 +69,11 @@ target_link_libraries(e2e_tests PRIVATE sender mfplat mf mfreadwrite mfuuid dwma
 target_compile_definitions(e2e_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 add_dependencies(e2e_tests DeskCam)
 
+# For `bun run measure`; not a test.
+add_executable(deskcam_meter tests/meter.cpp src/app/app.manifest)
+target_link_libraries(deskcam_meter PRIVATE core mfplat mf mfreadwrite mfuuid user32 ole32 windowsapp)
+add_dependencies(deskcam_meter DeskCam)
+
 add_executable(source_tests tests/source_tests.cpp)
 target_link_libraries(source_tests PRIVATE core mfplat mf mfreadwrite mfuuid ole32 windowsapp)
 add_dependencies(source_tests deskcam_source)

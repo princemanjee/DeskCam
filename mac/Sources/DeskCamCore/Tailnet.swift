@@ -113,7 +113,7 @@ public struct Tailscale: Sendable {
     }
 
     /// What the command wrote, or nil if it failed or took more than `limit` seconds. No shell, no PATH.
-    static func run(_ path: String, _ arguments: [String], limit: Double) async -> Data? {
+    public static func run(_ path: String, _ arguments: [String], limit: Double) async -> Data? {
         await withCheckedContinuation { done in
             DispatchQueue.global(qos: .userInitiated).async {
                 let process = Process()

@@ -1,0 +1,219 @@
+// To measure sending to a real PC (`bun run measure`): a busy window in a program of its own, and the real app that
+// sends it. The window shows the time in black and white squares, so the PC can tell how old each picture is.
+import AppKit
+import DeskCamApp
+import DeskCamCore
+import ScreenCaptureKit
+
+/// Text that scrolls up, a detailed picture that moves sideways, and the clock of this Mac in the top left corner.
+/// It moves without being drawn again, so that the measurement is not of this window.
+@MainActor final class Busy: NSObject {
+    private let clock = CALayer()
+    private let text = CALayer(), picture = CALayer()
+    private var link: CADisplayLink?
+
+    init(_ view: NSView) {
+        super.init()
+        let size = view.bounds.size
+        let cell = size.width / 80
+        view.wantsLayer = true
+        let root = view.layer!
+        root.masksToBounds = true
+        root.backgroundColor = NSColor.black.cgColor
+        let left = (size.width * 0.62).rounded()
+        let words = CGRect(x: 0, y: 0, width: left, height: size.height)
+        let cloth = CGRect(x: left, y: 0, width: size.width - left, height: size.height)
+        for (layer, box) in [(text, words), (picture, cloth)] {
+            let image = layer === text ? Self.words(Int(box.width), Int(box.height)) : Self.cloth(Int(box.width), Int(box.height))
+            let frame = CALayer()
+            frame.frame = box
+            frame.masksToBounds = true
+            layer.frame = CGRect(origin: .zero, size: box.size)
+            for i in 0..<2 { // the second follows the first, so there is no end
+                let copy = CALayer()
+                copy.contents = image
+                copy.frame = layer.bounds.offsetBy(dx: layer === picture ? CGFloat(i) * box.width : 0, dy: layer === text ? CGFloat(-i) * box.height : 0)
+                layer.addSublayer(copy)
+            }
+            frame.addSublayer(layer)
+            root.addSublayer(frame)
+        }
+        clock.frame = CGRect(x: 0, y: size.height - cell, width: cell * 48, height: cell)
+        clock.magnificationFilter = .nearest
+        root.addSublayer(clock)
+        link = view.displayLink(target: self, selector: #selector(tick))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    @objc private func tick() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // Every 5 seconds all of it is somewhere else, as when a person changes the page.
+        let time = CACurrentMediaTime(), now = time + (time / 5).rounded(.down) * 1.7
+        text.position.y = text.bounds.height / 2 + (now * 180).rounded().truncatingRemainder(dividingBy: text.bounds.height)
+        picture.position.x = picture.bounds.width / 2 - (now * 120).rounded().truncatingRemainder(dividingBy: picture.bounds.width)
+        clock.contents = Self.squares(UInt64(Date().timeIntervalSince1970 * 1000))
+        CATransaction.commit()
+    }
+
+    /// 42 bits of milliseconds, the highest first, and 6 bits to check them: the sum of its groups of 6.
+    private static func squares(_ time: UInt64) -> CGImage? {
+        let check = (0..<7).reduce(UInt64(0)) { $0 + (time >> (6 * UInt64($1)) & 63) } & 63
+        let code = time << 6 | check
+        let bytes = Data((0..<48).map { code >> (47 - UInt64($0)) & 1 == 1 ? 255 : 0 })
+        return CGImage(width: 48, height: 1, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: 48, space: CGColorSpaceCreateDeviceGray(),
+                       bitmapInfo: [], provider: CGDataProvider(data: bytes as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+
+    /// Small coloured text, as in an editor.
+    private static func words(_ width: Int, _ height: Int) -> CGImage {
+        let some = ["let", "frame", "if", "return", "decoder", "=", "size.width", "+", "func", "0x47653", "queue", "{", "}", "await",
+                    "// why", "\"text\"", "guard", "->", "picture", "[i]"]
+        let colours: [NSColor] = [.white, .systemTeal, .systemPink, .systemYellow, .systemGreen, .lightGray]
+        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        return draw(width, height) { _ in
+            NSColor(srgbRed: 0.11, green: 0.12, blue: 0.15, alpha: 1).setFill()
+            NSRect(x: 0, y: 0, width: width, height: height).fill()
+            for y in stride(from: 0, to: height - 15, by: 16) {
+                var x = CGFloat(8 + 24 * Int.random(in: 0..<5))
+                while x < CGFloat(width) {
+                    let word = NSAttributedString(string: some.randomElement()! + " ", attributes: [.font: font, .foregroundColor: colours.randomElement()!])
+                    word.draw(at: NSPoint(x: x, y: CGFloat(y)))
+                    x += word.size().width
+                }
+            }
+        }
+    }
+
+    /// Soft colours with fine grain over them, as in a photo.
+    private static func cloth(_ width: Int, _ height: Int) -> CGImage {
+        draw(width, height) { context in
+            let pixels = context.data!.assumingMemoryBound(to: UInt8.self)
+            for y in 0..<height {
+                for x in 0..<width {
+                    let a = Double(x) / Double(width) * 2 * .pi, b = Double(y) / Double(height) * 2 * .pi
+                    let grain = Double.random(in: -14...14)
+                    for i in 0..<3 {
+                        let phase = Double(i) * 2.1
+                        let v = 128 + 60 * sin(3 * a + phase + 2 * sin(2 * b)) + 30 * sin(11 * a + 7 * b + phase) + grain
+                        pixels[y * context.bytesPerRow + x * 4 + i] = UInt8(min(max(v, 0), 255))
+                    }
+                }
+            }
+        }
+    }
+
+    private static func draw(_ width: Int, _ height: Int, _ body: (CGContext) -> Void) -> CGImage {
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        body(context)
+        return context.makeImage()!
+    }
+}
+
+/// A titled window that may hang off the monitor, so that it does not cover the owner's work.
+private final class Loose: NSWindow {
+    override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect { frame }
+}
+
+/// The whole program, as another app that DeskCam shows.
+@MainActor func runBusyWindow(width: Double, seconds: Double) {
+    let size = NSSize(width: width, height: width * 9 / 16)
+    let w = Loose(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+    w.isReleasedWhenClosed = false
+    w.title = "DeskCam test, busy"
+    let view = NSView(frame: NSRect(origin: .zero, size: size))
+    w.contentView = view
+    let busy = Busy(view)
+    let screen = NSScreen.main!.frame
+    w.setFrameOrigin(NSPoint(x: screen.maxX - 320, y: screen.minY + 260 - w.frame.height)) // only its top left corner is seen
+    w.orderFrontRegardless()
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { exit(0) } // never left behind
+    withExtendedLifetime((w, busy)) { NSApplication.shared.run() }
+}
+
+private func processorSeconds() -> Double {
+    var used = rusage()
+    getrusage(RUSAGE_SELF, &used)
+    return Double(used.ru_utime.tv_sec + used.ru_stime.tv_sec) + Double(used.ru_utime.tv_usec + used.ru_stime.tv_usec) / 1e6
+}
+
+/// `--measure <PC> [--seconds n] [--width points]` and, for a detour that spoils the connection,
+/// `[--kbits n] [--wait ms] [--break at,seconds]`.
+@MainActor func runMeasure(_ words: [String]) async throws {
+    func value(_ name: String) -> String? { words.firstIndex(of: name).flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil } }
+    let name = value("--measure") ?? ""
+    let seconds = Double(value("--seconds") ?? "") ?? 60
+
+    let ask: @Sendable ([String]) async -> Data? = { arguments in
+        await Tailscale.run("/Applications/Tailscale.app/Contents/MacOS/Tailscale", arguments, limit: 5)
+    }
+    var tailscale = Tailscale(ask: ask)
+    guard case .success(let machines) = await tailscale.machines(), let machine = machines.first(where: { $0.name == name }) else {
+        print("Tailscale knows no computer of yours called \"\(name)\".")
+        exit(1)
+    }
+    var detour: Detour?
+    if value("--kbits") ?? value("--wait") ?? value("--break") != nil {
+        let made = try Detour(to: machine.address, port: FeedProtocol.port, kbits: Int(value("--kbits") ?? "") ?? 0, wait: (Double(value("--wait") ?? "") ?? 0) / 1000)
+        detour = made
+        // The app finds 127.0.0.1 at the other end, so it is told who is behind that. The PC checks as ever.
+        tailscale = Tailscale { arguments in
+            guard arguments.first == "whois" else { return await ask(arguments) }
+            guard let answer = await ask(arguments.dropLast() + ["\(machine.address):\(FeedProtocol.port)"]) else { return nil }
+            return Data(String(decoding: answer, as: UTF8.self).replacingOccurrences(of: "\"\(machine.address)/32\"", with: "\"127.0.0.1/32\"").utf8)
+        }
+    }
+    let port = detour?.port
+    let sender = FeedSender(tailscale: tailscale) { machine in port.map { ("127.0.0.1", $0) } ?? (machine.address, FeedProtocol.port) }
+
+    let other = Process()
+    other.executableURL = Bundle.main.executableURL
+    other.arguments = ["--busy-window", value("--width") ?? "1920", "\(Int(seconds) + 30)"]
+    try other.run()
+    defer { other.terminate() }
+    await pause(2)
+    let windows = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true).windows
+    guard let window = windows.first(where: { $0.owningApplication?.processID == other.processIdentifier }) else {
+        print("The busy window did not open.")
+        exit(1)
+    }
+    let settings = UserDefaults(suiteName: "deskcam-measure")!
+    settings.removePersistentDomain(forName: "deskcam-measure")
+    defer { settings.removePersistentDomain(forName: "deskcam-measure") }
+    let app = AppDelegate(engine: Engine(settings: settings), tailscale: tailscale, sender: sender)
+    app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+    app.engine.choose(SCContentFilter(desktopIndependentWindow: window))
+    sender.send(to: machine)
+
+    let begin = CACurrentMediaTime()
+    func say(_ line: String) { print(String(format: "%6.2f  ", CACurrentMediaTime() - begin) + line) }
+    if let plan = value("--break")?.split(separator: ",").compactMap({ Double($0) }), plan.count == 2 {
+        Task {
+            await pause(plan[0])
+            say("the connection breaks")
+            detour?.isBroken = true
+            await pause(plan[1])
+            say("the connection is whole again")
+            detour?.isBroken = false
+        }
+    }
+    var said = "", last = (at: begin, sent: sender.sent, used: processorSeconds())
+    while CACurrentMediaTime() < begin + seconds {
+        await pause(0.05)
+        let now = CACurrentMediaTime(), current = sender.current
+        let status = "\(current.state)" + (current.wanted.map { ", \($0.width)x\($0.height) wanted" } ?? "")
+        if status != said {
+            say(status)
+            said = status
+        }
+        if now - last.at >= 5 {
+            let sent = sender.sent, used = processorSeconds(), time = now - last.at
+            say(String(format: "%.1f frames a second, %.2f Mbit/s, %.0f %% of one core", Double(sent.frames - last.sent.frames) / time,
+                       Double(sent.bytes - last.sent.bytes) * 8 / time / 1e6, (used - last.used) / time * 100))
+            last = (now, sent, used)
+        }
+    }
+    app.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+}

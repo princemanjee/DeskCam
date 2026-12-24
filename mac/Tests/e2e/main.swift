@@ -251,6 +251,9 @@ if CommandLine.arguments.contains("--window") {
     DispatchQueue.main.asyncAfter(deadline: .now() + 20) { exit(0) } // never left behind
     withExtendedLifetime(w) { app.run() }
 }
+if let at = CommandLine.arguments.firstIndex(of: "--busy-window") {
+    MainActor.assumeIsolated { runBusyWindow(width: Double(CommandLine.arguments[at + 1])!, seconds: Double(CommandLine.arguments[at + 2])!) }
+}
 if CommandLine.arguments.contains("--by-hand") {
     Task { @MainActor in
         do { try await runByHand() } catch { print("stopped by an error: \(error)"); exit(1) }
@@ -268,6 +271,13 @@ if let at = CommandLine.arguments.firstIndex(of: "--restarted") {
 guard CGPreflightScreenCaptureAccess() else {
     print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)
+}
+if CommandLine.arguments.contains("--measure") {
+    Task { @MainActor in
+        do { try await runMeasure(CommandLine.arguments) } catch { print("stopped by an error: \(error)"); exit(1) }
+        exit(0)
+    }
+    app.run()
 }
 Task { @MainActor in
     do { try await CommandLine.arguments.contains("--send") ? runSend() : run() } catch { check(false, "stopped by an error: \(error)") }

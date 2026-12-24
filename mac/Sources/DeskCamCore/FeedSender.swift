@@ -67,6 +67,7 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
     private var repeats = 0
     private var encoderFailures = 0
     private var bitRateShare = 1.0
+    private var sentSoFar = (frames: 0, bytes: 0)
 
     /// - route: where a machine is reached; only tests have another one.
     public init(tailscale: Tailscale, limits: Limits = Limits(),
@@ -77,6 +78,9 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
     }
 
     public var current: Status { queue.sync { status } }
+
+    /// All that went out since the start, for measuring.
+    public var sent: (frames: Int, bytes: Int) { queue.sync { sentSoFar } }
 
     /// Switches sending on. Another machine that was being sent to is left.
     public func send(to machine: Machine) {
@@ -355,6 +359,8 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
             return pumpSoon()
         }
         needsKey = false
+        sentSoFar.frames += 1
+        sentSoFar.bytes += frame.picture.count
         link.write(.frame(frame))
     }
 
