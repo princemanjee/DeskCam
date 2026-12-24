@@ -26,13 +26,20 @@ public func fit(_ content: CGSize, into frame: FrameSize) -> CGRect {
     return CGRect(x: x, y: y, width: CGFloat(frame.width) - 2 * x, height: CGFloat(frame.height) - 2 * y)
 }
 
-/// Height in points of a window's title bar. macOS centres the close button in it, also when the bar holds
-/// a toolbar or the app draws it. Both rectangles are in screen points with y down.
-public func titleBarHeight(window: CGRect, closeButton: CGRect?) -> CGFloat {
-    let tallestBar: CGFloat = 100
-    guard let closeButton else { return 0 }
-    let height = 2 * (closeButton.midY - window.minY)
-    return height > 0 && height <= tallestBar ? height : 0
+/// Height in points of a window's title bar, or nil if it cannot be told right now.
+///
+/// While a window is captured, macOS covers its close, minimise and zoom buttons with a small "sharing" button.
+/// That button is a window of its own, always 66x20, and centred in the title bar, also when the bar holds a
+/// toolbar or the app draws it. `others` are the other windows of the same app on screen. All in screen
+/// points with y down.
+public func titleBarHeight(window: CGRect, others: [CGRect]) -> CGFloat? {
+    let button = others.first {
+        $0.size == CGSize(width: 66, height: 20)
+            && (0...60).contains($0.minX - window.minX)
+            && (-40...60).contains($0.minY - window.minY)
+    }
+    // In full screen the bar is a window above the content.
+    return button.map { max(0, 2 * ($0.midY - window.minY)) }
 }
 
 /// The part of a captured surface to show, in whole pixels, y down. A pixel that is partly title bar is left out.

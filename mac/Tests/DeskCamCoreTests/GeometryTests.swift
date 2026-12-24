@@ -25,32 +25,37 @@ import DeskCamCore
     }
 }
 
-// Window and close-button rectangles as macOS 27.2.1 reported them.
+// Rectangles as macOS 27.2.1 reported them while the window was captured.
 @Suite struct TitleBarHeight {
+    let own = CGRect(x: 1300, y: 658, width: 500, height: 332)
+
     @Test func plainTitleBar() { // TextEdit
         #expect(titleBarHeight(window: CGRect(x: 213, y: 77, width: 1313, height: 797),
-                               closeButton: CGRect(x: 221, y: 85, width: 16, height: 16)) == 32)
+                               others: [CGRect(x: 219, y: 83, width: 66, height: 20)]) == 32)
     }
 
     @Test func toolbarInTheTitleBar() { // Safari
         #expect(titleBarHeight(window: CGRect(x: 398, y: 112, width: 1281, height: 850),
-                               closeButton: CGRect(x: 416, y: 130, width: 16, height: 16)) == 52)
+                               others: [CGRect(x: 414, y: 128, width: 66, height: 20)]) == 52)
     }
 
-    @Test func aBarTheAppDrawsItself() { // Claude
-        #expect(titleBarHeight(window: CGRect(x: 229, y: 186, width: 1602, height: 789),
-                               closeButton: CGRect(x: 245, y: 200, width: 16, height: 16)) == 44)
+    @Test func aFullScreenWindowHasItsTitleBarOutsideItself() {
+        #expect(titleBarHeight(window: CGRect(x: 0, y: 30, width: 1920, height: 1050),
+                               others: [CGRect(x: 6, y: 4, width: 66, height: 20), CGRect(x: 0, y: 30, width: 1920, height: 32)]) == 0)
     }
 
-    @Test func aWindowWithoutACloseButtonHasNoTitleBar() {
-        #expect(titleBarHeight(window: CGRect(x: 0, y: 0, width: 400, height: 300), closeButton: nil) == 0)
+    @Test func withoutTheSharingButtonNothingIsKnown() {
+        #expect(titleBarHeight(window: own, others: []) == nil)
+        #expect(titleBarHeight(window: own, others: [CGRect(x: 0, y: 0, width: 0, height: 0)]) == nil) // just made, not placed yet
     }
 
-    @Test func aButtonThatIsNotAtTheTopIsNotBelieved() {
-        #expect(titleBarHeight(window: CGRect(x: 0, y: 0, width: 400, height: 300),
-                               closeButton: CGRect(x: 10, y: 200, width: 16, height: 16)) == 0)
-        #expect(titleBarHeight(window: CGRect(x: 0, y: 500, width: 400, height: 300),
-                               closeButton: CGRect(x: 10, y: 0, width: 16, height: 16)) == 0)
+    @Test func otherWindowsOfTheAppAreNotTakenForIt() {
+        #expect(titleBarHeight(window: own, others: [
+            CGRect(x: 1306, y: 900, width: 66, height: 20), // the button of a window lower down
+            CGRect(x: 1700, y: 664, width: 66, height: 20), // of one to the right
+            CGRect(x: 1300, y: 658, width: 200, height: 332), // a panel
+            CGRect(x: 1306, y: 664, width: 60, height: 18), // shrinking, while the window closes
+        ]) == nil)
     }
 }
 

@@ -2,7 +2,7 @@
 //   bun run build   build/DeskCam.app
 //   bun run check   build, and beside it the tests that need no permission and show nothing on screen
 //   bun run e2e     build, then capture small test windows with the real engine (about 15 seconds; the
-//                   terminal needs Screen Recording and Accessibility)
+//                   terminal needs Screen Recording)
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 

@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import DeskCamCore
 import ScreenCaptureKit
 
@@ -56,9 +55,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         }
         menu.addItem(.separator())
         add(menu, "Hide title bar", #selector(toggleTitleBar)).state = engine.hideTitleBar ? .on : .off
-        if engine.hideTitleBar && !AXIsProcessTrusted() {
-            add(menu, "Measure tall title bars (needs Accessibility)...", #selector(askForAccessibility))
-        }
         for size in [FrameSize.hd720, .hd1080] {
             let entry = add(menu, "\(size.width) x \(size.height)", #selector(setSize))
             entry.tag = size.height
@@ -87,10 +83,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     @objc private func toggleTitleBar() { engine.hideTitleBar.toggle() }
     @objc private func setSize(_ sender: NSMenuItem) { engine.size = sender.tag == 1080 ? .hd1080 : .hd720 }
     @objc private func quit() { NSApp.terminate(nil) }
-
-    @objc private func askForAccessibility() {
-        _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
-    }
 
     // MARK: - What it says
 

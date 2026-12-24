@@ -13,8 +13,8 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate {
 
     private let lock = NSLock()
     private var cancelled = false
-    private var delivered = false
-    private var bar: CGFloat = 0
+    private var bar: CGFloat?
+    private var picture: SourcePicture? // the newest; a still window sends only one
 
     // Only used on `queue`.
     private var surface: FrameSize
@@ -26,14 +26,14 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate {
         surface = Self.pixels(filter.contentRect.size, CGFloat(filter.pointPixelScale))
     }
 
-    /// Height to leave out. It reaches the feed together with this capture's first picture, so that a source
-    /// still on show is not cut to the measure of the next one.
-    var titleBar: CGFloat {
+    /// Height to leave out, or nil while it is not known. Until then nothing is shown of this capture, so that
+    /// its title bar is never seen, and a source still on show is not cut to the measure of this one.
+    var titleBar: CGFloat? {
         get { lock.withLock { bar } }
         set {
             lock.withLock {
                 bar = newValue
-                if delivered && !cancelled { feed.titleBar = newValue }
+                deliver()
             }
         }
     }
@@ -47,7 +47,10 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate {
 
     /// After this returns, the feed gets nothing more from this capture.
     func cancel() {
-        lock.withLock { cancelled = true }
+        lock.withLock {
+            cancelled = true
+            picture = nil
+        }
     }
 
     func stop() async {
@@ -67,12 +70,8 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate {
         let contentScale = details[.contentScale] as? CGFloat ?? 1
 
         lock.withLock {
-            guard !cancelled else { return }
-            if !delivered {
-                delivered = true
-                feed.titleBar = bar
-            }
-            feed.show(SourcePicture(pixelBuffer: buffer, content: content, pixelsPerPoint: pixelsPerPoint, contentScale: contentScale))
+            picture = SourcePicture(pixelBuffer: buffer, content: content, pixelsPerPoint: pixelsPerPoint, contentScale: contentScale)
+            deliver()
         }
 
         // The picture is right at any surface size; matching the source keeps it sharp.
@@ -93,6 +92,13 @@ final class ScreenCapture: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     // MARK: -
+
+    /// Call with the lock held.
+    private func deliver() {
+        guard !cancelled, let bar, let picture else { return }
+        feed.titleBar = bar
+        feed.show(picture)
+    }
 
     private func configuration(_ size: FrameSize) -> SCStreamConfiguration {
         let c = SCStreamConfiguration()

@@ -1,6 +1,6 @@
 // Captures coloured test windows through the real engine and reads the frames a camera would get.
 // Shows small windows at the bottom right of the main monitor for about 20 seconds; never takes the focus.
-// Needs screen recording and Accessibility for the terminal that runs it.
+// Needs screen recording for the terminal that runs it; the app itself does not, because its user picks.
 import AppKit
 import DeskCamApp
 import DeskCamCore
@@ -72,8 +72,9 @@ final class Content: NSView {
     }
 }
 
-@MainActor func makeWindow(toolbar: Bool = false, title: String = "DeskCam test") -> NSWindow {
-    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+@MainActor func makeWindow(toolbar: Bool = false, bare: Bool = false, title: String = "DeskCam test") -> NSWindow {
+    let style: NSWindow.StyleMask = bare ? .borderless : [.titled, .closable, .miniaturizable, .resizable]
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: style, backing: .buffered, defer: false)
     w.isReleasedWhenClosed = false
     w.title = title
     if toolbar {
@@ -158,6 +159,12 @@ func isWhole(_ c: [Colour]) -> Bool {
     await pause(1)
     check(isWhole(seen.last), "a window with a toolbar in a \(Int(height)) point title bar: content only")
     check(!seen.since(from).joined().contains { $0.isTitleBar }, "no title bar during the change")
+    let bare = makeWindow(bare: true)
+    engine.choose(try await filter(for: bare))
+    from = seen.count
+    await pause(1.5)
+    check(isWhole(seen.last) && !seen.since(from).joined().contains { $0.isTitleBar }, "a window without a title bar is not cut")
+    bare.close()
     let all = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
     let monitor = all.displays.first { $0.displayID == CGMainDisplayID() }!
     engine.choose(SCContentFilter(display: monitor, excludingWindows: []))
@@ -188,11 +195,9 @@ func isWhole(_ c: [Colour]) -> Bool {
 
     print("the window closes, but its app keeps it")
     w.close()
-    check(await until { engine.state == .lost("The window was closed.") }, "DeskCam says so")
-    check(await until { seen.last.allSatisfy { $0.isBlack } }, "the picture is black")
     from = seen.count
-    await pause(0.3)
-    check(seen.count > from + 5, "frames go on")
+    await pause(0.7)
+    check(isWhole(seen.last) && seen.count > from + 15, "it cannot be told from a minimised one: the last picture stays")
 
     print("the window's app quits")
     let other = Process()
@@ -208,7 +213,11 @@ func isWhole(_ c: [Colour]) -> Bool {
     engine.choose(SCContentFilter(desktopIndependentWindow: theirs))
     check(await until { isWhole(seen.last) }, "its window is shown without title bar")
     other.terminate()
-    check(await until { engine.state != .running && seen.last.allSatisfy { $0.isBlack } }, "then the picture is black (\(engine.state))")
+    check(await until { engine.state == .lost("The window was closed.") }, "DeskCam says that it closed (\(engine.state))")
+    check(await until { seen.last.allSatisfy { $0.isBlack } }, "the picture is black")
+    from = seen.count
+    await pause(0.3)
+    check(seen.count > from + 5, "frames go on")
     engine.stop()
     tall.close()
     settings.removePersistentDomain(forName: "deskcam-e2e")
@@ -221,8 +230,8 @@ if CommandLine.arguments.contains("--window") {
     DispatchQueue.main.asyncAfter(deadline: .now() + 20) { exit(0) } // never left behind
     withExtendedLifetime(w) { app.run() }
 }
-guard CGPreflightScreenCaptureAccess(), AXIsProcessTrusted() else {
-    print("This terminal needs Screen Recording and Accessibility in System Settings > Privacy & Security.")
+guard CGPreflightScreenCaptureAccess() else {
+    print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)
 }
 Task { @MainActor in

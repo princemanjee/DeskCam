@@ -24,7 +24,7 @@ public final class Engine {
     private var filter: SCContentFilter?
     private var capture: ScreenCapture?
     private var watcher: WindowWatcher?
-    private var measuredBar: CGFloat = 0
+    private var measuredBar: CGFloat?
 
     public init(settings: UserDefaults = .standard) {
         self.settings = settings
@@ -64,7 +64,8 @@ public final class Engine {
         let old = endCapture()
         let new = ScreenCapture(filter: filter, feed: feed)
         capture = new
-        measuredBar = 0
+        measuredBar = sourceIsWindow ? nil : 0
+        applyTitleBar()
         new.onEnded = { [weak self, weak new] error in
             Task { @MainActor in
                 guard let self, let new, self.capture === new else { return }
@@ -76,8 +77,6 @@ public final class Engine {
 
         Task {
             await old?.stop()
-            // The title bar is known before the first picture, so it is never seen.
-            if filter.style == .window, let window = filter.includedWindows.first { await watch(window.windowID, for: new) }
             guard capture === new else { return }
             do {
                 try await new.start()
@@ -85,7 +84,11 @@ public final class Engine {
                 if capture === new { captureFailed(error) }
                 return
             }
-            if capture !== new { await new.stop() } // stopped or replaced while it was starting
+            if capture !== new {
+                await new.stop() // stopped or replaced while it was starting
+            } else if sourceIsWindow, let window = filter.includedWindows.first {
+                watch(window.windowID, for: new)
+            }
         }
     }
 
@@ -103,8 +106,12 @@ public final class Engine {
         switch SCStreamError.Code(rawValue: (error as NSError).code) {
         case .userStopped: stop() // with the system's own "stop sharing"
         case .userDeclined: lose("macOS did not allow DeskCam to record the screen.")
-        case .noCaptureSource, .noWindowList, .noDisplayList: lose(sourceIsWindow ? "The window was closed." : "The monitor is gone.")
-        default: lose(error.localizedDescription)
+        case .noCaptureSource where !sourceIsWindow, .noDisplayList where !sourceIsWindow: lose("The monitor is gone.")
+        default:
+            // When an app quits, macOS gives one of several errors; what matters is that the window is gone.
+            let window = filter?.includedWindows.first
+            let isGone = sourceIsWindow && window.map { !WindowWatcher.exists($0.windowID) } ?? true
+            lose(isGone ? "The window was closed." : error.localizedDescription)
         }
     }
 
@@ -123,32 +130,21 @@ public final class Engine {
         return capture
     }
 
-    /// Returns after the first look at the window.
-    private func watch(_ id: CGWindowID, for capture: ScreenCapture) async {
-        guard self.capture === capture else { return }
+    private func watch(_ id: CGWindowID, for capture: ScreenCapture) {
         let watcher = WindowWatcher(id: id)
         self.watcher = watcher
-        let (looks, first) = AsyncStream<Void>.makeStream()
         watcher.start { [weak self] news in
             Task { @MainActor in
-                if let self, self.capture === capture {
-                    switch news {
-                    case .titleBar(let height):
-                        self.measuredBar = height
-                        self.applyTitleBar()
-                    case .closed:
-                        self.lose("The window was closed.")
-                    }
+                guard let self, self.capture === capture else { return }
+                switch news {
+                case .titleBar(let height):
+                    self.measuredBar = height
+                    self.applyTitleBar()
+                case .closed:
+                    self.lose("The window was closed.")
                 }
-                first.finish()
             }
         }
-        // A window in motion cannot be measured; do not wait for it.
-        Task {
-            try? await Task.sleep(for: .seconds(1))
-            first.finish()
-        }
-        for await _ in looks {}
     }
 
     private func applyTitleBar() {
