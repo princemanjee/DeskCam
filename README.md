@@ -65,7 +65,7 @@ window or monitor                               media source, NV12, 30 fps
 
 ## Between machines
 
-Planned, **not in either app yet**: one DeskCam sends its picture to another DeskCam of the same owner, over Tailscale. How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps will be tested against.
+One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. The [Mac app sends](#send-to-another-computer). How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that the apps are tested against.
 
 ## Mac
 
@@ -83,6 +83,19 @@ Good to know:
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups of the window are not in the picture.
 
+### Send to another computer
+
+Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
+
+1. Pick a window or monitor.
+2. In the menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is off is grey.
+3. The first time, allow this Mac on the other computer.
+
+While sending is on, the menu bar icon has an arrow, and the menu names the computer, says whether the traffic is direct or relayed (slower), and has **Stop sending**. Sending is off whenever DeskCam starts.
+
+- The other computer sets the size of the picture. The Mac records the screen only while the camera there is in use, or while the preview is open here.
+- When the connection is lost, DeskCam tries again until you stop it. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
+
 ### Build on the Mac
 
 Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --install`), not Xcode.
@@ -91,7 +104,9 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 | --- | --- |
 | `bun run build` | Builds `build/DeskCam.app`. |
 | `bun run check` | Builds, and runs the tests that need no permission and show nothing on screen. |
-| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame. Takes about 15 seconds. The terminal needs Screen Recording. |
+| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, and sends one to a test receiver through the real menu. Takes about 35 seconds. The terminal needs Screen Recording. |
+| `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. |
 
-- `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second. `FrameSink` is where a camera or a network sender plugs in.
+- `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second; who is on the other side (`Tailnet`), H.264 and the connection (`FeedSender`, `FeedLink`). `FrameSink` is where the preview and the sender plug in, and a camera could.
 - `mac/Sources/DeskCamApp` - menu, picker, capture, preview
+- `mac/Tests/TestReceiver` - the receiving side, for tests. It listens on this Mac only and is not part of the app.

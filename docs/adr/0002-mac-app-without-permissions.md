@@ -6,7 +6,7 @@ Status: accepted, 2026-12-24
 
 1. **A separate Swift app in `mac/`**, built with the command line tools (SwiftPM, no Xcode project).
 2. **ScreenCaptureKit with Apple's own picker.** DeskCam has no list of windows of its own.
-3. **`FrameSink` is the only way out for the picture.** `FrameFeed` sends finished 1280x720 or 1920x1080 frames (NV12, BT.709, IOSurface memory) at a steady 30 a second to every sink. The preview is one. A camera extension and a network sender would be two more.
+3. **`FrameSink` is the only way out for the picture.** `FrameFeed` sends finished 1280x720 or 1920x1080 frames (NV12, BT.709, IOSurface memory) at a steady 30 a second to every sink. The preview is one. The sender to another machine (`FeedSender`) is the second. A camera extension would be a third.
 4. **The title bar is measured from the system's sharing button.** While a window is captured, macOS puts a 66x20 button over its close, minimise and zoom buttons. The window server gives its place without any permission. Twice the distance from the top of the window to its centre is the height of the bar.
 5. **No OBS and no NDI**, in any form.
 

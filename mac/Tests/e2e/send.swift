@@ -112,7 +112,7 @@ func pretendTailscale() -> Tailscale {
     await pause(2)
     let frames = receiver.frames.dropFirst(from)
     let late = frames.map { Int($0.arrived) - Int($0.time) }.sorted()
-    check(frames.count >= 55 && late[late.count / 2] < 50_000,
+    check(frames.count >= 55 && late[late.count / 2] < 50_000, late.isEmpty ? "no frames in 2 seconds" :
           "\(frames.count) frames in 2 seconds, \(frames.reduce(0) { $0 + $1.bytes } * 4 / 1000) kbit/s, drawn to decoded: median \(late[late.count / 2] / 1000) ms, worst \(late.last! / 1000) ms")
 
     print("the other machine's camera")
