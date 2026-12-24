@@ -21,6 +21,7 @@ Status: accepted, 2026-12-24
 ## Consequences
 
 - An app that places its close button itself (Claude, Antigravity) gets the sharing button at the standard place. Only 32 points are cut, and the rest of its bar stays.
+- A window with a title bar but without those three buttons gets no visible sharing button, exactly like a window without a title bar. The window server does not tell the two apart, so neither is cut: a bar that stays is better than content that is lost.
 - While something is captured, macOS shows a "currently sharing" panel instead of the picker. DeskCam therefore pauses the capture while the picker is open; the frames go on with the last picture.
 - Sheets and pop-ups of the window are not in the picture, as on Windows.
 - macOS 15.2 or later. Tried on macOS 27.2.1 only.

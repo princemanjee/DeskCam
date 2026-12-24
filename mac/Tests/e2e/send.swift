@@ -30,6 +30,21 @@ func bar(_ picture: CVPixelBuffer?) -> Double? {
     return green.isEmpty ? nil : Double(green.reduce(0, +)) / Double(green.count) / Double(c.count)
 }
 
+/// Looks for a title bar in every picture that the other machine decodes.
+final class ReceivedBars: @unchecked Sendable {
+    private let lock = NSLock()
+    private var counts = (pictures: 0, withBar: 0)
+    func look(_ picture: CVPixelBuffer) {
+        // More than a few rows: a bar is 70 of them, a compressed edge one or two.
+        let hasBar = column(picture).filter(\.isTitleBar).count > 8
+        lock.withLock { counts.pictures += 1; counts.withBar += hasBar ? 1 : 0 }
+    }
+    /// Since the last call.
+    func take() -> (pictures: Int, withBar: Int) {
+        lock.withLock { defer { counts = (0, 0) }; return counts }
+    }
+}
+
 @MainActor func makeMovingWindow() -> NSWindow {
     let w = makeWindow(title: "DeskCam test, moving")
     w.contentView = Moving()
@@ -84,6 +99,8 @@ func pretendTailscale() -> Tailscale {
     settings.removePersistentDomain(forName: "deskcam-e2e-send")
     defer { settings.removePersistentDomain(forName: "deskcam-e2e-send") }
     let receiver = try TestReceiver()
+    let bars = ReceivedBars()
+    receiver.onPicture(bars.look)
     let app = makeApp(settings: settings, port: receiver.port)
     app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
 
@@ -103,7 +120,8 @@ func pretendTailscale() -> Tailscale {
         if let place = bar(receiver.lastPicture) { places.insert(Int(place * 100)) }
         return places.count > 40
     }, "the moving window arrives (the bar was seen at \(places.count) heights)")
-    check(!column(receiver.lastPicture!).contains { $0.isTitleBar }, "without its title bar")
+    var received = bars.take()
+    check(received.pictures > 40 && received.withBar == 0, "no title bar in any of the \(received.pictures) pictures received")
     var line: String { app.menu.items.map(\.title).first { $0.contains("test-receiver") } ?? "" }
     check(titles(app).contains("Stop sending") && app.menu.item(withTitle: "Send to") == nil, "the menu has Stop sending")
     check(await until { line == "Sending to test-receiver - direct" }, "and names the machine: \(line)")
@@ -132,6 +150,17 @@ func pretendTailscale() -> Tailscale {
         if let place = bar(receiver.lastPicture) { places.insert(Int(place * 100)) }
         return places.count > 20 && receiver.frames.count > before
     }, "and moving")
+
+    received = bars.take()
+    check(received.pictures > 40 && received.withBar == 0, "no title bar in the \(received.pictures) pictures received since, though the capture started again")
+    app.engine.hideTitleBar = false
+    check(await until { bars.take().withBar > 0 }, "Hide title bar off: the other machine sees it")
+    app.engine.hideTitleBar = true
+    await pause(0.5)
+    _ = bars.take()
+    await pause(0.5)
+    received = bars.take()
+    check(received.pictures > 5 && received.withBar == 0, "on: it is gone again")
 
     print("the source goes away")
     app.engine.stop()

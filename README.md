@@ -79,7 +79,7 @@ macOS asks for no permission: your pick is the permission. While DeskCam capture
 
 Good to know:
 
-- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it (Safari, Finder, Notes). Apps that place their own window buttons, such as Claude and Antigravity, lose only the standard 32 points; the lower 12 to 16 points of their bar stay.
+- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it (Safari, Finder, Notes). Apps that place their own window buttons, such as Claude and Antigravity, lose only the standard 32 points; the lower 12 to 16 points of their bar stay. A window that has a title bar but no close, minimise and zoom buttons, as some dialogs, keeps its bar.
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups of the window are not in the picture.
 

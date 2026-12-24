@@ -72,8 +72,8 @@ final class Content: NSView {
     }
 }
 
-@MainActor func makeWindow(toolbar: Bool = false, bare: Bool = false, title: String = "DeskCam test") -> NSWindow {
-    let style: NSWindow.StyleMask = bare ? .borderless : [.titled, .closable, .miniaturizable, .resizable]
+@MainActor func makeWindow(toolbar: Bool = false, bare: Bool = false, buttons: Bool = true, title: String = "DeskCam test") -> NSWindow {
+    let style: NSWindow.StyleMask = bare ? .borderless : !buttons ? .titled : [.titled, .closable, .miniaturizable, .resizable]
     let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: style, backing: .buffered, defer: false)
     w.isReleasedWhenClosed = false
     w.title = title
@@ -165,6 +165,12 @@ func isWhole(_ c: [Colour]) -> Bool {
     await pause(1.5)
     check(isWhole(seen.last) && !seen.since(from).joined().contains { $0.isTitleBar }, "a window without a title bar is not cut")
     bare.close()
+    // To the window server these two look the same (ADR 2), and cutting the one would cut content off the other.
+    let buttonless = makeWindow(buttons: false)
+    engine.choose(try await filter(for: buttonless))
+    check(await until { seen.last.prefix(20).contains { $0.isTitleBar } && seen.last.last?.isGreen == true },
+          "a title bar without close, minimise and zoom buttons cannot be measured, so it stays")
+    buttonless.close()
     let all = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
     let monitor = all.displays.first { $0.displayID == CGMainDisplayID() }!
     engine.choose(SCContentFilter(display: monitor, excludingWindows: []))
