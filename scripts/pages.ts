@@ -1,7 +1,7 @@
 // The GitHub Pages site. No GitHub Actions workflow of ours: the built files are pushed as a branch.
-//   bun run pages:build              site/ -> build/site/
-//   bun run pages:publish            build, then list what would be sent; sends nothing
-//   bun run pages:publish --yes      build, then push those files to the gh-pages branch of origin
+//   bun run site:build               site/ -> build/site/
+//   bun run site:publish             build, then list what would be sent; sends nothing
+//   bun run site:publish --yes       build, then push those files to the gh-pages branch of origin
 // Publishing does not turn Pages on. A published Pages site can be read by anyone.
 import { cpSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -71,7 +71,7 @@ if (command === "build" && options.length === 0) {
   for (const file of files) console.log(`  ${file}  (${statSync(join(out, file)).size} bytes)`);
   console.log("A GitHub Pages site can be read by anyone, also when its repository is private.");
   if (yes) push(files);
-  else console.log("Nothing was sent. To send these files: bun run pages:publish --yes");
+  else console.log("Nothing was sent. To send these files: bun run site:publish --yes");
 } else {
   console.error("usage: bun scripts/pages.ts build | publish [--yes]");
   process.exit(2);

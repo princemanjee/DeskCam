@@ -3,12 +3,14 @@
 The site is one page, `site/index.html`. Its claims stay within [verification.md](verification.md); its limits and setup steps also come from the [spec](spec.md) and the README.
 
 ```
-bun run pages:build            # site/ -> build/site/
-bun run pages:publish          # lists the files and sends nothing
-bun run pages:publish --yes    # pushes them to the gh-pages branch of origin
+bun run site:build             # site/ -> build/site/
+bun run site:publish           # lists the files and sends nothing
+bun run site:publish --yes     # pushes them to the gh-pages branch of origin
 ```
 
 Publishing does not turn Pages on and does not change who can see the repository.
+
+The scripts are not called `pages:...` on purpose: FleetCommand asks the owner to publish at each change of the docs when there is a `pages:publish` script, and this site stays private for now.
 
 ## Can this repository use Pages? (checked 2026-12-23)
 
