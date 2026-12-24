@@ -13,6 +13,7 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 - **Resolution.** 1280x720 (default) or 1920x1080, both at 30 fps. The choice is remembered.
 - **Quit.** The camera disappears, and no DeskCam process is left. The same is true if DeskCam crashes.
 - **Idle cost.** DeskCam captures only while an app is reading the camera or the picker is open.
+- **Receive from my machines** (after v1). Off at every start. While on, the camera shows the picture of another machine of the same owner in place of a source on this PC. A new machine is allowed once. Rules: [protocol.md](protocol.md).
 
 ## Behaviour at the edges
 
@@ -22,6 +23,10 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 | The source window is minimised | Windows stops drawing it, so the last picture stays until it is restored. |
 | The resolution changes | The camera is removed and added again, so a running call must select DeskCam again. |
 | DeskCam is started twice | The running copy opens its picker. |
+| Receive is on and no machine sends | Black. The menu says that it waits, or why the last picture ended. |
+| The sending machine stops, dies, sleeps or breaks a rule | Black at once, or after 6 seconds when it only fell silent. The menu says why, and a tray notification too. |
+| A source is chosen while Receive is on | The source is shown and Receive is off. |
+| Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
 | A window blocks capture (DRM, password managers) | It is black. This is Windows policy. |
 

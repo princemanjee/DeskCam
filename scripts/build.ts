@@ -3,6 +3,7 @@
 //   bun run check   build, then the tests that need no setup and show nothing on screen
 //   bun run e2e     build, capture test windows, then drive a test copy of the app and its camera
 //                   (needs DeskCam.exe --install once; a running DeskCam is left alone)
+//   bun run try:receive   build, then start a test copy that can receive from your real machines
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -62,10 +63,29 @@ run([cmake, "-S", root, "-B", out, "-G", "Ninja", `-DCMAKE_MAKE_PROGRAM=${ninja}
 run([cmake, "--build", out], env);
 
 if (process.argv.includes("--test")) {
-  run([join(out, "core_tests.exe")]);
-  run([join(out, "source_tests.exe")]);
+  // Side by side: they share nothing and mostly wait. What each says is shown in one piece.
+  const tests = ["core_tests", "protocol_tests", "receiver_tests", "source_tests"].map((name) => {
+    const p = Bun.spawn([join(out, `${name}.exe`)], { cwd: root, stdout: "pipe", stderr: "inherit" });
+    return { name, exit: p.exited, text: new Response(p.stdout).text() };
+  });
+  let failed = 0;
+  for (const { name, exit, text } of tests) {
+    console.log(`${name}\n${await text}`);
+    if (await exit) {
+      console.error(`failed (${await exit}): ${name}`);
+      failed = 1;
+    }
+  }
+  if (failed) process.exit(1);
 }
 if (process.argv.includes("--e2e")) {
   run([join(out, "capture_tests.exe")]);
   run([join(out, "e2e_tests.exe"), ...process.argv.slice(3)]);
+}
+if (process.argv.includes("--try-receive")) {
+  const p = Bun.spawn([join(out, "DeskCam.exe"), "--test-copy", "--tailscale"], { cwd: out });
+  console.log("A test copy of DeskCam has started. Turn on Receive from my machines in its tray menu,");
+  console.log("then choose this PC under Send to on the Mac. Its camera is called DeskCam test copy.");
+  console.log("This ends when you quit the test copy, and the test copy ends with this.");
+  process.exit(await p.exited);
 }

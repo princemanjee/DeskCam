@@ -2,6 +2,7 @@
 
 #include "app/capture.h"
 #include "core/camera_ids.h"
+#include "core/feed_protocol.h"
 #include "core/frame_channel.h"
 
 #include <vector>
@@ -21,6 +22,8 @@ struct Live {
     std::unique_ptr<Renderer> renderer;
     unsigned version = 0;
     uint64_t blankAt = 0; // When to go black if the new source has shown nothing.
+    bool receiving = false;
+    std::optional<unsigned> feedVersion; // Of the last picture taken from the feed.
 };
 
 void PublishBlack(FrameWriter& writer, Size size)
@@ -71,10 +74,29 @@ void Tick(Live& live, const std::optional<Source>& source, unsigned version, con
     }
     writer.Beat();
 }
+
+void TickFeed(Live& live, Feed& feed)
+{
+    auto& writer = *live.writer;
+    const auto wanted = writer.Wanted();
+    if (!wanted) return;
+    if (IsFeedSize(*wanted)) feed.InUse(*wanted);
+
+    const bool refresh = writer.TakeRefresh();
+    const unsigned version = feed.Version(); // Read first: a picture that comes now is shown next time again.
+    if (refresh || live.feedVersion != version) {
+        live.feedVersion = version;
+        const bool shown = feed.Picture(*wanted, [&](const uint8_t* nv12) {
+            writer.Publish(*wanted, nv12, wanted->width, nv12 + size_t(wanted->width) * wanted->height, wanted->width);
+        });
+        if (!shown) PublishBlack(writer, *wanted);
+    }
+    writer.Beat();
+}
 }
 
-Engine::Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, std::function<void()> sourceGone)
-    : userSid_(std::move(userSid)), hideTitleBar_(hideTitleBar), sourceGone_(std::move(sourceGone)),
+Engine::Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, Feed& feed, std::function<void()> sourceGone)
+    : userSid_(std::move(userSid)), hideTitleBar_(hideTitleBar), feed_(feed), sourceGone_(std::move(sourceGone)),
       thread_([this](std::stop_token stop) { Run(stop); })
 {
 }
@@ -119,6 +141,15 @@ void Engine::Run(std::stop_token stop)
             live.version = version - 1; // Capture starts afresh.
         }
         if (live.writer && !live.writer->ReaderAlive()) live = {}; // No one is watching: release everything.
+        const bool receiving = receiving_;
+        if (live.receiving != receiving) { // Keep only the writer; the other picture starts afresh.
+            auto writer = std::move(live.writer);
+            live = {};
+            live.writer = std::move(writer);
+            live.version = version - 1;
+            live.receiving = receiving;
+        }
+        if (!live.writer || !receiving) feed_.NotInUse();
         if (!live.writer) {
             Sleep(kIdleMs);
             continue;
@@ -128,7 +159,8 @@ void Engine::Run(std::stop_token stop)
         due.QuadPart = -(10'000'000 / LONGLONG(kFramesPerSecond));
         SetWaitableTimer(timer.get(), &due, 0, nullptr, nullptr, FALSE);
         try {
-            Tick(live, source, version, hideTitleBar_);
+            if (receiving) TickFeed(live, feed_);
+            else Tick(live, source, version, hideTitleBar_);
         } catch (...) {
             // The GPU was reset, or the source cannot be captured now. Start over.
             OutputDebugStringW((L"DeskCam: " + std::wstring(winrt::to_message()) + L"\n").c_str());
@@ -136,7 +168,9 @@ void Engine::Run(std::stop_token stop)
             Sleep(kRetryMs);
             continue;
         }
-        WaitForSingleObject(timer.get(), 1000);
+        // A received picture is shown at once, not at the next tick.
+        const HANDLE either[] = { timer.get(), feed_.PictureChanged() };
+        WaitForMultipleObjects(receiving ? 2 : 1, either, FALSE, 1000);
     }
     live = {};
 }

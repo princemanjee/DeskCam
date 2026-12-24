@@ -10,14 +10,22 @@ struct Instance {
     const wchar_t* pickerClass;
     const wchar_t* settingsKey; // Under HKEY_CURRENT_USER.
     const wchar_t* cameraName;
+    // Only the test copy: a program beside DeskCam.exe that stands in for Tailscale. It then receives on
+    // 127.0.0.1, where the test sender is and no other machine can come.
+    const wchar_t* tailscaleForTests;
 };
 
 inline constexpr wchar_t kTestCopyOption[] = L"--test-copy";
+// After it: receive from real machines, with the real Tailscale, as the normal DeskCam does.
+inline constexpr wchar_t kRealTailscaleOption[] = L"--tailscale";
 
 inline constexpr Instance kNormalInstance{ L"Local\\DeskCam-one-instance", L"DeskCamTray", L"DeskCamPicker",
-    L"Software\\DeskCam", L"DeskCam" };
+    L"Software\\DeskCam", L"DeskCam", nullptr };
 inline constexpr Instance kTestInstance{ L"Local\\DeskCam-test-copy", L"DeskCamTestTray", L"DeskCamTestPicker",
-    L"Software\\DeskCam-test-copy", L"DeskCam test copy" };
+    L"Software\\DeskCam-test-copy", L"DeskCam test copy", L"deskcam_test_sender.exe" };
+
+inline constexpr Instance kTestInstanceWithTailscale{ kTestInstance.mutex, kTestInstance.trayClass, kTestInstance.pickerClass,
+    kTestInstance.settingsKey, kTestInstance.cameraName, nullptr };
 
 // Set once, at the start of the program.
 inline const Instance* g_instance = &kNormalInstance;

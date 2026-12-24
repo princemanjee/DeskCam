@@ -1,6 +1,6 @@
 # Sending the picture between machines: protocol, version 1
 
-One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. The Mac app sends.
+One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. The Mac app sends, the Windows app receives.
 
 - The **sender** has the window or monitor. It opens the connection.
 - The **receiver** has the camera (or a preview). It listens.
@@ -33,6 +33,7 @@ capture > H.264  -- one TCP connection -->  H.264 > camera
 
 - If the Tailscale address changes or goes away, the receiver closes its socket and listens again when there is one.
 - The receiver serves one sender at a time. While it has one, or is asking about one, it checks the identity of any other and then closes with reason 5.
+- **A new connection of the same machine** (the same `Node.StableID`) takes the place of its old one, which is closed with reason 5. After a break in the network the sender may be back before the receiver has noticed, and reason 5 would make it give up.
 - Windows Firewall: Tailscale adds its own rule for its address, on private and domain networks. If Windows still asks about DeskCam and the owner declines, Windows blocks it, and senders only see that nobody answers.
 
 ## 3. The identity check

@@ -9,6 +9,14 @@
 #define IDM_1080P  104
 #define IDM_QUIT   105
 #define IDM_HIDE_TITLE_BAR 106
+#define IDM_RECEIVE 107
+
+// The question whether another machine may send its picture.
+#define IDC_ALLOW   301
+#define IDC_REFUSE  302
+
+#define IDM_FORGET_FIRST 1000 // One for each approved machine, in the order of the menu.
+#define IDM_FORGET_LAST  1999
 
 #define IDC_LIST    201
 #define IDC_USE     202

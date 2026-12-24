@@ -31,6 +31,19 @@ What DeskCam cannot know:
 
 For less than half a second after a window is maximised, restored or moved to a monitor with another scale, the picture may leave out a few lines of content, so that no strip of title bar is seen.
 
+### Receive from my machines
+
+Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). The [Mac app sends](#send-to-another-computer).
+
+1. Turn on **Receive from my machines** in the tray menu. The camera is black until a machine sends. On the Mac, choose this PC under **Send to**.
+2. The first time a machine connects, DeskCam asks. Press **Allow**. It does not ask again for that machine; *Allowed machines* in the menu removes it.
+
+- It is **off when DeskCam starts**, always. While it is off, nothing listens.
+- Only machines of your own Tailscale user get as far as the question. Others are closed without an answer.
+- The menu says which machine sends and whether the link is **direct** or **relayed** (slower). It looks 5 seconds after the machine is let in, then once a minute.
+- When the link ends, the picture turns black and the menu says why.
+- Choosing a source on this PC turns Receive off. Turning Receive off brings that source back.
+
 ## Build
 
 On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK.
@@ -38,10 +51,33 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 | Command | What it does |
 | --- | --- |
 | `bun run build` | Builds `build\DeskCam.exe` and `build\deskcam_source.dll`. Keep the two together. |
-| `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. |
+| `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. Some connect to themselves on 127.0.0.1. |
 | `bun run site:build` | Builds the one-page site from `site/` into `build\site`. |
 | `bun run site:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
 | `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. |
+
+### Try receiving without a second machine
+
+`build\deskcam_test_sender.exe` sends a moving test picture: four colours and a black bar that runs from left to right.
+
+1. Start `build\DeskCam.exe --test-copy` and close its picker. It has its own tray icon, and its own camera, *DeskCam test copy*.
+2. Run `build\deskcam_test_sender.exe`. It says that nobody listens.
+3. Turn on **Receive from my machines** in the menu of the test copy, run the sender again and press **Allow**. Open the camera in any app.
+4. Stop the sender with Ctrl+C. The picture turns black, and the menu says why.
+5. `deskcam_test_sender --file tests\protocol\samples\to-receiver\bad\<name>.bin` sends a broken message. The connection is closed, and DeskCam stays.
+
+This test copy listens on 127.0.0.1, where no other machine can come, and takes the test sender's word in place of Tailscale's. The normal DeskCam never does either. From another Windows machine of yours, `deskcam_test_sender --to <Tailscale address>` sends to a normal DeskCam.
+
+### Try receiving from the real Mac
+
+`bun run try:receive` builds and starts a test copy that uses the real Tailscale and its real identity check (`DeskCam.exe --test-copy --tailscale`). The DeskCam you are using goes on undisturbed.
+
+1. Close the picker of the test copy, and turn on **Receive from my machines** in its menu. The menu says *Waiting for one of your machines*.
+2. On the Mac, pick a window and choose this PC under **Send to**. Press **Allow** on this PC.
+3. Open the camera *DeskCam test copy* in any app. The Mac records only while an app uses it.
+4. Choose **Stop sending** on the Mac. The picture turns black, and the menu here says why.
+
+Only one program on this PC can receive from other machines at a time. If another DeskCam has Receive on, the menu says that the port is in use.
 
 ## Setup and removal
 
@@ -54,18 +90,19 @@ After a change to the DLL, DeskCam asks for the setup again at start.
 ```
 DeskCam.exe (your session)                      deskcam_source.dll (Windows camera service)
 window or monitor                               media source, NV12, 30 fps
-  > Windows.Graphics.Capture                      > Windows virtual camera
+or H.264 from your other machine
+  > Windows.Graphics.Capture, or decoder          > Windows virtual camera
   > GPU: scale, black bars, NV12                      > Zoom, Discord, Teams, Chrome, Camera
   > shared memory  ------------------------------^
 ```
 
-- `src/core` - frame geometry and the shared memory between the two sides
+- `src/core` - frame geometry, the shared memory between the two sides, the messages between machines
 - `src/source` - the camera DLL
-- `src/app` - tray, picker, capture, setup
+- `src/app` - tray, picker, capture, receiver, setup
 
 ## Between machines
 
-One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. The [Mac app sends](#send-to-another-computer). How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that the apps are tested against.
+One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. The [Mac app sends](#send-to-another-computer), and the [Windows app receives](#receive-from-my-machines). How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps are tested against.
 
 ## Mac
 

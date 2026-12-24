@@ -6,12 +6,16 @@
 #include <unknwn.h>
 #include <winrt/base.h>
 
+#include <winsock2.h>
 #include <windows.h>
 #include <dwmapi.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <mferror.h>
+#include <commctrl.h>
+
+#include "sender.h"
 
 #include "app/ids.h"
 #include "app/instance.h"
@@ -22,6 +26,7 @@
 #include <array>
 #include <atomic>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <thread>
@@ -459,6 +464,276 @@ TEST(hide_title_bar_is_on_at_first_and_remembered)
     }
 }
 
+// Receiving. The sender is a program of its own, as it would be on another machine.
+
+namespace {
+class Sender {
+public:
+    explicit Sender(std::wstring options = L"")
+    {
+        STARTUPINFOW si{ sizeof(si) };
+        std::wstring line = L"deskcam_test_sender.exe " + options;
+        CHECK(CreateProcessW(L"deskcam_test_sender.exe", line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &process_));
+    }
+    ~Sender()
+    {
+        Kill();
+        CloseHandle(process_.hThread);
+        CloseHandle(process_.hProcess);
+    }
+    void Kill() { TerminateProcess(process_.hProcess, 1); }
+    // How it ended by itself, or STILL_ACTIVE.
+    DWORD Result(DWORD ms) const
+    {
+        DWORD code = STILL_ACTIVE;
+        WaitForSingleObject(process_.hProcess, ms);
+        GetExitCodeProcess(process_.hProcess, &code);
+        return code;
+    }
+
+private:
+    PROCESS_INFORMATION process_{};
+};
+
+// The lines of the real tray menu, opened as by a click. A checked one starts with "* ".
+std::vector<std::string> MenuLines(DWORD process)
+{
+    const auto open = [&]() -> HWND {
+        for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"#32768", nullptr)) != nullptr;) {
+            DWORD owner = 0;
+            GetWindowThreadProcessId(w, &owner);
+            if (owner == process && IsWindowVisible(w)) return w;
+        }
+        return nullptr;
+    };
+    PostMessageW(DeskCamApp::Tray(), WM_APP + 1, 0, WM_CONTEXTMENU);
+    CHECK(WaitFor([&] { return open() != nullptr; }));
+    constexpr UINT kGetMenu = 0x01E1; // MN_GETHMENU
+    const HMENU menu = reinterpret_cast<HMENU>(SendMessageW(open(), kGetMenu, 0, 0));
+    std::vector<std::string> lines;
+    for (int i = 0; i < GetMenuItemCount(menu); ++i) {
+        wchar_t text[300]{};
+        GetMenuStringW(menu, UINT(i), text, ARRAYSIZE(text), MF_BYPOSITION);
+        const bool on = GetMenuState(menu, UINT(i), MF_BYPOSITION) & MF_CHECKED;
+        lines.push_back((on ? "* " : "") + winrt::to_string(text));
+    }
+    PostMessageW(DeskCamApp::Tray(), WM_CANCELMODE, 0, 0);
+    CHECK(WaitFor([&] { return !open(); }));
+    return lines;
+}
+
+bool MenuHas(DWORD process, const std::string& line)
+{
+    const auto lines = MenuLines(process);
+    if (std::find(lines.begin(), lines.end(), line) != lines.end()) return true;
+    for (const auto& l : lines) std::printf("      menu: %s\n", l.c_str());
+    return false;
+}
+
+HWND QuestionWindow() { return FindWindowW(L"#32770", kTestInstance.cameraName); }
+
+bool PortIsOpen() { return testing::Client("127.0.0.1").Connected(); }
+
+// The four quarters of the test sender's drawing. Its bar hides two of them at times.
+bool ShowsDrawing(const Viewer& v)
+{
+    const uint32_t w = v.size.width, h = v.size.height;
+    return Near(v.At(w / 4, h / 4), kRed) && Near(v.At(w * 3 / 4, h / 4), kGreen) && Near(v.At(w / 4, h * 3 / 4), kBlue)
+        && Near(v.At(w * 3 / 4, h * 3 / 4), kWhite);
+}
+bool IsBlack(const Viewer& v)
+{
+    for (uint32_t y = 10; y < v.size.height; y += 100)
+        for (uint32_t x = 10; x < v.size.width; x += 100)
+            if (!Near(v.At(x, y), kBlack)) return false;
+    return true;
+}
+// Where the black bar begins, or -1 when it is not in the picture.
+int BarAt(const Viewer& v)
+{
+    for (uint32_t x = 0; x < v.size.width; x += 2)
+        if (Near(v.At(x, v.size.height / 4), kBlack)) return int(x);
+    return -1;
+}
+}
+
+TEST(receive_the_picture_of_another_machine)
+{
+    ForgetSettings();
+    DeskCamApp app;
+    const DWORD process = app.process.dwProcessId;
+    const auto toggle = [&] { PostMessageW(app.Tray(), WM_COMMAND, IDM_RECEIVE, 0); };
+
+    std::printf("    off at first: a connection is refused\n");
+    CHECK(MenuHas(process, "Receive from my machines"));
+    CHECK(!PortIsOpen());
+
+    std::printf("    on: black until a machine sends\n");
+    toggle();
+    CHECK(WaitFor(PortIsOpen));
+    CHECK(MenuHas(process, "* Receive from my machines"));
+    CHECK(MenuHas(process, "Waiting for one of your machines"));
+    {
+        Viewer v;
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+
+        std::printf("    a new machine: nothing is shown until the owner allows it\n");
+        Sender sender;
+        CHECK(WaitFor([] { return QuestionWindow() && IsWindowVisible(QuestionWindow()); }));
+        CHECK(MenuHas(process, "test-sender asks to send its picture"));
+        for (int i = 0; i < 30; ++i) {
+            v.Read();
+            CHECK(IsBlack(v));
+        }
+        SendMessageW(QuestionWindow(), TDM_CLICK_BUTTON, IDC_ALLOW, 0);
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        v.Save("received");
+        CHECK(WaitFor([] { return !QuestionWindow(); }));
+        CHECK(MenuHas(process, "Receiving from test-sender (direct)"));
+
+        std::printf("    it moves\n");
+        std::vector<int> places;
+        for (int i = 0; i < 60; ++i) {
+            v.Read();
+            const int x = BarAt(v);
+            if (x >= 0 && (places.empty() || places.back() != x)) places.push_back(x);
+        }
+        std::printf("      %zu places of the bar in 60 frames\n", places.size());
+        CHECK(places.size() > 40);
+
+        std::printf("    the sender dies: black, and the menu says why\n");
+        sender.Kill();
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        CHECK(MenuHas(process, "Black: The connection to test-sender was lost."));
+
+        std::printf("    it comes back, without a question, and stops by itself\n");
+        Sender again(L"--seconds 3");
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        CHECK(!QuestionWindow());
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        CHECK(MenuHas(process, "Black: test-sender stopped sending."));
+    }
+
+    std::printf("    1920 x 1080\n");
+    app.Command(IDM_1080P);
+    {
+        Sender sender;
+        Viewer v;
+        CHECK(v.size == k1080);
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        v.Save("received");
+    }
+    app.Command(IDM_720P);
+
+    std::printf("    bad samples are refused (receiver_tests has them all)\n");
+    {
+        Viewer v;
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        int count = 0;
+        for (const auto& entry : std::filesystem::directory_iterator(DESKCAM_SAMPLES "/to-receiver/bad")) {
+            if (entry.path().extension() != ".bin" || ++count % 6) continue; // Each one also shows a notification.
+            std::printf("      %s\n", entry.path().filename().string().c_str());
+            Sender bad(L"--file \"" + entry.path().wstring() + L"\"");
+            CHECK_EQ(bad.Result(5000), DWORD(0)); // DeskCam closed the connection.
+            CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        }
+        CHECK(count > 20);
+        CHECK_EQ(WaitForSingleObject(app.process.hProcess, 0), DWORD(WAIT_TIMEOUT)); // The app is still there.
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        Sender good;
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+
+        std::printf("    a window on this PC takes over, and Receive is off\n");
+        Pattern pattern;
+        const Colours other{ kWhite, kBlue, kGreen, kRed }; // Not those of the sender's drawing.
+        pattern.Paint(other);
+        app.Choose(kPatternTitle);
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern, other); }));
+        CHECK(!PortIsOpen());
+        CHECK(MenuHas(process, "Receive from my machines"));
+
+        std::printf("    and the other machine again\n");
+        toggle();
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        Sender last;
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        toggle();
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern, other); }));
+        CHECK(!PortIsOpen());
+        toggle();
+        CHECK(WaitFor(PortIsOpen));
+    }
+
+    std::printf("    quit while it is on\n");
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
+    CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
+    CHECK(!PortIsOpen());
+}
+
+TEST(receive_is_off_after_a_restart_and_the_machine_is_remembered)
+{
+    ForgetSettings();
+    for (const bool first : { true, false }) {
+        DeskCamApp app;
+        CHECK(!PortIsOpen());
+        PostMessageW(app.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+        CHECK(WaitFor(PortIsOpen));
+        Viewer v;
+        SetEnvironmentVariableW(L"DESKCAM_TEST_RELAYED", nullptr);
+        Sender sender;
+        if (first) {
+            CHECK(WaitFor([] { return QuestionWindow() != nullptr; }));
+            SendMessageW(QuestionWindow(), TDM_CLICK_BUTTON, IDC_ALLOW, 0);
+        }
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        CHECK(!QuestionWindow());
+        if (!first) { // Remove it in the menu.
+            MenuLines(app.process.dwProcessId);
+            PostMessageW(app.Tray(), WM_COMMAND, IDM_FORGET_FIRST, 0);
+            CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+            CHECK(MenuHas(app.process.dwProcessId, "Black: You removed test-sender."));
+        }
+    } // The app is killed here, with Receive on.
+}
+
+TEST(a_refused_or_unanswered_machine_sends_nothing)
+{
+    ForgetSettings();
+    SetEnvironmentVariableW(L"DESKCAM_TEST_RELAYED", L"1"); // The test copy and its stand-in for Tailscale get it from here.
+    DeskCamApp app;
+    SetEnvironmentVariableW(L"DESKCAM_TEST_RELAYED", nullptr);
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    CHECK(WaitFor(PortIsOpen));
+    {
+        Sender gone;
+        CHECK(WaitFor([] { return QuestionWindow() != nullptr; }));
+        gone.Kill();
+        CHECK(WaitFor([] { return !QuestionWindow(); })); // Nobody is left to allow.
+    }
+    {
+        Sender sender;
+        CHECK(WaitFor([] { return QuestionWindow() != nullptr; }));
+        PostMessageW(QuestionWindow(), WM_CLOSE, 0, 0); // Closed without an answer: no.
+        CHECK(WaitFor([] { return !QuestionWindow(); }));
+        CHECK(MenuHas(app.process.dwProcessId, "Black: You refused test-sender."));
+    }
+    Sender again;
+    Sleep(1000);
+    CHECK(!QuestionWindow());
+
+    std::printf("    switched off and on, it may ask again; this link is relayed\n");
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    CHECK(WaitFor([] { return !PortIsOpen(); }));
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    CHECK(WaitFor(PortIsOpen));
+    Sender sender;
+    CHECK(WaitFor([] { return QuestionWindow() != nullptr; }));
+    SendMessageW(QuestionWindow(), TDM_CLICK_BUTTON, IDC_ALLOW, 0);
+    Viewer v;
+    CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+    CHECK(MenuHas(app.process.dwProcessId, "Receiving from test-sender (relayed, slower)"));
+}
+
 TEST(picker_lists_a_window_opened_after_it)
 {
     DeskCamApp app;
@@ -502,7 +777,8 @@ TEST(second_start_opens_the_picker_of_the_first)
     CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
 }
 
-int main()
+// With a part of a name, only the tests that have it in theirs.
+int main(int count, char** words)
 {
     winrt::init_apartment();
     check_hresult(MFStartup(MF_VERSION));
@@ -512,7 +788,7 @@ int main()
     *wcsrchr(path, L'\\') = 0;
     SetCurrentDirectoryW(path);
     ForgetSettings();
-    const int result = check::RunAll();
+    const int result = check::RunAll(count > 1 ? words[1] : "");
     ForgetSettings();
     MFShutdown();
     return result;
