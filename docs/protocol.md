@@ -217,7 +217,7 @@ H.264, 8 bit, 4:2:0, whole frames (no fields), profile Baseline, Main or High, i
 - **No B pictures.** Frames are in the order they are shown.
 - The SPS has no scaling matrix, no picture order count type 1 and no lossless mode, and at most 16 reference frames.
 - The size in the SPS after cropping is the size in the message. Before cropping it is 1280x720 or 1920x1088.
-- At most 30 frames a second. 8 to 12 Mbit/s at 1920x1080 is a good start; that is an estimate, not a measurement.
+- At most 30 frames a second. On a good link the Mac allows 10 Mbit/s at 1920x1080 and 6 at 1280x720; a busy window of small text then takes 6 to 8 and about 4, and stays sharp.
 
 Notes for the encoders:
 
@@ -230,7 +230,10 @@ Notes for the encoders:
 - Frames go out only after a CAMERA with "in use" 1, in the size it asks for. **The first frame after every CAMERA with "in use" 1 is a key frame.** So is every frame that changes size.
 - A picture that did not change need not be sent again.
 - If the source closes, send black. If the owner stops sending, send CLOSE.
-- **Do not let delay build up:** if an earlier frame is still waiting to be written, skip the new picture *before* encoding it. A frame that was encoded must be sent, because the next one builds on it. Keep the socket's send buffer small, about 256 KB, or the waiting frames hide in it. Better still, ask how much is in it (`SO_NWRITE` on the Mac) and skip above 64 KB: 256 KB can be ten frames.
+- **Do not let delay build up:** if an earlier frame is still waiting to be written, skip the new picture *before* encoding it. A frame that was encoded must be sent, because the next one builds on it. Keep the socket's send buffer small, about 256 KB, or the waiting frames hide in it. Better still, ask how much is in it (`SO_NWRITE` on the Mac) and skip above 64 KB: 256 KB can be ten frames. That number counts what is on the wire too, so on a link with a long round trip add what the link carries in that time, or a distant relay looks slow when it is not.
+- **Send less over a slow link.** Skipping alone does not help: the encoder then spends the same bits on fewer, larger frames. When pictures have to be skipped, measure what the link carries meanwhile and give the encoder well under that (the Mac: 60 %), because a frame in which everything changed costs most of a second's bits. Raise it again bit by bit while the link keeps up.
+- Get the encoder ready before CAMERA comes. The first one of a program took 0.2 s on the Mac.
+- When frames start again after a pause, do not begin with the picture of before the pause: send black until there is a new one.
 - A frame over 2 MiB is not sent: lower the bit rate and make a key frame.
 
 ### Receiver

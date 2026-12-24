@@ -79,6 +79,15 @@ This test copy listens on 127.0.0.1, where no other machine can come, and takes 
 
 Only one program on this PC can receive from other machines at a time. If another DeskCam has Receive on, the menu says that the port is in use.
 
+### Measure it
+
+`bun run measure` sends a busy window from the Mac to the camera on the PC, and says how many pictures arrive, how old they are, when the camera was black and what it costs. The window shows the Mac's clock as black and white squares, and the two clocks are compared over ssh.
+
+1. On the PC: `bun run measure --mac <ssh name of the Mac>`. It starts the test copy, turns Receive on and opens its camera. Add `--height 1080` for the larger size, and `--allow` to have it press **Allow**.
+2. When it says so, on the Mac: `bun run measure <name of the PC in Tailscale>`, with `--width 1280` for a window as large as the smaller picture. The terminal needs Screen Recording. Only a corner of the window is on the monitor.
+
+To try a bad network, the Mac can send through a detour on itself: `--kbits 3000 --wait 40` is slow and late, `--break 10,10` is broken for ten seconds after ten. `--sleep` tells the app that its computer sleeps, on either side; no computer does.
+
 ## Setup and removal
 
 `DeskCam.exe --install` copies `deskcam_source.dll` to `Program Files\DeskCam` and registers it in `HKLM\SOFTWARE\Classes\CLSID`. `DeskCam.exe --uninstall` removes both. If the camera service still holds the old file, Windows deletes it at the next restart.
@@ -131,7 +140,8 @@ Both computers need [Tailscale](https://tailscale.com), signed in as you, and th
 While sending is on, the menu bar icon has an arrow, and the menu names the computer, says whether the traffic is direct or relayed (slower), and has **Stop sending**. Sending is off whenever DeskCam starts.
 
 - The other computer sets the size of the picture. The Mac records the screen only while the camera there is in use, or while the preview is open here.
-- When the connection is lost, DeskCam tries again until you stop it. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
+- Over a slow connection the picture gets coarser and less smooth, but not much later. When all of it changes at once, it may stand still for a moment.
+- When the connection is lost, the other computer keeps the last picture for about 6 seconds, then shows black. DeskCam tries again until you stop it, and the picture comes back by itself. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
 
 ### Build on the Mac
 
