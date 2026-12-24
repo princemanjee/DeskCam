@@ -60,3 +60,24 @@ A document, samples and their test. No app sends or receives yet, so nothing her
 - The pictures in the good samples were decoded with ffmpeg: right size, BT.709 video range, one flat grey, no error.
 - The H.264 rules were held against real streams in both sizes from Media Foundation, NVIDIA, AMD and x264. All pass, except AMD's second key frame, which has no SPS and PPS; the document tells the sender to add them. VideoToolbox on the Mac was not tried.
 - The identity fields were read from the real `tailscale` 1.106.3 on Windows. A tagged machine, a shared one and one of another user were not there to look at; their samples follow Tailscale's source.
+
+# Receive from my machines: Try it results, 2026-12-24
+
+Done with the test copy and the test sender, both on one PC, over 127.0.0.1. The owner's running DeskCam kept its process throughout, and the camera DLL is byte for byte the installed one, so no new setup is needed.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. Receive off | Pass | At first start, after Receive was switched off, and after a restart with it on: the connection is refused. |
+| 2. Receive on, allow the sender | Pass | Black while the question was open. After Allow, the camera showed the drawing: 94 to 140 ms. The bar was in 60 places in 60 frames. Both sizes. A received frame and the question window were looked at. |
+| 3. Stop the sender | Pass | Killed: black in the next frame or two, *"The connection to test-sender was lost."* Stopped by itself: *"test-sender stopped sending."* Read from the real tray menu. |
+| 4. Bad samples | Pass | All 41 against the receiver, each closed with the reason the protocol asks for; 6 of them against the app, which stayed and then showed a good sender. |
+
+Also shown in the app: a machine is asked about once, a refused one not again until the next time, *Remove* closes it, direct and relayed (with a stand-in for Tailscale).
+
+With the real Tailscale 1.106.3: the receiver listened only on the Tailscale address, and refused a connection from this PC itself without a byte. The identity check let the owner's three other machines through to the question.
+
+Cost while receiving 1920x1080 at 30 frames a second: 17 % of one core, decoding without the GPU. 0.00 % while no app uses the camera.
+
+Found by the tests: Windows' decoder sometimes gives a picture a moment late, so the last change before a still picture could stay unseen. DeskCam now fetches it as soon as it is ready.
+
+**Not tested:** a picture from a second machine over a real network, so also a real relayed link and a real loss of the network; a stream from a Mac; sleep and wake of the PC (only the receiver's part of it); a machine of another Tailscale user (only by the samples).

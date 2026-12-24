@@ -65,7 +65,8 @@ target_link_libraries(capture_tests PRIVATE core d3d11 dxgi dwmapi user32 gdi32 
 target_include_directories(capture_tests PRIVATE tests)
 
 add_executable(e2e_tests tests/e2e_tests.cpp src/app/app.manifest)
-target_link_libraries(e2e_tests PRIVATE core mfplat mf mfreadwrite mfuuid dwmapi user32 gdi32 ole32 windowsapp)
+target_link_libraries(e2e_tests PRIVATE sender mfplat mf mfreadwrite mfuuid dwmapi user32 gdi32 ole32 windowsapp)
+target_compile_definitions(e2e_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 add_dependencies(e2e_tests DeskCam)
 
 add_executable(source_tests tests/source_tests.cpp)

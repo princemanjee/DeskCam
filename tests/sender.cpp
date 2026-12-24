@@ -1,6 +1,7 @@
 #include "sender.h"
 
 #include <ws2tcpip.h>
+#include <mstcpip.h>
 #include <codecapi.h>
 #include <mferror.h>
 #include <strmif.h>
@@ -17,7 +18,7 @@ namespace deskcam::testing {
 std::vector<uint8_t> Drawing(Size size, uint64_t frame)
 {
     // BT.709, video range: red (230, 30, 30), green (30, 200, 30), blue (30, 30, 230), white (240, 240, 240).
-    constexpr uint8_t colours[4][3] = { { 78, 112, 213 }, { 150, 74, 62 }, { 53, 230, 120 }, { 222, 128, 128 } };
+    constexpr uint8_t colours[4][3] = { { 78, 108, 216 }, { 146, 70, 60 }, { 54, 216, 120 }, { 222, 128, 128 } };
     const uint32_t w = size.width, h = size.height, bar = uint32_t(frame * 8 % (w - 64)) & ~1u;
     std::vector<uint8_t> out(Nv12Bytes(size));
     const auto colour = [&](uint32_t x, uint32_t y, int part) -> uint8_t {
@@ -130,6 +131,12 @@ Client::Client(const std::string& address, uint16_t port)
     const int sendBuffer = 256 * 1024;
     setsockopt(socket_, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&noDelay), sizeof(noDelay));
     setsockopt(socket_, SOL_SOCKET, SO_SNDBUF, reinterpret_cast<const char*>(&sendBuffer), sizeof(sendBuffer));
+    if (to.sin_addr.s_addr == htonl(INADDR_LOOPBACK)) {
+        // Windows tries a refused connection again for 2 seconds. On this PC the first answer is the answer.
+        TCP_INITIAL_RTO_PARAMETERS once{ TCP_INITIAL_RTO_UNSPECIFIED_RTT, TCP_INITIAL_RTO_NO_SYN_RETRANSMISSIONS };
+        DWORD bytes = 0;
+        WSAIoctl(socket_, SIO_TCP_INITIAL_RTO, &once, sizeof(once), nullptr, 0, &bytes, nullptr, nullptr);
+    }
     if (connect(socket_, reinterpret_cast<const sockaddr*>(&to), sizeof(to))) Close();
 }
 
@@ -168,6 +175,8 @@ bool Client::CanSend() const
     return WSAPoll(&poll, 1, 0) > 0 && (poll.revents & POLLWRNORM);
 }
 
+void Client::Finish() { shutdown(socket_, SD_SEND); }
+
 void Client::Close()
 {
     if (Connected()) closesocket(socket_);
@@ -179,14 +188,6 @@ void Client::Reset()
     const linger now{ 1, 0 };
     if (Connected()) setsockopt(socket_, SOL_SOCKET, SO_LINGER, reinterpret_cast<const char*>(&now), sizeof(now));
     Close();
-}
-
-uint16_t Client::Port() const
-{
-    sockaddr_in at{};
-    int size = sizeof(at);
-    getsockname(socket_, reinterpret_cast<sockaddr*>(&at), &size);
-    return ntohs(at.sin_port);
 }
 
 int SendDrawing(const std::string& address, uint16_t port, const std::atomic<bool>& stop, const std::function<void(const std::string&)>& say)

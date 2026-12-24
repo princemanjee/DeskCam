@@ -51,9 +51,9 @@ public:
     std::optional<Message> Next(DWORD ms = 0);
     bool Ended() const { return ended_; }
     bool CanSend() const; // The earlier bytes are on their way.
+    void Finish();        // Nothing more will be sent; what comes back can still be read.
     void Close();         // Without CLOSE, as when a machine dies.
     void Reset();         // The same, but the other side hears it as an error.
-    uint16_t Port() const; // Our end.
 
 private:
     SOCKET socket_ = INVALID_SOCKET;

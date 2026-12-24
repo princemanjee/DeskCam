@@ -287,8 +287,8 @@ void App::Menu()
 void App::Choose()
 {
     OpenPicker(instance_, engine_->CurrentSource(), hideTitleBar_, [this](Source source) {
+        engine_->SetSource(std::move(source)); // First, or StopReceiving would take the camera out of a running call.
         StopReceiving(); // The camera has one picture: the last one that was asked for.
-        engine_->SetSource(std::move(source));
         if (!camera_) StartCamera();
         ShowIcon();
     });

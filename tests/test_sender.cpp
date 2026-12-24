@@ -88,6 +88,7 @@ int SendFile(const std::string& address, const std::string& file)
         if (m->type == MessageType::Camera && !rest) {
             rest = true;
             client.Send({ all.begin() + ptrdiff_t(hello), all.end() });
+            client.Finish();
             Say("sent the rest of the file");
         }
         if (m->type == MessageType::Close) {
@@ -96,7 +97,7 @@ int SendFile(const std::string& address, const std::string& file)
         }
     }
     Say(client.Ended() ? "closed without a word" : "still connected after 8 seconds");
-    return 0;
+    return client.Ended() ? 0 : 3;
 }
 }
 

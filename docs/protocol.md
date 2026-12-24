@@ -1,6 +1,6 @@
 # Sending the picture between machines: protocol, version 1
 
-One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. **Neither app does this yet.**
+One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. **The Windows app is a receiver; neither app sends yet.** `tests/sender.cpp` is a small sender for tests.
 
 - The **sender** has the window or monitor. It opens the connection.
 - The **receiver** has the camera (or a preview). It listens.
