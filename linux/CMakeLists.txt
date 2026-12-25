@@ -1,5 +1,5 @@
-# DeskCam for Linux: so far the shared code, the picture, the camera device and their tests. Started by
-# scripts/build-linux.ts.
+# DeskCam for Linux: so far the shared code, the picture, the camera device, the windows and monitors of a Wayland
+# desktop, and their tests. Started by scripts/build-linux.ts.
 cmake_minimum_required(VERSION 3.25)
 project(DeskCam VERSION 1.0.0 LANGUAGES CXX)
 
@@ -30,6 +30,29 @@ target_link_libraries(composer_tests PRIVATE core ${YUV})
 target_compile_options(composer_tests PRIVATE -fsanitize=address,undefined)
 target_link_options(composer_tests PRIVATE -fsanitize=address,undefined)
 
+add_executable(shadow_tests tests/shadow_tests.cpp src/shadow.cpp)
+target_include_directories(shadow_tests PRIVATE src)
+target_link_libraries(shadow_tests PRIVATE core)
+target_compile_options(shadow_tests PRIVATE -fsanitize=address,undefined)
+target_link_options(shadow_tests PRIVATE -fsanitize=address,undefined)
+
+# The windows and monitors of a Wayland desktop.
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus)
+add_library(screen STATIC src/shadow.cpp src/pw_stream.cpp src/portal.cpp src/screen_source.cpp)
+set_target_properties(screen PROPERTIES AUTOMOC ON)
+target_include_directories(screen PUBLIC src)
+target_link_libraries(screen PUBLIC core PkgConfig::PIPEWIRE Qt6::Core Qt6::DBus)
+
+# These need a message bus and a running PipeWire, which tests/session.sh starts for them.
+add_library(made_up_desktop STATIC tests/made_up_screen.cpp tests/made_up_portal.cpp)
+target_link_libraries(made_up_desktop PUBLIC screen)
+add_executable(pw_stream_tests tests/pw_stream_tests.cpp)
+target_link_libraries(pw_stream_tests PRIVATE made_up_desktop)
+add_executable(portal_tests tests/portal_tests.cpp)
+target_link_libraries(portal_tests PRIVATE made_up_desktop)
+
 add_library(camera STATIC src/composer.cpp src/loopback.cpp)
 target_include_directories(camera PUBLIC src)
 target_link_libraries(camera PUBLIC core ${YUV})
@@ -37,7 +60,10 @@ target_link_libraries(camera PUBLIC core ${YUV})
 add_executable(device_tests tests/device_tests.cpp)
 target_link_libraries(device_tests PRIVATE camera)
 
-# These two need the camera device, so `bun run linux:e2e` runs them, in a virtual machine.
+# These need the camera device, and the last one GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
+add_executable(gnome_tests tests/gnome_tests.cpp)
+target_link_libraries(gnome_tests PRIVATE camera screen)
+
 add_executable(camera_tool tests/camera_tool.cpp)
 target_link_libraries(camera_tool PRIVATE camera)
 
