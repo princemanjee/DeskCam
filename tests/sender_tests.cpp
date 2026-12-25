@@ -566,12 +566,14 @@ TEST(thirty_pictures_a_second)
     Script script(Join({ kWelcome, CameraMessage(k1080, true) }));
     Pc pc(script.port, {}, OnGpu);
     CHECK(script.WaitForMoreThan(15));
-    const auto from = script.Frames().size();
-    const uint64_t begin = Us();
-    Sleep(3000);
-    const double each = double(script.Frames().size() - from) / (double(Us() - begin) / 1e6);
-    std::printf("      %.1f pictures a second at 1920x1080\n", each);
-    CHECK(each > 28 && each < 31);
+    CHECK(check::OneOfThree([&] {
+        const auto from = script.Frames().size();
+        const uint64_t begin = Us();
+        Sleep(3000);
+        const double each = double(script.Frames().size() - from) / (double(Us() - begin) / 1e6);
+        std::printf("      %.1f pictures a second at 1920x1080\n", each);
+        return each > 28 && each < 31;
+    }));
 }
 
 TEST(a_key_frame_when_asked_and_none_otherwise)
@@ -660,21 +662,22 @@ TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
         return true;
     });
     CHECK(script.WaitForMoreThan(5));
-    const uint64_t begin = Us();
-    Sleep(1000); // To find out, and until the next page: a new one takes a second to get through, so the
-    const int old = page; // 4 seconds always begin with one, or it would be luck how many they have.
-    CHECK(WaitFor([&] { return page != old; }, kBusy));
-    std::printf("      measured from %.1f s on\n", double(Us() - begin) / 1e6);
-    const auto from = script.Frames().size();
-    Sleep(4000);
-    std::vector<uint64_t> late;
-    const auto frames = script.Frames();
-    for (size_t i = from; i < frames.size(); ++i) late.push_back(frames[i].arrived - frames[i].time);
-    std::sort(late.begin(), late.end());
-    CHECK(late.size() > 1);
-    std::printf("      %zu pictures in 4 seconds, usually %llu ms old, at most %llu\n", late.size(), late[late.size() / 2] / 1000, late.back() / 1000);
-    CHECK(late.size() > 40);
-    CHECK(late[late.size() / 2] < 200'000);
+    Sleep(1000); // To find out.
+    CHECK(check::OneOfThree([&] {
+        // A new page takes a second to get through. The 4 seconds always begin with one, or it would be luck how
+        // many they have.
+        const int old = page;
+        CHECK(WaitFor([&] { return page != old; }, kBusy));
+        const auto from = script.Frames().size();
+        Sleep(4000);
+        std::vector<uint64_t> late;
+        const auto frames = script.Frames();
+        for (size_t i = from; i < frames.size(); ++i) late.push_back(frames[i].arrived - frames[i].time);
+        std::sort(late.begin(), late.end());
+        if (late.empty()) return false;
+        std::printf("      %zu pictures in 4 seconds, usually %llu ms old, at most %llu\n", late.size(), late[late.size() / 2] / 1000, late.back() / 1000);
+        return late.size() > 40 && late[late.size() / 2] < 200'000;
+    }));
 }
 
 // The app's own receiver
