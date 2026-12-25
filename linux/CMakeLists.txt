@@ -79,6 +79,7 @@ target_link_libraries(deskcam_test_sender PRIVATE sender)
 add_executable(receiver_tests tests/receiver_tests.cpp)
 target_link_libraries(receiver_tests PRIVATE feed sender)
 target_compile_definitions(receiver_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\""
+  "DESKCAM_RECORDINGS=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/recordings\""
   "DESKCAM_TEST_SENDER=\"$<TARGET_FILE:deskcam_test_sender>\"")
 add_dependencies(receiver_tests deskcam_test_sender)
 

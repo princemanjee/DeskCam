@@ -41,6 +41,10 @@ final class H264Encoder {
             let status = VTSessionSetProperty(session, key: key, value: value)
             guard status == noErr else { throw Failed(status: status) }
         }
+        // Each picture builds on the one before and on no other. On its own this encoder keeps long-term reference
+        // pictures, which the decoder on Linux follows wrongly without a word (docs/protocol.md, section 7). An encoder
+        // that does not know this wish still sends to the others.
+        VTSessionSetProperty(session, key: kVTCompressionPropertyKey_ReferenceBufferCount, value: 1 as CFNumber)
     }
 
     deinit { VTCompressionSessionInvalidate(session) }

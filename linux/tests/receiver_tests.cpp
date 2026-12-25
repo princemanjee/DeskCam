@@ -252,6 +252,34 @@ TEST(each_picture_comes_out_at_once_as_it_was_drawn_in_every_profile_and_size)
         }
 }
 
+// 3 seconds of the same drawing from the Mac app's sender, recorded. OpenH264 does not follow every stream that is
+// allowed: with long-term reference pictures it smears the picture and reports nothing.
+TEST(the_pictures_of_the_macs_encoder_come_out_as_they_were_drawn)
+{
+    for (const Size size : { k720, k1080 }) {
+        FeedReader reader(FeedReader::Side::Receiver);
+        reader.AllowFrames();
+        reader.Append(Sample(fs::path(DESKCAM_RECORDINGS) / (size == k720 ? "mac-720p.bin" : "mac-1080p.bin")));
+        H264Decoder decoder(size);
+        std::vector<uint8_t> i420;
+        int frames = 0;
+        uint64_t drawing = 0; // The sender leaves out a picture at times, never goes back.
+        while (const auto m = reader.Next()) {
+            if (m->type != MessageType::Frame) continue;
+            CHECK(decoder.Decode(m->data, i420));
+            const auto isDrawing = [&](uint64_t which) {
+                const auto drawn = Drawing(size, which);
+                int far_off = 0;
+                for (size_t i = 0; i < drawn.size(); i += 7) far_off += std::abs(drawn[i] - i420[i]) > 60;
+                return far_off <= 200;
+            };
+            for (const uint64_t last = drawing + 30; !isDrawing(drawing); ++drawing) CHECK(drawing < last);
+            ++drawing, ++frames;
+        }
+        CHECK(frames > 80);
+    }
+}
+
 TEST(a_picture_in_another_size_is_an_error)
 {
     Encoder encoder(k720);
@@ -338,9 +366,13 @@ TEST(nothing_listens_before_and_after)
 TEST(it_can_be_switched_on_again_right_after_a_connection)
 {
     for (int i = 0; i < 3; ++i) {
-        Computer here;
-        Client c(kLoopback, kPort);
-        LetIn(c);
+        std::unique_ptr<Client> c;
+        {
+            Computer here;
+            c = std::make_unique<Client>(kLoopback, kPort);
+            LetIn(*c);
+        } // It ends the connection first, so the system keeps the port for a while,
+        CHECK_EQ(Closed(*c), 1); // unless something is left unread.
     }
 }
 
