@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, and a window or monitor on X11 without the title bar. Still missing: the package (L10). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app with a package, but no real Linux computer has run it.** Of the [breakdown](#breakdown), L1 to L10 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, and the package. Still missing: the real computer (L11) and the guides (L12). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -215,8 +215,10 @@ linux/src/receiver.cpp      the connection of another machine
 linux/src/receiving.cpp     Receive in the menu, and the question
 linux/src/sleep.cpp         before the computer sleeps, and after
 linux/tests/                tests, the made-up portal, the test sender
-linux/package/              desktop file, icon, module options, notices
+linux/package/              the package: desktop file, icon, module options, notices, its two scripts
+linux/tests/x64/            a PC made of software, to try the package on x86-64
 linux/Dockerfile  linux/vm.yaml
+scripts/linux-package.ts    makes the package for x86-64 on the Mac, and tries it
 scripts/build-linux.ts      started by scripts/build.ts on Linux, as build-mac.ts is on the Mac
 ```
 
