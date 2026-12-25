@@ -301,7 +301,7 @@ L3 of [linux-spec.md](linux-spec.md). There is no Linux app yet: a small test pr
 | Step | Result | How it was shown |
 | --- | --- | --- |
 | 1. A program reads 30 pictures a second from *DeskCam* | Pass | 30.0 a second over 5 s, in both sizes. Each picture was another than the one before, at most 44 ms apart. |
-| 2. Kill the writer | Pass | Black 1.00 to 1.05 s after the kill, in both sizes, and it stays black. No green picture in between. |
+| 2. Kill the writer | Pass | Black 1.00 to 1.06 s after the kill, in both sizes and in every run, and it stays black. No green picture in between. |
 | 3. Nobody reads | Pass | The kernel's own count of the bytes that the writer wrote did not move for 3 s, before and after an app read. While one read, it grew by 30 pictures a second. |
 
 Also shown there:
