@@ -73,6 +73,7 @@ struct PwStream::Impl {
     ~Impl()
     {
         if (loop) pw_thread_loop_stop(loop);
+        over = true; // What comes from here on is no news.
         if (settled) pw_loop_destroy_source(pw_thread_loop_get_loop(loop), settled);
         if (stream) pw_stream_destroy(stream);
         if (registry) pw_proxy_destroy(reinterpret_cast<pw_proxy*>(registry));
@@ -143,23 +144,32 @@ struct PwStream::Impl {
     {
         // Every waiting picture is given back, and the newest one that is whole is taken.
         pw_buffer* taken = nullptr;
+        Picture picture;
         while (pw_buffer* next = pw_stream_dequeue_buffer(stream)) {
-            pw_buffer* const old = Usable(*next->buffer) ? std::exchange(taken, next) : next;
+            pw_buffer* old = next;
+            if (const Picture whole = Whole(*next->buffer); whole.bgra) {
+                old = std::exchange(taken, next);
+                picture = whole;
+            }
             if (old) pw_stream_queue_buffer(stream, old);
         }
         if (!taken) return;
-        if (!over) Take(*taken->buffer);
+        if (!over) Take(*taken->buffer, picture);
         pw_stream_queue_buffer(stream, taken);
     }
 
-    // The other side is another program, so nothing that it says about its memory is believed.
-    bool Usable(const spa_buffer& buffer) const
+    // The picture in a buffer, or none. The other side is another program, so nothing that it says about its memory is
+    // believed, and each number is read once.
+    Picture Whole(const spa_buffer& buffer) const
     {
-        if (!size.width || buffer.n_datas < 1) return false;
+        if (!size.width || buffer.n_datas < 1) return {};
         const spa_data& data = buffer.datas[0];
-        if (!data.data || !data.chunk || !data.chunk->size || data.chunk->flags & SPA_CHUNK_FLAG_CORRUPTED) return false;
-        const int64_t row = int64_t(size.width) * 4, stride = data.chunk->stride ? data.chunk->stride : row;
-        return stride >= row && data.chunk->offset + stride * (size.height - 1) + row <= data.maxsize;
+        if (!data.data || !data.chunk) return {};
+        const spa_chunk chunk = *data.chunk;
+        if (!chunk.size || chunk.flags & SPA_CHUNK_FLAG_CORRUPTED) return {};
+        const int64_t row = int64_t(size.width) * 4, stride = chunk.stride ? chunk.stride : row;
+        if (stride < row || chunk.offset + stride * (size.height - 1) + row > data.maxsize) return {};
+        return { static_cast<const uint8_t*>(data.data) + chunk.offset, uint32_t(stride), size };
     }
 
     // After a new size, GNOME can draw the window stretched from the old one, and then nothing more while it is still.
@@ -178,11 +188,8 @@ struct PwStream::Impl {
         pw_stream_set_active(stream, false);
     }
 
-    void Take(const spa_buffer& buffer)
+    void Take(const spa_buffer& buffer, const Picture& all)
     {
-        const spa_data& data = buffer.datas[0];
-        const Picture all{ static_cast<const uint8_t*>(data.data) + data.chunk->offset,
-                           data.chunk->stride ? uint32_t(data.chunk->stride) : size.width * 4, size };
         Rect part{ 0, 0, size.width, size.height };
         if (const auto* crop = static_cast<const spa_meta_region*>(
                 spa_buffer_find_meta_data(&buffer, SPA_META_VideoCrop, sizeof(spa_meta_region))))

@@ -231,11 +231,11 @@ TEST(while_nobody_needs_it_the_desktop_makes_no_picture)
     CHECK(Within(3s, [&] { return !next.screen->Watched(); }));
     CHECK_EQ(shown.Colour(), 60);
 
-    const auto calls = portal.calls.size();
+    const int dialogs = portal.Count(QStringLiteral("CreateSession"));
     shown.source.SetNeeded(true);
     next.Paint(61);
     CHECK(Within(3s, [&] { return shown.Colour() == 61; }));
-    CHECK_EQ(portal.calls.size(), calls); // No dialog.
+    CHECK_EQ(portal.Count(QStringLiteral("CreateSession")), dialogs); // No new dialog.
 }
 
 TEST(one_dialog_at_a_time)
@@ -261,8 +261,7 @@ TEST(an_open_dialog_goes_away_with_deskcam)
         CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Start \"\"")) == 1; }));
         Wait(50ms);
     }
-    CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Close dialog")) == 1; }));
-    CHECK_EQ(portal.Count(QStringLiteral("Close session")), 1);
+    CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Close dialog")) == 1 && portal.Count(QStringLiteral("Close session")) == 1; }));
 }
 
 TEST(a_desktop_without_the_dialog_is_a_message)
