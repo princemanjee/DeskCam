@@ -14,6 +14,8 @@
 #include <mfreadwrite.h>
 #include <mferror.h>
 #include <commctrl.h>
+#include <shellapi.h>
+#include <uiautomation.h>
 
 #include "sender.h"
 
@@ -849,6 +851,140 @@ int SecondApp()
     }
 }
 DWORD RunSecondApp() { return RunToTheEnd(L"e2e_tests.exe " + std::wstring(kSecondApp, std::end(kSecondApp) - 1)); }
+
+// Windows has no documented way to ask this. Unknown counts as off: then the test looks at the screen.
+bool DoNotDisturb()
+{
+    using Query = LONG(NTAPI*)(const ULONG64*, const void*, const void*, ULONG*, void*, ULONG*);
+    const auto query = reinterpret_cast<Query>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryWnfStateData"));
+    constexpr ULONG64 kQuietHoursProfile = 0x0D83063EA3BF1C75; // WNF_SHEL_QUIETHOURS_ACTIVE_PROFILE_CHANGED
+    ULONG stamp = 0, profile = 0, size = sizeof(profile);
+    return query && query(&kQuietHoursProfile, nullptr, nullptr, &stamp, &profile, &size) == 0 && size == sizeof(profile) && profile != 0;
+}
+
+// Is a notification with these two texts on the screen? Read as a screen reader does. Only the windows
+// that Windows' own notifications use are looked at, and nothing of another app is kept or printed.
+bool NotificationSays(const std::wstring& title, const std::wstring& text)
+{
+    static const auto automation = winrt::create_instance<IUIAutomation>(__uuidof(CUIAutomation));
+    com_ptr<IUIAutomationCondition> everything;
+    check_hresult(automation->CreateTrueCondition(everything.put()));
+    for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"Windows.UI.Core.CoreWindow", nullptr)) != nullptr;) {
+        com_ptr<IUIAutomationElement> root;
+        com_ptr<IUIAutomationElementArray> parts;
+        int count = 0;
+        if (!IsWindowVisible(w) || FAILED(automation->ElementFromHandle(w, root.put())) || !root) continue;
+        if (FAILED(root->FindAll(TreeScope_Descendants, everything.get(), parts.put())) || !parts) continue;
+        parts->get_Length(&count);
+        bool hasTitle = false, hasText = false;
+        for (int i = 0; i < count; ++i) {
+            com_ptr<IUIAutomationElement> part;
+            BSTR name = nullptr;
+            if (FAILED(parts->GetElement(i, part.put())) || FAILED(part->get_CurrentName(&name)) || !name) continue;
+            hasTitle |= title == name;
+            hasText |= text == name;
+            SysFreeString(name);
+        }
+        if (hasTitle && hasText) return true;
+    }
+    return false;
+}
+}
+
+TEST(a_notification_says_when_the_picture_ends)
+{
+    ForgetSettings();
+    const bool hidden = DoNotDisturb();
+    if (hidden) std::printf("    NOT LOOKED AT ON THE SCREEN: Do not disturb is on, so Windows takes notifications but hides them\n");
+    std::optional<Pattern> pattern;
+    pattern.emplace();
+    DeskCamApp app;
+    const auto shown = [&] { return reinterpret_cast<UINT_PTR>(GetPropW(app.Tray(), kNotificationsShown)); };
+    // Windows says to DeskCam that it was shown, and it is on the screen in these words.
+    const auto notified = [&](UINT_PTR count, const wchar_t* title, const wchar_t* text) {
+        CHECK(WaitFor([&] { return shown() == count; }));
+        CHECK(hidden || WaitFor([&] { return NotificationSays(title, text); }, 15000));
+    };
+    std::printf("    the source window closes\n");
+    app.Choose(kPatternTitle);
+    CHECK_EQ(shown(), UINT_PTR(0));
+    pattern.reset();
+    notified(1, L"The source was closed", L"The camera shows black. Choose another source from the DeskCam menu.");
+
+    std::printf("    not while Receive is on\n");
+    pattern.emplace();
+    app.Choose(kPatternTitle);
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    CHECK(WaitFor(PortIsOpen));
+    pattern.reset();
+    Sleep(2000);
+    CHECK_EQ(shown(), UINT_PTR(1));
+
+    std::printf("    the other machine is lost\n");
+    {
+        Sender sender;
+        CHECK(WaitFor([] { return QuestionWindow() && IsWindowVisible(QuestionWindow()); }));
+        SendMessageW(QuestionWindow(), TDM_CLICK_BUTTON, IDC_ALLOW, 0);
+        CHECK(WaitFor([] { return !QuestionWindow(); }));
+        Sleep(500);
+        CHECK(MenuHas(app.process.dwProcessId, "Connected to test-sender (direct)"));
+        CHECK_EQ(shown(), UINT_PTR(1));
+    }
+    notified(2, L"The picture ended", L"The camera shows black. The connection to test-sender was lost.");
+
+    std::printf("    the other machine stops\n");
+    Sender sender(L"--seconds 2");
+    notified(3, L"The picture ended", L"The camera shows black. test-sender stopped sending.");
+}
+
+// The camera of every DeskCam is one class in Windows, so removing it would take the owner's camera away.
+// The test copy sets up and removes a class and a folder of its own, with the same code.
+TEST(uninstall_undoes_the_setup_and_nothing_else)
+{
+    const auto dll_of = [](const wchar_t* clsid) {
+        wchar_t path[MAX_PATH]{};
+        DWORD size = sizeof(path);
+        const auto key = L"SOFTWARE\\Classes\\CLSID\\" + std::wstring(clsid) + L"\\InprocServer32";
+        return RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), nullptr, RRF_RT_REG_SZ, nullptr, path, &size) ? std::wstring() : std::wstring(path);
+    };
+    const auto has_class = [](const wchar_t* clsid) {
+        HKEY key = nullptr;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, (L"SOFTWARE\\Classes\\CLSID\\" + std::wstring(clsid)).c_str(), 0, KEY_READ, &key)) return false;
+        RegCloseKey(key);
+        return true;
+    };
+    const auto bytes = [](const std::wstring& file) {
+        std::ifstream in(file.c_str(), std::ios::binary);
+        return std::vector<char>{ std::istreambuf_iterator<char>(in), {} };
+    };
+    const std::wstring own = dll_of(kNormalInstance.setupClsid);
+    const auto ownBytes = bytes(own);
+    CHECK(!ownBytes.empty());
+    CHECK(!has_class(kTestInstance.setupClsid));
+
+    ForgetSettings();
+    const DWORD height = 1080;
+    CHECK(!RegSetKeyValueW(HKEY_CURRENT_USER, kTestInstance.settingsKey, L"Height", REG_DWORD, &height, sizeof(height)));
+    CHECK(!RegSetKeyValueW(HKEY_CURRENT_USER, (std::wstring(kTestInstance.settingsKey) + L"\\Kept").c_str(), L"a", REG_DWORD, &height, sizeof(height)));
+
+    const std::wstring copy = L"DeskCam.exe " + std::wstring(kTestCopyOption);
+    CHECK_EQ(RunToTheEnd(copy + L" --install"), DWORD(0));
+    const std::wstring dll = dll_of(kTestInstance.setupClsid);
+    std::printf("      set up: %s\n", winrt::to_string(dll).c_str());
+    const auto folder = std::filesystem::path(dll).parent_path();
+    CHECK(folder.filename() == kTestInstance.setupFolder);
+    CHECK(bytes(dll) == bytes(L"deskcam_source.dll"));
+
+    CHECK_EQ(RunToTheEnd(copy + L" --uninstall"), DWORD(0));
+    CHECK(!has_class(kTestInstance.setupClsid));
+    CHECK(!std::filesystem::exists(folder));
+    DWORD kept = 0, size = sizeof(kept);
+    CHECK(!RegGetValueW(HKEY_CURRENT_USER, kTestInstance.settingsKey, L"Height", RRF_RT_REG_DWORD, nullptr, &kept, &size));
+    CHECK(!RegGetValueW(HKEY_CURRENT_USER, (std::wstring(kTestInstance.settingsKey) + L"\\Kept").c_str(), L"a", RRF_RT_REG_DWORD, nullptr, &kept, &size));
+    CHECK_EQ(RunToTheEnd(copy + L" --uninstall"), DWORD(0)); // With nothing left to remove.
+
+    CHECK(dll_of(kNormalInstance.setupClsid) == own);
+    CHECK(bytes(own) == ownBytes);
 }
 
 TEST(a_covered_window_stays_in_the_picture_and_goes_on_moving)
@@ -887,13 +1023,18 @@ TEST(a_window_that_blocks_capture_is_black)
             v.Read();
             CHECK(IsBlack(v));
         }
-        std::printf("    allowed: the same call shows it\n");
-        CHECK(SetWindowDisplayAffinity(pattern.Window(), WDA_NONE));
-        pattern.Paint({ kRed, kGreen, kBlue, kWhite });
-        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
-        std::printf("    blocked in the call\n");
-        CHECK(SetWindowDisplayAffinity(pattern.Window(), block));
-        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        for (int again = 0; again < 2; ++again) { // The window stands still all the time.
+            std::printf("    allowed: the same call shows it\n");
+            CHECK(SetWindowDisplayAffinity(pattern.Window(), WDA_NONE));
+            CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+            std::printf("    blocked in the call\n");
+            CHECK(SetWindowDisplayAffinity(pattern.Window(), block));
+            CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+            for (int i = 0; i < 15; ++i) {
+                v.Read();
+                CHECK(IsBlack(v));
+            }
+        }
     }
 }
 
@@ -963,6 +1104,13 @@ int main(int count, char** words)
     winrt::init_apartment();
     check_hresult(MFStartup(MF_VERSION));
     if (count > 1 && std::string(words[1]) == kSecondApp) return SecondApp();
+    // Every run on this PC drives a test copy of the same names, also from another folder: one at a time.
+    const winrt::handle turn{ CreateMutexW(nullptr, FALSE, L"Local\\DeskCam-e2e-tests") };
+    if (WaitForSingleObject(turn.get(), 0) == WAIT_TIMEOUT) {
+        std::printf("waiting for another run of this test\n");
+        std::fflush(stdout);
+        if (WaitForSingleObject(turn.get(), 10 * 60 * 1000) == WAIT_TIMEOUT) return 1;
+    }
     // Work in the build folder, where DeskCam.exe and its DLL are.
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));

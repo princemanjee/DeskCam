@@ -163,6 +163,10 @@ LRESULT App::Handle(HWND window, UINT message, WPARAM wp, LPARAM lp)
     }
     switch (message) {
     case kTrayMessage:
+        if (LOWORD(lp) == NIN_BALLOONSHOW) {
+            const auto shown = reinterpret_cast<UINT_PTR>(GetPropW(window, kNotificationsShown));
+            SetPropW(window, kNotificationsShown, reinterpret_cast<HANDLE>(shown + 1));
+        }
         if (LOWORD(lp) == WM_CONTEXTMENU || LOWORD(lp) == NIN_SELECT || LOWORD(lp) == NIN_KEYSELECT) Menu();
         return 0;
     case kReceiverMessage:

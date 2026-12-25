@@ -8,6 +8,7 @@
 #include <winrt/Windows.Foundation.Metadata.h>
 
 #include <algorithm>
+#include <utility>
 
 using winrt::check_hresult;
 using winrt::com_ptr;
@@ -94,9 +95,21 @@ void Capture::CloseSession() noexcept
     close(pool_);
 }
 
+// Windows blackens a window that blocks capture, or sends no more frames of it. Then the last
+// picture, from before the block, would stay on air.
+bool Capture::IsBlocked() const
+{
+    DWORD how = WDA_NONE;
+    return window_ && GetWindowDisplayAffinity(window_->Window(), &how) && how != WDA_NONE;
+}
+
 bool Capture::Poll()
 {
+    const bool was = std::exchange(blocked_, IsBlocked());
+    if (blocked_) hidden_ = true;
+    else if (was) StartSession(); // It starts with a new frame, also when the window is still.
     const bool fresh = TakeFrame();
+    if (fresh && !blocked_) hidden_ = false;
     if (!texture_) return false;
     if (window_) {
         const auto now = window_->Now();
@@ -129,6 +142,7 @@ void Capture::RefreshWhenSettled(bool fresh)
 
 Rect Capture::Crop()
 {
+    if (hidden_) return {};
     Rect r{ 0, 0, content_.width, content_.height };
     if (!window_ || !hideTitleBar_) return r;
     const auto now = IsIconic(window_->Window()) ? std::nullopt : shape_;
