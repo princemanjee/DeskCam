@@ -76,6 +76,30 @@ export function inlineDiagrams(html: string, root: string): string {
   });
 }
 
+/** Lets a long path or command go on in the next line after a slash. style.css never breaks a name itself. */
+export function breakable(html: string): string {
+  return html.replace(/<pre\b[\s\S]*?<\/pre>|<code>([^<]*)<\/code>/g, (all, code?: string) =>
+    code === undefined ? all : `<code>${code.replace(/[\\/](?=[^\\/])/g, "$&<wbr>")}</code>`);
+}
+
+/**
+ * Gives each cell the head of its column. In a narrow box style.css shows a row as a block with these words beside the
+ * values, so that no column is off the screen. The roles keep it a table for screen readers, whatever its display is.
+ */
+export function stackable(html: string): string {
+  return html.replace(/<table>([\s\S]*?)<\/table>/g, (_, inner: string) => {
+    const heads = [...inner.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map(([, head]) => plain(head));
+    const rows = inner
+      .replace(/<(thead|tbody)>/g, '<$1 role="rowgroup">')
+      .replace(/<th\b/g, '<th role="columnheader"')
+      .replace(/<tr>([\s\S]*?)<\/tr>/g, (_, cells: string) => {
+        let column = 0;
+        return `<tr role="row">${cells.replace(/<td\b/g, () => `<td role="cell" data-head="${attribute(heads[column++] ?? "")}"`)}</tr>`;
+      });
+    return `<table role="table" class="${heads.length > 3 ? "many" : "few"}">${rows}</table>`;
+  });
+}
+
 export function buildGuides(root: string, out: string): string[] {
   const problems: string[] = [];
   const index = readFileSync(join(root, "site", "index.html"), "utf8");
@@ -89,8 +113,7 @@ export function buildGuides(root: string, out: string): string[] {
     }
     const markdown = readFileSync(join(root, from), "utf8");
     // The pages have a top bar and "On this page", so the Markdown's own row of guides and list of headings go.
-    const html = Bun.markdown
-      .html(markdown, { headings: { ids: true } })
+    const html = breakable(stackable(Bun.markdown.html(markdown, { headings: { ids: true } })))
       .replace(/<p>(?=[^\n]*<strong>)(?:(?:<a href="[\w-]+\.md">[^<]*<\/a>|<strong>[^<]*<\/strong>)(?: \| )?){4}<\/p>\n/, "")
       .replace(/<ul>\n(?:<li><a href="#[^"]*">[^\n]*<\/a><\/li>\n)+<\/ul>\n/, "");
     const article = new HTMLRewriter()
@@ -116,7 +139,7 @@ export function buildGuides(root: string, out: string): string[] {
           if (basename(file) !== `guide-${guide.file}.webp`) img.setAttribute("loading", "lazy");
         },
       })
-      // A wide table or a long command scrolls by itself, also with the keyboard.
+      // style.css makes a table fit its box. Should one not fit, or a command be long, it scrolls, also with the keyboard.
       .on("table", {
         element(table) {
           table.before('<div class="scroll" tabindex="0" role="region" aria-label="Table">', { html: true });

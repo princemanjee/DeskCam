@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!--/head-->
 <title>DeskCam: put one window on camera</title>
-<meta name="description" content="DeskCam turns a window, a monitor or a camera you already have into a webcam for your calls. Public beta for Windows 11, with a Mac app. Your computers can send their picture to each other.">
+<meta name="description" content="DeskCam turns a window, a monitor or a camera you already have into a webcam for your calls. Public beta for Windows 11, with a Mac app, and a Linux app that you build yourself. Your computers can send their picture to each other.">
 <meta property="og:title" content="DeskCam: put one window on camera">
 <meta property="og:description" content="Turn a window, a monitor or a camera you already have into a webcam for your calls. Public beta.">
 <meta property="og:url" content="https://cv.princerehman.com/DeskCam/">
@@ -65,7 +65,7 @@
       <a class="button main" href="https://github.com/princemanjee/DeskCam/releases">Download the beta</a>
       <a class="button other glass" href="quick-start.html">Read the Quick Start</a>
     </p>
-    <p class="note quiet">For Windows 11. There is a Mac app too: it shows the picture in a preview, but it is not a camera on the Mac itself. Your PCs and Macs can all send their picture to each other.</p>
+    <p class="note quiet">For Windows 11. The Mac app shows the picture in a preview, but it is not a camera on the Mac itself. On <a href="install.html#linux">Linux</a> it is a camera, but there is no download yet: you build it yourself. All of them can send their picture to each other.</p>
   </div>
 </div>
 
@@ -102,7 +102,7 @@
   <div class="stage steps-stage">
     <span class="shape yellow"></span><span class="shape round orange"></span>
     <ol class="steps glass">
-      <li><img src="img/diagrams/step-pick.svg" width="280" height="150" alt=""><div><h3>Pick what to show</h3><p>DeskCam opens with a list of your monitors, windows and cameras, and a live preview of your choice.</p></div></li>
+      <li><img src="img/diagrams/step-pick.svg" width="280" height="150" alt=""><div><h3>Pick what to show</h3><p>Choose from your monitors, windows and cameras, and see a live preview of your choice.</p></div></li>
       <li><img src="img/diagrams/step-choose.svg" width="280" height="150" alt=""><div><h3>Choose DeskCam as the camera</h3><p>It is in your call app's camera list. If it is not, reopen the list or restart the app.</p></div></li>
       <li><img src="img/diagrams/step-change.svg" width="280" height="150" alt=""><div><h3>Switch whenever you like</h3><p>Pick another window during the call. The picture changes and the camera stays connected.</p></div></li>
     </ol>
@@ -123,7 +123,7 @@
     <div class="panel slim glass"><h3>Quit means gone</h3><p>When you quit DeskCam, the camera goes with it. Nothing keeps running.</p></div>
     <div class="panel slim glass"><h3>Idle until it is needed</h3><p>With no app using the camera, DeskCam measured 0.00 % of one processor core on the test PC.</p></div>
     <div class="panel slim glass"><h3>Two sizes</h3><p>1280 x 720 or 1920 x 1080, both at 30 frames a second.</p></div>
-    <div class="panel slim glass"><h3>One administrator step</h3><p>Windows needs it once, to add the camera. After that, DeskCam runs as you.</p></div>
+    <div class="panel slim glass"><h3>One administrator step</h3><p>Windows needs it once, to add the camera, and Linux once, to install the package. After that, DeskCam runs as you.</p></div>
   </div>
 </section>
 
@@ -149,21 +149,21 @@
 <section class="wrap" aria-labelledby="mac">
   <div class="head">
     <h2 id="mac">Work on one computer, take the call on another</h2>
-    <p class="quiet">Every computer that runs DeskCam can send its picture to your others and show theirs: PC to PC, PC to Mac, Mac to PC and Mac to Mac. A PC shows it as its camera, a Mac in its preview.</p>
+    <p class="quiet">Every computer that runs DeskCam can send its picture to your others and show theirs, on Windows, the Mac and Linux. Windows and Linux show it as their camera, a Mac in its preview.</p>
   </div>
   <div class="stage link-up">
     <span class="shape yellow"></span><span class="shape round teal"></span>
     <div class="shot glass"><img src="img/mac-to-pc.webp" width="1600" height="900" loading="lazy" alt="Artwork: three coloured discs travel from the screen of a glass laptop to a glass monitor with a camera lens above it."></div>
     <div class="panel glass">
-      <p>The two connect over Tailscale, your own private network, with both computers signed in as you. DeskCam asks before it accepts a computer for the first time. One computer can send and receive at once.</p>
+      <p>The two connect over your own private network, with both computers signed in as you. DeskCam asks before it accepts a computer for the first time. One computer can send and receive at once.</p>
       <dl class="numbers">
         <div><dt>new pictures a second on the other computer</dt><dd>27–29</dd></div>
         <div><dt>from the window to the other computer</dt><dd>43–72 ms</dd></div>
       </dl>
-      <p class="quiet">A busy window at 1280 x 720, one minute each way: between a PC and a Mac at home, and between two PCs over the internet. The delay is the median of each run.</p>
+      <p class="quiet">A busy window at 1280 x 720, one minute each way: between a PC and a Mac at home, and between two PCs over the internet. The delay is the median of each run. Linux has sent and received only from inside my Mac so far, not from a computer of its own.</p>
       <p>Sending and receiving are off every time DeskCam starts. You turn them on.</p>
     </div>
-    <div class="way glass"><img src="img/diagrams/mac-to-pc.svg" width="880" height="156" alt="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On the PC that receives: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."></div>
+    <div class="way glass"><img src="img/diagrams/mac-to-pc.svg" width="880" height="156" alt="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over a private network, encrypted. On the computer that receives, here one with Windows or Linux: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."></div>
   </div>
 </section>
 
@@ -173,14 +173,15 @@
     <span class="shape round orange"></span><span class="shape round teal"></span>
     <div class="glass"><div class="scroll" tabindex="0" role="region" aria-labelledby="which">
       <table class="compare">
-        <thead><tr><td></td><th scope="col">Windows 11</th><th scope="col">Mac</th></tr></thead>
+        <thead><tr><td></td><th scope="col">Windows 11</th><th scope="col">Mac</th><th scope="col">Linux</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Shows a window or a monitor</th><td>Yes</td><td>Yes</td></tr>
-          <tr><th scope="row">Shows a camera you already have</th><td>Yes</td><td>Yes</td></tr>
-          <tr><th scope="row">Hides the title bar</th><td>Yes</td><td>Yes</td></tr>
-          <tr><th scope="row">Is a camera in your call app</th><td>Yes</td><td>No, it shows a preview</td></tr>
-          <tr><th scope="row">Sends to your other computer</th><td>Yes, to a PC or a Mac</td><td>Yes, to a PC or a Mac</td></tr>
-          <tr><th scope="row">Receives from your other computer</th><td>Yes, in its camera</td><td>Yes, in its preview</td></tr>
+          <tr><th scope="row">Shows a window or a monitor</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Shows a camera you already have</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Hides the title bar</th><td>Yes</td><td>Yes</td><td>On X11 only</td></tr>
+          <tr><th scope="row">Is a camera in your call app</th><td>Yes</td><td>No, it shows a preview</td><td>Yes</td></tr>
+          <tr><th scope="row">Sends to your other computer</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Receives from your other computer</th><td>Yes, in its camera</td><td>Yes, in its preview</td><td>Yes, in its camera</td></tr>
+          <tr><th scope="row">Can be downloaded</th><td>Yes</td><td>Yes</td><td>Not yet. <a href="install.html#linux">Build it</a> for Ubuntu 26.04.</td></tr>
         </tbody>
       </table>
     </div></div>
@@ -195,10 +196,10 @@
   <div class="know glass">
     <div><h3>Picture only</h3><p>DeskCam has no sound, recording or effects. Your microphone works as it always did.</p></div>
     <div><h3>Do not minimise the window</h3><p>A minimised window keeps its last picture until you restore it. If you close it, the picture turns black.</p></div>
-    <div><h3>Some title bars leave a strip</h3><p>A few apps draw their own bar and do not say how tall it is. The lower part of it can stay in the picture.</p></div>
-    <div><h3>Your computer will warn you</h3><p>The beta is not signed, so Windows and macOS question it the first time. The <a href="install.html">Install guide</a> shows what to expect.</p></div>
-    <div><h3>Changing the size drops the camera</h3><p>Windows adds the camera again, so select DeskCam once more in your call app.</p></div>
-    <div><h3>Tested on few machines</h3><p>So far that is one PC, with its displays at 100 % scale, and one Mac on macOS 27.2.1, with a second PC for sending and receiving. If yours behaves differently, I would like to know.</p></div>
+    <div><h3>Some title bars leave a strip</h3><p>A few apps draw their own bar and do not say how tall it is. The lower part of it can stay in the picture. On a Linux desktop with Wayland, the whole bar stays.</p></div>
+    <div><h3>Your computer will warn you</h3><p>The beta is not signed, so Windows questions it the first time, and so does macOS. The <a href="install.html">Install guide</a> shows what to expect.</p></div>
+    <div><h3>Change the size before the call</h3><p>A new size interrupts a call: Windows takes the camera away and adds it again, so you must select DeskCam once more. On Linux, the new size waits until no app uses the camera.</p></div>
+    <div><h3>Tested on few machines</h3><p>So far that is one PC, with its displays at 100 % scale, and one Mac on macOS 27.2.1, with a second PC for sending and receiving. The Linux app has run only in virtual machines and containers, never on a real Linux computer. If yours behaves differently, I would like to know.</p></div>
   </div>
 </section>
 

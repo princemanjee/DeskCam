@@ -12,7 +12,7 @@ Features 1 to 8 were built on 23 and 24 December 2026, and feature 9 on 24 and 2
 
 **The plan files were taken out of the history** before the repository was made public. The commits that only changed the plan are gone, and so are most merges, which had nothing else left to join. The numbers here are those of the history as it is now.
 
-**Not described here:** the other work that reached `main` after feature 8, such as the new site, About, sending from Windows, receiving on the Mac and the first parts for Linux. `git log --first-parent 8110e83..main` lists it.
+**Not described here:** the other work that reached `main` after feature 8, such as the new site, About, sending from Windows, receiving on the Mac and the app for Linux. `git log --first-parent 8110e83..main` lists it.
 
 ## Choose a commit
 
@@ -47,8 +47,8 @@ There are no packages to install.
 
 | | Windows 11 | Mac |
 | --- | --- | --- |
-| Needs | [Bun](https://bun.sh), Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK | Bun, Apple's command line tools |
-| Works from | `c4171f9` | `477c00f`. Before that `bun run build` asks for Visual Studio. |
+| Needs | [Bun](https://bun.sh), the C++ build tools for Windows, version 2022, with the x64 tools and a Windows 11 SDK | Bun, the command line tools of macOS |
+| Works from | `c4171f9` | `477c00f`. Before that `bun run build` asks for the C++ build tools for Windows. |
 | Makes | `build\DeskCam.exe` and `build\deskcam_source.dll` | `build/DeskCam.app` |
 | Then | Start it. It asks once for an administrator, to register the DLL. | Start it. macOS asks for nothing. |
 
@@ -137,13 +137,13 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Designed first** (T3), together with the feed between machines. The design was accepted but never committed. ADR 2 to 5 hold its reasons.
 
-**Built** (T5): a menu bar app with Apple's picker and a live preview, exactly as a call would get it. It is not a camera.
+**Built** (T5): a menu bar app with the picker of macOS and a live preview, exactly as a call would get it. It is not a camera.
 
 **Why this way:** [ADR 2](adr/0002-mac-app-without-permissions.md). The frames leave through one interface, `FrameSink`, because the Task wanted a sender and a camera to be added later.
 
 **Turned down:**
 - *Feeding the camera of another capture tool that was installed.* The design advised it as the free way. The owner did not want it.
-- *A camera named DeskCam.* It needs Apple's membership, 99 USD a year. The owner chose the free parts first.
+- *A camera named DeskCam.* It needs the paid membership for Mac developers, 99 USD a year. The owner chose the free parts first.
 - *Measuring the title bar through Accessibility.* It was built (`317f7ff`) and replaced (`e73382f`), because it is a second, far-reaching permission.
 - *A certificate of our own.* Not needed, as macOS asked for no permission.
 - *Turning off System Integrity Protection.* It weakens the whole Mac.
@@ -164,7 +164,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Built:** a document that is enough to build either side, 81 sample connections with the text a correct reader gives, their generator and a test. No app code.
 
-**Why this way:** [ADR 3](adr/0003-h264-over-one-tailscale-connection.md) for the transport and its limits, [ADR 4](adr/0004-only-the-owners-machines.md) for who may connect, [ADR 5](adr/0005-two-apps-one-protocol.md) for samples in place of shared code.
+**Why this way:** [ADR 3](adr/0003-h264-over-one-private-connection.md) for the transport and its limits, [ADR 4](adr/0004-only-the-owners-machines.md) for who may connect, [ADR 5](adr/0005-two-apps-one-protocol.md) for samples in place of shared code.
 
 **Turned down:** a commercial system for video over a network, two open ones, and encryption of our own. ADR 3 has the reasons.
 
@@ -174,7 +174,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Proven:** the test reads all samples, and one changed bit in any of the 162 files makes it fail. The H.264 rules were held against real streams of four encoders on Windows.
 
-**Known limits:** what needs a clock or a live connection is not in the samples. Tagged, shared and foreign machines are samples made from Tailscale's source.
+**Known limits:** what needs a clock or a live connection is not in the samples. Tagged, shared and foreign machines are samples made from the source of the private network's program.
 
 **Fork here** (`4034015`) to build either side anew, in another language or for another system. The document was changed later, by T8, T7 and T10; take `docs/protocol.md` from `8110e83` for the text that both apps follow.
 
@@ -184,11 +184,11 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Built:** *Send to* in the menu with the owner's own machines, H.264 with VideoToolbox, *Stop sending*, a changed icon, trying again after a break, and a test receiver.
 
-**Why this way:** ADR 3 and 4. The sender is a second `FrameSink`. Tailscale is asked when the menu opens. Key frames are made only when asked for, because TCP loses nothing.
+**Why this way:** ADR 3 and 4. The sender is a second `FrameSink`. The private network is asked when the menu opens. Key frames are made only when asked for, because TCP loses nothing.
 
 **Turned down:** a send buffer as the only brake; about 300 KB of late pictures waited in it.
 
-**Main files:** `mac/Sources/DeskCamCore/FeedSender.swift`, `mac/Sources/DeskCamCore/FeedLink.swift`, `mac/Sources/DeskCamCore/H264Encoder.swift`, `mac/Sources/DeskCamCore/Tailnet.swift`, `mac/Sources/DeskCamApp/SendMenu.swift`, `mac/Tests/TestReceiver/TestReceiver.swift`
+**Main files:** `mac/Sources/DeskCamCore/FeedSender.swift`, `mac/Sources/DeskCamCore/FeedLink.swift`, `mac/Sources/DeskCamCore/H264Encoder.swift`, `mac/Sources/DeskCamApp/SendMenu.swift`, `mac/Tests/TestReceiver/TestReceiver.swift`
 
 **Commits:** `8281151`, `fbad3fe`, `3e70f29`, `274c9d9`, `6e6e344`.
 
@@ -208,7 +208,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Turned down:** none recorded beyond ADR 3 and 4. Why it decodes without the GPU: reason not recorded.
 
-**Main files:** `src/app/receiver.cpp`, `src/app/h264_decoder.cpp`, `src/app/tailscale.cpp`, `src/app/machines.cpp`, `src/app/question.cpp`, `src/core/feed_protocol.cpp`, `src/core/identity.cpp`, `tests/sender.cpp`, `tests/receiver_tests.cpp`
+**Main files:** `src/app/receiver.cpp`, `src/app/h264_decoder.cpp`, `src/app/machines.cpp`, `src/app/question.cpp`, `src/core/feed_protocol.cpp`, `src/core/identity.cpp`, `tests/sender.cpp`, `tests/receiver_tests.cpp`
 
 **Commits:** `adcef5a`, `a667a60`, `f9df506`, `7c90cea`, `121fdf5`, `8575c2b`. `7c90cea` is a merge that also has work of its own: the replaced connection and `try:receive`.
 
@@ -226,7 +226,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Why this way:**
 - The gap of 160 to 180 ms was the first encoder of the program getting ready. It now starts while the connection is made.
-- Skipping alone made a slow link 1661 ms late. With the measured rate it was 96 ms ([ADR 3](adr/0003-h264-over-one-tailscale-connection.md)).
+- Skipping alone made a slow link 1661 ms late. With the measured rate it was 96 ms ([ADR 3](adr/0003-h264-over-one-private-connection.md)).
 - After a break the first picture was 5.6 s old, so it is now black until a new one is there.
 
 **Turned down:** cutting windows that have a title bar but no buttons. macOS does not tell them from windows without a bar, and a bar that stays is better than content that is lost.

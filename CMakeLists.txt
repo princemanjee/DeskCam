@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-# The version is written in package.json only, for both apps. CMake itself takes only the numbers of it.
+# The version is written in package.json only, for all three apps. CMake itself takes only the numbers of it.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS package.json)
 file(READ package.json package)
 string(JSON version GET "${package}" version)

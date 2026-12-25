@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app with a package, and it was used on Xfce, GNOME and Plasma, but only in containers and virtual machines.** Of the [breakdown](#breakdown), L1 to L11 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, the package, and its use on each desktop, in calls and with Windows and the Mac. Still missing: the guides (L12). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app with a package, and it was used on Xfce, GNOME and Plasma, but only in containers and virtual machines.** Of the [breakdown](#breakdown), all of L1 to L12 is done: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, the package, its use on each desktop, in calls and with Windows and the Mac, and the page and guides. There is no download yet. How to use it: [User Guide](guides/user-guide.md#on-linux). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -66,7 +66,7 @@ DeskCam may send and receive at the same time, but **never sends on a picture th
 | The other machine uses the picture again after a pause | Black until the source gives a new picture, never the one of before. A window that stands still gives one at once: GNOME draws it for whoever begins to look, and on X11 DeskCam reads it anew. |
 | The connection is lost while sending | DeskCam tries again after 1, 2, 4, 8, 16 and then every 30 seconds, until **Stop sending** |
 | A camera is unplugged, busy or without a picture | As [on the Mac](spec.md#a-camera-as-the-source-on-the-mac): black, and the menu says why |
-| Tailscale is not running | As on Windows: nothing listens, and DeskCam looks again every 3 seconds |
+| The private network is not running | As on Windows: nothing listens, and DeskCam looks again every 3 seconds |
 
 **Not in this version:** sound, effects, more than one source, recording, start at login, encoding on the graphics card, other distributions, ARM computers.
 
@@ -77,7 +77,7 @@ DeskCam may send and receive at the same time, but **never sends on a picture th
 | Distribution | **Ubuntu 26.04 LTS** | Its own kernel packages have the loopback module, signed. [1] |
 | Desktops | **GNOME** and **KDE Plasma** on Wayland, **Xfce** on X11 | GNOME there has no X11 any more. [2] Xfce still runs on X11 [2], and only there can a title bar be hidden. |
 | Processor | **x86-64** | The signed module exists only for it. On ARM it has to be compiled on the computer (tried: it compiles and works). |
-| From others | [Tailscale](https://tailscale.com), only for Send and Receive | [protocol.md](protocol.md) |
+| From others | The owner's private network, only for Send and Receive | [protocol.md](protocol.md) |
 
 The code must also compile and pass its tests on ARM, because the containers on the Mac are ARM. That is a test, not a promise to users.
 
@@ -166,7 +166,7 @@ Nothing in `src/app` is shared. It is made of Windows interfaces. The timing rul
 
 ### 7. Package
 
-**A `.deb`**, made by CPack [17], built in a container, attached to a release by hand. It can depend on the kernel module and carry its options. A sandboxed package cannot install a kernel module, and does not see the `tailscale` command.
+**A `.deb`**, made by CPack [17], built in a container, attached to a release by hand. It can depend on the kernel module and carry its options. A sandboxed package cannot install a kernel module, and does not see the private network's command.
 
 ### 8. Licences
 
@@ -207,8 +207,7 @@ linux/src/screen.h          what the app asks of either: Wayland's screen_source
 linux/src/x11_screen.cpp    our list with its preview on X11, and what was picked in it
 linux/src/x11_capture.cpp   windows and monitors on X11
 linux/src/h264.cpp          OpenH264, both ways
-linux/src/tailscale.cpp     runs the command
-linux/src/machines.cpp      the machines that were allowed
+linux/src/machines.cpp      the machines that were allowed; the file that asks the private network is beside it
 linux/src/sender.cpp        the connection to another machine
 linux/src/sending.cpp       Send to and Stop sending in the menu, and what is sent
 linux/src/receiver.cpp      the connection of another machine
@@ -217,7 +216,7 @@ linux/src/sleep.cpp         before the computer sleeps, and after
 linux/tests/                tests, the made-up portal, the test sender
 linux/package/              the package: desktop file, icon, module options, notices, its two scripts
 linux/tests/x64/            a PC made of software, to try the package on x86-64
-linux/tests/xfce/           the mouse, the session and a made-up Tailscale for the container with a desktop
+linux/tests/xfce/           the mouse, the session and a made-up private network for the container with a desktop
 linux/tests/gnome/  linux/tests/plasma/   these desktops without a screen, and who uses them
 linux/tests/call/           a call in a browser, and one in a call app
 linux/Dockerfile  linux/vm.yaml
@@ -312,7 +311,7 @@ Used when Qt runs on `xcb` and `XDG_SESSION_TYPE` is not `wayland`.
 
 ### Installed cameras
 
-The rules are those of [the spec](spec.md#on-both), format order included.
+The rules are those of [the spec](spec.md#on-every-system), format order included.
 
 - Connect to the user's PipeWire. The registry lists nodes with `media.class` `Video/Source`; name them by `node.description`, know them by `object.serial`.
 - Leave out our own by its name, as in the spec, and also when `api.v4l2.path` is our device. PipeWire writes it `DeskCam (V4L2)`.
@@ -333,17 +332,17 @@ All of [protocol.md](protocol.md), with these answers for Linux:
 
 | | |
 | --- | --- |
-| The command | `/usr/bin/tailscale`, where Tailscale's package puts it, by `QProcess` without a shell, 5 seconds |
+| The command | The private network's own, in `/usr/bin`, where its package puts it, by `QProcess` without a shell, 5 seconds |
 | Rights | An ordinary user may ask `status` and `whois`. [24] Tried with 1.106.3 without a login: `status` answers, and `whois` for an unknown address ends with exit code 1, as on Windows. |
-| Firewall | Nothing to do: Tailscale lets in what comes over its own network card. [25] |
+| Firewall | Nothing to do: the private network's program lets in what comes over its own network card. [25] |
 | Bytes that wait in the send buffer | `ioctl(SIOCOUTQ)`. It counts what is on the wire too, like the Mac's number. |
 | Sleep | `PrepareForSleep` of `org.freedesktop.login1`, with a `delay` inhibitor for `sleep`. [26] Send CLOSE 9, then close the inhibitor. After waking, check the identity again. |
-| Own name in the other's list | Tailscale calls these machines `linux` |
+| Own name in the other's list | The private network calls these machines `linux` |
 
 **Encoder:** `CAMERA_VIDEO_REAL_TIME`, `RC_BITRATE_MODE`, one layer, one slice, one thread, `uiIntraPeriod` 0, no frame skip, no scene change detection, `CONSTANT_ID`, BT.709 and video range in the stream. A key frame on request with `ForceIntraFrame(true)`. A new bit rate with `ENCODER_OPTION_BITRATE`. The bit rate follows the rules in `src/core/bit_rate.cpp`, which Windows uses too.
 
 - **No background detection** (`bEnableBackgroundDetection` off). With it, a still page of text stayed as coarse as its first picture. Without it, it is sharp within a second.
-- **A whole new page costs up to 300 KB, whatever the bit rate is.** OpenH264 gets only so coarse. On a link of 2.5 Mbit/s such a picture takes a second, and the ones in between are skipped, so the picture stands still for that long and does not fall behind.
+- **A whole new page may not be one large picture.** Left to itself, OpenH264 made one of 350 to 550 KB, which takes a second at 4 Mbit/s. So the sender says how coarse each picture is, and makes one that is too large again, coarser, before it is sent: [T4's results](verification/P7.SS6.SH1.T4.md).
 
 **Decoder:** no error concealment. Call `DecodeFrameNoDelay`, and when it gives no picture, `FlushFrame` at once. Only after `CheckPicture`.
 
@@ -361,7 +360,7 @@ Done in L2: `protocol.md`, section 3, tells the sender to list machines whose `O
 
 **Notifications** go straight to `org.freedesktop.Notifications`, not through the tray icon, so they come without a tray too.
 
-**Test copy:** `deskcam --test-copy`, as on Windows: another D-Bus name, another settings file, the device `DeskCam test copy`, and, with L7 and L8, `127.0.0.1` in place of Tailscale. The normal app never does that.
+**Test copy:** `deskcam --test-copy`, as on Windows: another D-Bus name, another settings file, the device `DeskCam test copy`, and, with L7 and L8, `127.0.0.1` in place of the private network. The normal app never does that.
 
 ### Package
 
@@ -382,10 +381,10 @@ Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the deskto
 | Where | What it shows |
 | --- | --- |
 | **Container on the Mac** (`bun run check` inside it) | All samples; composer; encoder and decoder against each other and `CheckPicture`; sender and receiver on 127.0.0.1; X11 capture with an invisible X server and a window manager; the Wayland path with a made-up portal and a PipeWire test source; an installed camera, also from PipeWire |
-| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; an installed camera of the kernel's own test driver (`vivid`), also unplugged; the app itself, used by its tray icon and, without a tray, by its window; a browser that reads the camera; installing and removing the package, on ARM with the compiled module; calls in two browsers, as Ubuntu installs them, and in a call app; Plasma without a screen, with its real dialog, tray and window manager, also with a scale of 125 % |
+| **Virtual machine on the Mac** (`bun run linux:e2e`), made with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; an installed camera of the kernel's own test driver (`vivid`), also unplugged; the app itself, used by its tray icon and, without a tray, by its window; a browser that reads the camera; installing and removing the package, on ARM with the compiled module; calls in two browsers, as Ubuntu installs them, and in a call app; Plasma without a screen, with its real dialog, tray and window manager, also with a scale of 125 % |
 | **Container with a desktop, on the Mac** (`bun run linux:desktop`), from a ready-made Ubuntu image | The package on Xfce, used with the mouse: picker, tray, menu, notification, resolution, a scale of 125 %. With `--measure`, send and receive with the Mac and with a Windows computer. With `--x64` the same tests for x86-64, played by the Mac |
 
-A container cannot have the camera: Docker's kernel is built without any video device support (tried). All of these run on the Mac. Only `--measure` opens test windows there.
+A container cannot have the camera: the kernel of the containers on the Mac is built without any video device support (tried). All of these run on the Mac. Only `--measure` opens test windows there.
 
 **Needs a real computer,** because neither the container nor the virtual machine can show it. None is asked for: see [question 2](#for-the-owner-to-decide). They are listed in [unfinished.md](unfinished.md).
 
@@ -409,7 +408,7 @@ On 24 December 2026, in an Ubuntu 26.04 container and an Ubuntu 26.04 virtual ma
 | PipeWire and that device | A device written to before the session was listed, the other never |
 | GNOME 50 without a screen, two real windows, asked directly and not through the portal | Plain memory buffers work. Crop of 750x570 for a window of 700x520: 25 pixels of shadow on each side, not opaque. The title bar is in the picture. Closing the window ends the stream. |
 | X11 with an invisible server, a covered window | Its exact content without the title bar; `_NET_FRAME_EXTENTS` said 18 pixels |
-| The kernel of Docker on the Mac | `CONFIG_MEDIA_SUPPORT is not set` |
+| The kernel of the containers on the Mac | `CONFIG_MEDIA_SUPPORT is not set` |
 
 ## Not confirmed
 
@@ -502,7 +501,7 @@ The ids are only for this list. Real ones come when the owner approves. Every Ta
 
 | Item | Work |
 | --- | --- |
-| L7.W1 | `tailscale.cpp`, the listener, the question, *Allowed machines* |
+| L7.W1 | The private network's command, the listener, the question, *Allowed machines* |
 | L7.W2 | The decoder with `FlushFrame`; the picture into the camera and the window |
 | L7.W3 | Sleep, silence, every reason in the menu |
 
@@ -574,11 +573,11 @@ Read on 24 December 2026. Browsers are not named here, by the owner's rule.
 
 1. [`linux-modules-v4l2loopback-generic`](https://packages.ubuntu.com/resolute/linux-modules-v4l2loopback-generic) in Ubuntu 26.04. The package that it brings calls itself *Signed v4l2loopback module*. Not found for ARM.
 2. [Ubuntu 26.04 release notes, Wayland session](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/#wayland-session), also for the desktops that still run on X11; [GNOME 49 on its X11 session](https://release.gnome.org/49/developers/); [how long Ubuntu releases are supported](https://documentation.ubuntu.com/project/release-team/list-of-releases/)
-3. [Virtual cameras missing on Fedora](https://bugzilla.mozilla.org/show_bug.cgi?id=1946916). That Fedora 44 has no `v4l2loopback` was asked of its own package lists.
+3. Virtual cameras missing on Fedora. That Fedora 44 has no `v4l2loopback` was asked of its own package lists.
 4. [The ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html); [PipeWire streams](https://docs.pipewire.org/group__pw__stream.html)
 5. Plasma: [source types of its portal](https://invent.kde.org/plasma/xdg-desktop-portal-kde/-/blob/master/src/screencast.h), [what a window stream contains](https://invent.kde.org/plasma/kwin/-/blob/master/src/plugins/screencast/windowscreencastsource.cpp). GNOME: [its window stream](https://gitlab.gnome.org/GNOME/mutter/-/blob/main/src/backends/meta-stream-source-window.c).
 6. [The Composite extension](https://www.x.org/releases/current/doc/compositeproto/compositeproto.txt)
-7. First engine: the setting that ends in `camera.allow-pipewire` is `false` in [its default settings](https://searchfox.org/mozilla-central/source/modules/libpref/init/StaticPrefList.yaml); the [request to switch it on](https://bugzilla.mozilla.org/show_bug.cgi?id=2100117), opened in December 2026
+7. First engine: the setting that ends in `camera.allow-pipewire` is `false` in its default settings; the request to switch it on, opened in December 2026
 8. Second engine, files in its own source: the PipeWire camera is off by default in `media/capture/capture_switches.cc`. Devices with an output side are left out in `media/capture/video/linux/video_capture_device_factory_v4l2.cc`, and `YU12` is accepted in `v4l2_capture_delegate.cc` beside it.
 9. Open problems at [PipeWire](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/3659) and [WirePlumber](https://gitlab.freedesktop.org/pipewire/wireplumber/-/issues/772)
 10. [`_NET_FRAME_EXTENTS`](https://specifications.freedesktop.org/wm-spec/latest/ar01s05.html)
@@ -595,6 +594,6 @@ Read on 24 December 2026. Browsers are not named here, by the owner's rule.
 21. [`v4l2loopback`](https://github.com/v4l2loopback/v4l2loopback): options in its README, the reader event and the timeout picture in `v4l2loopback.c`
 22. [The system's rule for video devices](https://github.com/systemd/systemd/blob/main/rules.d/70-uaccess.rules.in)
 23. [The portal's registry for apps without a sandbox](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.host.portal.Registry.html)
-24. [Who may ask Tailscale what](https://github.com/tailscale/tailscale/blob/v1.106.3/ipn/ipnauth/ipnauth.go)
-25. [Tailscale's firewall rules](https://github.com/tailscale/tailscale/blob/v1.106.3/util/linuxfw/iptables_runner.go)
+24. The source of the private network's program, version 1.106.3: `ipn/ipnauth/ipnauth.go`
+25. The same source: `util/linuxfw/iptables_runner.go`
 26. [Inhibitor locks](https://systemd.io/INHIBITOR_LOCKS/)

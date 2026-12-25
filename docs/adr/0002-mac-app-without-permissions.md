@@ -5,7 +5,7 @@ Status: accepted, 2026-12-24
 ## Decision
 
 1. **A separate Swift app in `mac/`**, built with the command line tools (SwiftPM, no Xcode project).
-2. **ScreenCaptureKit with Apple's own picker.** DeskCam has no list of windows of its own.
+2. **ScreenCaptureKit with the picker of macOS itself.** DeskCam has no list of windows of its own.
 3. **`FrameSink` is the only way out for the picture.** `FrameFeed` sends finished 1280x720 or 1920x1080 frames (NV12, BT.709, IOSurface memory) at a steady 30 a second to every sink. The preview is one. The sender to another machine (`FeedSender`) is the second. A camera extension would be a third.
 4. **The title bar is measured from the system's sharing button.** While a window is captured, macOS puts a 66x20 button over its three round buttons (close, minimise and enlarge). The window server gives its place without any permission. Twice the distance from the top of the window to its centre is the height of the bar.
 5. **No other capture tool and no commercial system for video over a network**, in any form.
@@ -14,7 +14,7 @@ Status: accepted, 2026-12-24
 
 **The picker needs no permission.** The user's pick is the consent. macOS did not ask for screen recording, and an app that it has not been granted to can still show what was picked. So there is also nothing to lose at the next build, and no certificate of our own is needed: the app is signed ad hoc.
 
-**The sharing button over Accessibility.** Accessibility gives the place of the close button in every app, but it is a second, far-reaching permission, and macOS ties it to one exact build of an unsigned app. The sharing button gave the same height in all apps that use the standard title bar. It is not a documented interface: if Apple changes its size, the title bar stays visible until `titleBarHeight` is adapted.
+**The sharing button over Accessibility.** Accessibility gives the place of the close button in every app, but it is a second, far-reaching permission, and macOS ties it to one exact build of an unsigned app. The sharing button gave the same height in all apps that use the standard title bar. It is not a documented interface: if macOS changes its size, the title bar stays visible until `titleBarHeight` is adapted.
 
 **Cropped by us, not by ScreenCaptureKit.** Every captured surface says where the window is in it and at which scale. Cutting it afterwards is right for that very frame, also while the window is being resized. A crop set on the stream would be late.
 
@@ -33,7 +33,7 @@ Not built, bought or tried. The sources are in the design of P1.SS1.SH1.T3.
 
 | Need | State |
 | --- | --- |
-| Apple Developer Program membership, 99 USD a year | Not bought. Needed for the System Extension entitlement and for a Developer ID certificate. Check Apple's capability table before paying: whether a free account can do it was not confirmed at the source. |
+| The paid membership for Mac developers, 99 USD a year | Not bought. Needed for the System Extension entitlement and for a Developer ID certificate. Check its capability table before paying: whether a free account can do it was not confirmed at the source. |
 | A camera extension (CoreMediaIO, `CMIOExtension*`) inside `DeskCam.app/Contents/Library/SystemExtensions`, with its own bundle identifier | To write. The headers are in the command line tools. No confirmed recipe was found for building one without Xcode. |
 | App and extension signed with the same team, with matching entitlements and a shared app group, and notarised | Needs the membership |
 | DeskCam in `/Applications`, and an administrator's approval in System Settings, once | To do by the owner at first start |

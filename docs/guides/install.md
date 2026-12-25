@@ -6,26 +6,28 @@
 
 How to install, update and remove DeskCam, and what the security warnings mean.
 
-| | Windows 11 | Mac |
-| --- | --- | --- |
-| What you get | A camera named **DeskCam** for your call apps | The picture in a preview. **It is not a camera.** |
-| Can show | A window, a monitor or a camera of this PC | A window, a monitor or a camera of this Mac |
-| Needs | Windows 11 on an x64 processor | macOS 15.2 or later, Apple silicon |
-| Sends to and receives from your other computers | Yes | Yes |
-| Administrator | Once, to add the camera | No |
-| Permissions | Camera access for desktop apps must be on | None for a window or a monitor: your pick is the permission. For a camera, macOS asks once. |
+| | Windows 11 | Mac | Linux |
+| --- | --- | --- | --- |
+| What you get | A camera named **DeskCam** for your call apps | The picture in a preview. **It is not a camera.** | A camera named **DeskCam** for your call apps |
+| How you get it | Download | Download | **No download yet.** You build the package. |
+| Can show | A window, a monitor or a camera of this PC | A window, a monitor or a camera of this Mac | A window, a monitor or a camera of this computer |
+| Needs | Windows 11 on an x64 processor | macOS 15.2 or later, on a Mac with an M chip | Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce |
+| Sends to and receives from your other computers | Yes | Yes | Yes |
+| Administrator | Once, to add the camera | No | Once, to install the package |
+| Permissions | Camera access for desktop apps must be on | None for a window or a monitor: your pick is the permission. For a camera, macOS asks once. | None |
 
-To [send the picture from one computer to another](user-guide.md#between-your-computers), both also need [Tailscale](https://tailscale.com/download), signed in as the same user. For the camera alone you do not need it.
+To [send the picture from one computer to another](user-guide.md#between-your-computers), both must also be in the same private network, signed in as the same user. The menu **Send to** names the program for it when it is not running. For the camera alone you do not need it.
 
-The Mac app has been tried on macOS 27.2.1 only.
+The Mac app has been tried on macOS 27.2.1 only. The Linux app has been tried in virtual machines and containers only, never on a real Linux computer.
 
 - [Before you start](#before-you-start)
 - [Windows 11](#windows-11)
 - [Mac](#mac)
+- [Linux](#linux)
 
 ## Before you start
 
-DeskCam has no signing certificate for Windows and is not notarised by Apple. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.
+This is about the downloads, so not about Linux. DeskCam has no signing certificate for Windows and is not notarised for macOS. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.
 
 You have two ways to be sure of what you run:
 
@@ -126,16 +128,16 @@ If it says that the path does not exist, there were no settings to remove.
 
 ### What macOS says
 
-macOS checks whether Apple has notarised an app that you downloaded. DeskCam is not notarised, so the first time macOS does not open it, and says that it cannot verify the app. If you trust the file:
+macOS checks whether an app that you downloaded was notarised, which means checked by the maker of macOS. DeskCam is not notarised, so the first time macOS does not open it, and says that it cannot verify the app. If you trust the file:
 
 1. Open DeskCam once and close the warning. Do not move the app to the Trash.
 2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
 3. Click **Open Anyway** for DeskCam. The button is there for about an hour after you tried to open the app.
 4. Confirm, and enter your login password.
 
-macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. Apple describes the same steps in [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. The Mac User Guide describes the same steps under *Open a Mac app from an unknown developer*.
 
-After that, macOS asks for no permission to show a window or monitor. You pick it in Apple's own picker, and that pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it, and it may ask once more after an update. While DeskCam records a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.
+After that, macOS asks for no permission to show a window or monitor. You pick it in macOS's own picker, and that pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it, and it may ask once more after an update. While DeskCam records a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.
 
 ### Update
 
@@ -153,6 +155,61 @@ After that, macOS asks for no permission to show a window or monitor. You pick i
    ```
 
    If it says that the domain was not found, there were no settings to remove.
+
+## Linux
+
+**There is no download yet, and DeskCam has never run on a real Linux computer.** On GNOME and Plasma it was tested on an ARM processor only, not on x86-64. If you try it, [tell me how it went](https://github.com/princemanjee/DeskCam/issues).
+
+It is made for Ubuntu 26.04. Ubuntu 24.04 is too old: its camera module cannot do what DeskCam needs.
+
+### Build the package
+
+On a Mac with [Bun](https://bun.sh) and a program that runs Linux containers, in a copy of the [source](https://github.com/princemanjee/DeskCam):
+
+```sh
+bun run linux:package
+```
+
+The package is then in `build/linux`, with a name such as `deskcam_0.9.0~beta.1_amd64.deb`. Copy it to the Ubuntu computer.
+
+You can also build it on Ubuntu itself. Install [Bun](https://bun.sh) and the packages in [this list](../../linux/Dockerfile), and run `bun run check`. The package is then in `build`. I have done that on an ARM processor only.
+
+### Install
+
+In the folder with the package:
+
+```sh
+sudo apt install ./deskcam_*_amd64.deb
+```
+
+What it does:
+
+- installs DeskCam and the libraries it needs, all from Ubuntu
+- installs the camera module `v4l2loopback` for your kernel. Ubuntu signs it, so Secure Boot can stay on.
+- sets up one camera named **DeskCam**, now and at every start of the computer
+
+You do not have to restart, unless the last lines of the command say so: that is when the camera module came for a newer kernel than the one that runs. Then start **DeskCam** from your list of apps. It runs without administrator rights.
+
+If DeskCam says *The DeskCam camera is not installed*, run the command that it names, and restart.
+
+### Uninstall
+
+1. Choose **Quit** in the DeskCam menu.
+2. Run:
+
+   ```sh
+   sudo apt remove deskcam
+   ```
+
+3. Your settings and the list of allowed machines stay. To remove those too:
+
+   ```sh
+   rm -r ~/.config/DeskCam
+   ```
+
+   If it says that there is no such folder, there were no settings to remove.
+
+Updating from one version to the next has not been tried.
 
 ## Next
 

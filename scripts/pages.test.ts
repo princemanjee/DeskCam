@@ -155,6 +155,8 @@ test("the real site: every link inside it works, and nothing comes from elsewher
   cpSync(join(root, "site"), out, { recursive: true });
   expect(buildGuides(root, out)).toEqual([]);
   expect(checkLinks(out)).toEqual([]);
+  // "On this page" is beside each guide, so the Markdown's own list of headings is not in the text again.
+  for (const g of guides) expect(readFileSync(join(out, `${g.file}.html`), "utf8").split('<main class="prose glass" id="main">')[1]).not.toMatch(/<li>\s*(?:<p>)?<a href="#[^"]*">[^<]*<\/a>(?:<\/p>)?\s*<\/li>/);
   // The sizes written in the page are those of the files. A diagram has the size of its wide drawing.
   const index = readFileSync(join(root, "site", "index.html"), "utf8");
   const pictures = [...index.matchAll(/<img\b[^>]*\ssrc="([^"]+)" width="(\d+)" height="(\d+)"/g)];
@@ -165,6 +167,77 @@ test("the real site: every link inside it works, and nothing comes from elsewher
   }
   expect(inlineDiagrams(index, root)).not.toContain("img/diagrams/");
 });
+
+// Two browsers lay the pages out, as they break lines and share out columns differently: the Mac's own web view, and
+// Chrome where it is installed. Where there is neither, as in the container for Linux, this is not run.
+const chrome = [
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  `${process.env.ProgramFiles}\\Google\\Chrome\\Application\\chrome.exe`,
+  "/usr/bin/google-chrome",
+].find((path) => existsSync(path));
+const browsers = { "the Mac's web view": process.platform === "darwin" ? "webkit" : undefined, Chrome: chrome && { type: "chrome", path: chrome } };
+
+for (const [browser, backend] of Object.entries(browsers))
+  test.skipIf(!backend)(`in ${browser} no table is wider than its box and no name is broken, from a phone to a desktop`, async () => {
+    const root = resolve(import.meta.dir, "..");
+    const out = join(dir, "real");
+    cpSync(join(root, "site"), out, { recursive: true });
+    expect(buildGuides(root, out)).toEqual([]);
+    writeFileSync(join(out, "wrong.html"), `<div style="width:200px;overflow:auto"><table><tr><td><div style="width:300px">x</div></td></tr></table></div>
+      <main><p style="width:60px;overflow-wrap:anywhere"><code>deskcam_source.dll</code></p></main>`);
+    const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (r) => new Response(Bun.file(join(out, new URL(r.url).pathname))) });
+    /** The tables of a page, what of them sticks out of its box, its cell or the window, and which names are broken. */
+    const look = async (file: string, width: number): Promise<{ tables: number; out: string[] }> => {
+      await using view = new Bun.WebView({ width, height: 900, backend: backend as "webkit" });
+      // A window of Chrome is at least 500 wide. A phone is not.
+      if (browser === "Chrome") await view.navigate("about:blank");
+      if (browser === "Chrome") await view.cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      await view.navigate(`${server.url}${file}`);
+      const seen = await view.evaluate(`document.fonts.ready.then(() => {
+        const tables = [...document.querySelectorAll("table")], out = [];
+        if (innerWidth !== ${width}) out.push("the window is " + innerWidth + " wide");
+        if (document.documentElement.scrollWidth > innerWidth) out.push("the page is " + document.documentElement.scrollWidth + " wide");
+        for (const table of tables) {
+          const box = table.parentElement, edge = Math.min(box.getBoundingClientRect().right, innerWidth) + 1;
+          const name = table.textContent.trim().split(/\\s+/).join(" ").slice(0, 40);
+          if (box.scrollWidth > box.clientWidth + 1) out.push(name + ": " + box.scrollWidth + " in a box of " + box.clientWidth);
+          for (const cell of table.querySelectorAll("th, td"))
+            if (cell.getClientRects().length && (cell.getBoundingClientRect().right > edge || cell.scrollWidth > cell.clientWidth + 1))
+              out.push(name + ": cut off: " + cell.textContent.slice(0, 40));
+        }
+        // A line may end after a slash, a hyphen or a space, never inside a word such as "deskcam_source.dll".
+        for (const code of document.querySelectorAll("main :not(pre) > code")) {
+          const range = document.createRange(), block = code.closest("td, li, p, h1, h2, h3, h4");
+          if (block && code.getBoundingClientRect().right > block.getBoundingClientRect().right + 1) out.push("sticks out: " + code.textContent);
+          for (const text of code.childNodes)
+            for (const word of (text.data ?? "").matchAll(/[^ \\/\\\\-]+/g)) {
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push("broken: " + word[0]);
+            }
+        }
+        return JSON.stringify({ tables: tables.length, out });
+      })`);
+      return JSON.parse(seen as string);
+    };
+    try {
+      const wrong = (await look("wrong.html", 390)).out.join();
+      expect(wrong).toContain("in a box of");
+      expect(wrong).toContain("broken: deskcam_source.dll");
+      const found: string[] = [];
+      let tables = 0;
+      for (const file of ["index.html", ...guides.map((g) => `${g.file}.html`)])
+        for (const width of [390, 768, 1024, 1440]) {
+          const seen = await look(file, width);
+          tables += seen.tables;
+          found.push(...seen.out.map((what) => `${file} at ${width}: ${what}`));
+        }
+      expect(tables).toBeGreaterThan(20);
+      expect(found).toEqual([]);
+    } finally {
+      await server.stop(true);
+    }
+  });
 
 test("publish without --yes lists the files and sends nothing", () => {
   const { code, text } = pages("publish");

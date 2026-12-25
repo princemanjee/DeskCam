@@ -1,6 +1,6 @@
 # The camera device on Linux: Try it results, 2026-12-25
 
-L3 of [linux-spec.md](../linux-spec.md). There is no Linux app yet: a small test program held the camera. Done with `bun run linux:e2e` on the Mac Studio, in a virtual machine with Ubuntu 26.04 (kernel 7.0, ARM) and `v4l2loopback` 0.15.3, compiled there. The reader takes its pictures as a call app does.
+L3 of [linux-spec.md](../linux-spec.md). There is no Linux app yet: a small test program held the camera. Done with `bun run linux:e2e` on the Mac (M3 Ultra), in a virtual machine with Ubuntu 26.04 (kernel 7.0, ARM) and `v4l2loopback` 0.15.3, compiled there. The reader takes its pictures as a call app does.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ One DeskCam sends its picture to another DeskCam of the same owner. This page is
 ```
 sender                                     receiver
 capture > H.264  -- one TCP connection -->  H.264 > camera
-                  Tailscale address only
+                  private network only
 ```
 
 "Must" is a rule the other side may rely on. The samples in [`tests/protocol/samples`](#samples) show every rule, met and broken.
@@ -27,35 +27,37 @@ capture > H.264  -- one TCP connection -->  H.264 > camera
 | | |
 | --- | --- |
 | Transport | One TCP connection, IPv4, with `TCP_NODELAY` |
-| Receiver's address | The IPv4 address in `Self.TailscaleIPs` (section 3), which must be inside `100.64.0.0/10`. **Never** `0.0.0.0`, `::`, a LAN address or loopback. |
+| Receiver's address | This machine's IPv4 address in the private network, from the list of addresses under `Self` (section 3). It must be inside `100.64.0.0/10`. **Never** `0.0.0.0`, `::`, a LAN address or loopback. |
 | Port | 47653 |
-| Encryption | Tailscale's. The protocol adds none, so it must never run over another network. |
+| Encryption | The private network's. The protocol adds none, so it must never run over another network. |
 
-- If the Tailscale address changes or goes away, the receiver closes its socket and listens again when there is one.
+- If that address changes or goes away, the receiver closes its socket and listens again when there is one.
 - The receiver serves one sender at a time. While it has one, or is asking about one, it checks the identity of any other and then closes with reason 5.
 - **A new connection of the same machine** (the same `Node.StableID`) takes the place of its old one, which is closed with reason 5. After a break in the network the sender may be back before the receiver has noticed, and reason 5 would make it give up.
-- Windows Firewall: Tailscale adds its own rule for its address, on private and domain networks. If Windows still asks about DeskCam and the owner declines, Windows blocks it, and senders only see that nobody answers.
+- Windows Firewall: the private network's program adds its own rule for its address, on private and domain networks. If Windows still asks about DeskCam and the owner declines, Windows blocks it, and senders only see that nobody answers.
 
 ## 3. The identity check
 
-**Both sides** check who is at the other end, with the `tailscale` command of their own machine, before they write a byte. What the other end says about itself is never used.
+**Both sides** check who is at the other end, with the command of the private network's program on their own machine, before they write a byte. What the other end says about itself is never used.
 
 Start the command by its full path, not through `PATH`, without a shell, and give it 5 seconds:
 
-- Windows: `%ProgramFiles%\Tailscale\tailscale.exe`
-- Mac: `/Applications/Tailscale.app/Contents/MacOS/Tailscale`, or where the owner installed it. Set `TAILSCALE_BE_CLI=1`, because that program is the app and the command in one. *Tried with 1.106.3: the same fields as on Windows.*
-- Linux: `/usr/bin/tailscale`, where Tailscale's package puts it. An ordinary user may ask both questions. *Tried with 1.106.3, but only without a login: no machine was seen in its answers.*
+- Windows: in the program's folder under `%ProgramFiles%`.
+- Mac: inside the program's app, or where the owner installed it. That program is the app and the command in one, and a variable of its environment makes it the command. *Tried with 1.106.3: the same fields as on Windows.*
+- Linux: in `/usr/bin`, where the program's package puts it. An ordinary user may ask both questions. *Tried with 1.106.3, but only without a login: no machine was seen in its answers.*
+
+The documents do not name the program. Its name, the full paths and that variable are in the code: search `src/app`, `mac/Sources` and `linux/src` for `whois`. `src/core/identity.cpp` reads the answers and has the name of every field.
 
 ```
-tailscale status --json
-tailscale whois --json --proto tcp <address>:<port>      the other end, as the socket gives it
+<command> status --json
+<command> whois --json --proto tcp <address>:<port>      the other end, as the socket gives it
 ```
 
 Go through this list in order. The first line that does not hold refuses the connection:
 
 | # | Must hold | Otherwise |
 | --- | --- | --- |
-| 1 | In `status`: `BackendState` is `"Running"`; `Self.ID` and `Self.UserID` are there | `tailscale-off` |
+| 1 | In `status`: `BackendState` is `"Running"`; `Self.ID` and `Self.UserID` are there | Not running (the samples have a name for it that ends in `-off`) |
 | 2 | `Self.Tags` is missing or empty: a tagged machine belongs to no user | `self-tagged` |
 | 3 | `whois` ended with exit code 0; `Node.StableID`, `Node.User` and `UserProfile.ID` are there and not 0; `Node.Addresses` has the other end's address with `/32` | `unknown` |
 | 4 | `Node.StableID` is not `Self.ID` | `this-machine` |
@@ -72,9 +74,9 @@ No answer in time, an answer that is not JSON, or a field of another type counts
 
 To list the machines to send to, the sender takes from `status` every `Peer` whose `UserID` is `Self.UserID`, without `Tags` or `ShareeNode`, whose `OS` is `windows`, `macOS` or `linux`. `Online` says whether it can be reached now. While connected, an empty `CurAddr` with a `Relay` or `PeerRelay` means the traffic is relayed, which is slower; the menu should say so.
 
-**What this does not protect against:** another program or another person using one of the owner's own machines. Tailscale knows machines, not programs. A machine that forwards other people's traffic into the tailnet (a subnet router) can speak for them too: do not approve one.
+**What this does not protect against:** another program or another person using one of the owner's own machines. The private network knows machines, not programs. A machine that forwards other people's traffic into it (a subnet router) can speak for them too: do not approve one.
 
-*Seen on Windows with Tailscale 1.106.3:* all fields above except `Tags`, `Sharer` and `ShareeNode`, on three machines of one user; `whois` for loopback, a LAN address or an unused address ends with exit code 1 and `peer not found`. `Tags`, `Sharer` and `ShareeNode` are left out when empty; that comes from Tailscale's source of that version ([`Node`](https://github.com/tailscale/tailscale/blob/v1.106.3/tailcfg/tailcfg.go), [`PeerStatus`](https://github.com/tailscale/tailscale/blob/v1.106.3/ipn/ipnstate/ipnstate.go)), as that network has no such machine. Tailscale warns that this output can change between versions. If a field that must be there goes missing, the check refuses. If `Tags` or `Sharer` got another name, lines 5 and 6 would no longer see it, and only line 7 and the approval would be left: look at both names again when Tailscale changes its output.
+*Seen on Windows with version 1.106.3 of the program:* all fields above except `Tags`, `Sharer` and `ShareeNode`, on three machines of one user; `whois` for loopback, a LAN address or an unused address ends with exit code 1 and `peer not found`. `Tags`, `Sharer` and `ShareeNode` are left out when empty; that comes from the program's source of that version (`Node` in `tailcfg/tailcfg.go`, `PeerStatus` in `ipn/ipnstate/ipnstate.go`), as that network has no such machine. The program warns that this output can change between versions. If a field that must be there goes missing, the check refuses. If `Tags` or `Sharer` got another name, lines 5 and 6 would no longer see it, and only line 7 and the approval would be left: look at both names again when the program changes its output.
 
 ## 4. Order of events
 

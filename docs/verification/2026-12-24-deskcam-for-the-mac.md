@@ -1,6 +1,6 @@
 # DeskCam for the Mac: Try it results, 2026-12-24
 
-Mac Studio, macOS 27.2.1, one 1920x1080 monitor. `bun run check`: 21 tests pass. `bun run e2e`: all pass. The steps below were done in the real `build/DeskCam.app`, with its real menu and Apple's picker, on a coloured test window; pictures of the preview were looked at.
+Mac with an M3 Ultra, macOS 27.2.1, one 1920x1080 monitor. `bun run check`: 21 tests pass. `bun run e2e`: all pass. The steps below were done in the real `build/DeskCam.app`, with its real menu and the picker of macOS, on a coloured test window; pictures of the preview were looked at.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

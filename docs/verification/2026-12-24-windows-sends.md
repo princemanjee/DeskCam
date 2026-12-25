@@ -1,6 +1,6 @@
 # Windows sends: Try it results, 2026-12-24
 
-On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` again (2026-12-25, `e3d350d`), `bun run check`: 104 C++ tests and 104 others pass. `bun run e2e`: 10 capture tests and 19 others pass. Those first runs of `e2e` failed on another task's test copy, which held the test copy's tray; they were run again once it had exited. Before that merge, `bun run e2e` passed 21 on 2026-12-24. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
+On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` again (2026-12-25, `e3d350d`), `bun run check`: 104 C++ tests and 104 others pass. `bun run e2e`: 10 capture tests and 19 others pass. Those first runs of `e2e` failed on another task's test copy, which held the test copy's tray; they were run again once it had exited. Before that merge, `bun run e2e` passed 21 on 2026-12-24. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for the private network. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
@@ -18,6 +18,6 @@ Also shown:
 - **Only while it is used.** With no app on the receiver's camera, no frame goes out and the capture is released.
 - **Encoders.** The GPU of this PC takes 5 to 7 ms for a picture, Windows' own encoder 1 to 3 ms of a simple test picture. Both keep to the bit rate and follow a lower one.
 - **A slow link,** made by a test: pictures are usually under 2 ms old when they are sent, at worst 1.1 s when everything changes at once.
-- **The real Tailscale.** *Send to* listed the owner's other computers. None was connected to.
+- **The real private network.** *Send to* listed the owner's other computers. None was connected to.
 
 Not tested here, but [since then](2026-12-25-every-way-between-real-computers.md): sending from this PC to a second computer, whether a Mac or another PC. Not tested: a relay, lost packets and real sleep; the tray icon and the notifications as they appear in the tray (the program contains the second icon, but nobody looked at it there); the cost while sending; the delay from window to camera.
