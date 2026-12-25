@@ -213,7 +213,7 @@ Not tested: a click with the mouse, and whether the dialog comes in front of oth
 
 # The Mac receives: Try it results, 2026-12-24
 
-Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from Tailscale: **no second computer has sent to the Mac yet.** `bun run check`: 86 Swift and 99 other tests pass, 26 of them about the receiver. `bun run e2e`: all passed. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
+Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from Tailscale: **no second computer has sent to the Mac yet.** `bun run check`: 86 Swift and 104 other tests pass, 26 of them about the receiver. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
@@ -221,7 +221,7 @@ Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the
 | 2. A machine that is not allowed yet | Pass | `e2e`: DeskCam asks. *Refuse*: the sender is told, no picture comes, and it is not asked about again until Receive is next switched on. *Allow*: pictures come, and *Allowed machines* has it. The question was looked at. |
 | 3. Close the preview, open it | Pass | `e2e`: closed or minimised, the sender's capture ends and no picture comes. Opened, the bar is on the screen again. |
 | 4. Restart | Pass | `e2e` quits with Receive on and a sender connected, and starts again with the same settings: Receive is off, nothing listens, and the machine is still allowed. |
-| 5. `bun run check`, `bun run e2e` | Pass | |
+| 5. `bun run check`, `bun run e2e` | `check`: pass. `e2e`: **no full run has passed yet** | The receiving part passed twice in its last form, before `main` was merged in. In the full run after that, macOS gave no pictures to any capture (see below), so the sending and the receiving part failed. |
 
 Also shown:
 
@@ -232,7 +232,7 @@ Also shown:
 - **Full screen** with the green button: 31 pictures in a second; the screen was looked at. Not a part of `e2e`, because it takes the monitor: `e2e --receive --full-screen`.
 - Four rules were taken out of the code one after the other (the user of an approval, no frames before CAMERA, the time limit for HELLO, dropping frames of the old size): a test failed each time.
 
-Found on the way: for a time macOS gave pictures to only one capture on the whole Mac. A small program without any code of DeskCam showed the same. `e2e` therefore never needs two at once.
+Found on the way: after many test runs macOS gave pictures to only one capture on the whole Mac, and later to none. A small program without any code of DeskCam showed the same; single screenshots still worked. The cause is not known. Several test runs had crashed while they captured, which may have to do with it. `e2e` no longer needs two captures at once.
 
 Not tested: a second computer, Windows as the sender, answering the question with the mouse (the test program pressed the buttons), real sleep, a relayed link, a monitor as the own source while receiving, and what receiving costs in processor time.
 
