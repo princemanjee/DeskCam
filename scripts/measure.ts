@@ -88,10 +88,9 @@ async function pcClock(): Promise<() => number> {
 
 const kPython = "python3 -uc 'import sys,time\nfor l in sys.stdin: print(time.time()*1000)'";
 
-/** How far the other computer's clock is ahead of this one's. */
-async function compareClocks(ssh: string, command: string): Promise<{ ms: number; within: number }> {
-  const now = await pcClock();
-  const p = Bun.spawn(["ssh", ssh, command], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+/** How far the clock that `command` reads, one time for every line it gets, is ahead of this computer's. */
+export async function compareClocks(command: string[], now: () => number): Promise<{ ms: number; within: number }> {
+  const p = Bun.spawn(command, { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
   const lines = p.stdout.pipeThrough(new TextDecoderStream()).getReader();
   const answers = [];
   for (let i = 0; i < 100; ++i) {
@@ -103,7 +102,7 @@ async function compareClocks(ssh: string, command: string): Promise<{ ms: number
     answers.push({ asked, there: Number(value), got: now() });
   }
   p.stdin.end();
-  if (!answers.length) throw new Error(`no answer from ${ssh} over ssh`);
+  if (!answers.length) throw new Error(`no answer from ${command.join(" ")}`);
   return ahead(answers);
 }
 
@@ -116,7 +115,8 @@ async function onThePC(words: string[]) {
   const far = there && ["ssh", ssh, there];
   const [receive, send] = to ? [far as string[], [meter, "--send", to, ...words]] : [[meter, ...words], far];
 
-  const before = await compareClocks(ssh, clock);
+  const now = await pcClock();
+  const before = await compareClocks(["ssh", ssh, clock], now);
   const receiver = Bun.spawn(receive, { stdout: "pipe", stderr: "inherit" });
   let text = "", sender: Bun.Subprocess | undefined;
   for await (const part of receiver.stdout.pipeThrough(new TextDecoderStream())) {
@@ -136,11 +136,12 @@ async function onThePC(words: string[]) {
     process.exit(1);
   }
   await sender?.exited;
-  const after = await compareClocks(ssh, clock);
+  const after = await compareClocks(["ssh", ssh, clock], now);
   report(text, before, after, to ? -1 : 1);
 }
 
-function report(text: string, before: { ms: number; within: number }, after: { ms: number; within: number }, sign: number) {
+/** `sign`: 1 when the clock that was compared is that of the computer that sends, -1 when it is the other one's. */
+export function report(text: string, before: { ms: number; within: number }, after: { ms: number; within: number }, sign: number) {
   const { frames, cpu } = read(text);
   const start = frames[0]?.arrived ?? 0;
   const s = sum(frames, (sign * (before.ms + after.ms)) / 2);

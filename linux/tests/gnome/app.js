@@ -5,14 +5,16 @@
 //   gjs app.js menu <item> [<size>]       opens Menu and picks an item, or one under Resolution
 //   gjs app.js button <name>              presses a button
 //   gjs app.js close    gjs app.js minimise    as the desktop does it, with Alt+F4 and Super+H; fails when that did nothing
-//   gjs app.js notification <title>       waits until GNOME shows a notification
+//                                         (on Plasma by its window manager, which takes no made-up keys)
+//   gjs app.js notification <title>       waits until the desktop shows a notification
 imports.searchPath.unshift(imports.gi.GLib.path_get_dirname(imports.system.programInvocationName));
 const {User, all, fail, is, key, pause, proveShortcuts, until, ALT, DOWN, F4, RETURN, RIGHT, SHIFT, SPACE, SUPER, TAB} = imports.user;
-const {Atspi} = imports.gi;
+const {Atspi, Gio, GLib} = imports.gi;
 
 const [what, ...names] = ARGV;
 const user = new User('DeskCam');
 const kWindow = 'filler'; // What Qt calls a window.
+const kPlasma = GLib.getenv('XDG_CURRENT_DESKTOP') === 'KDE';
 const active = is(Atspi.StateType.ACTIVE), focused = is(Atspi.StateType.FOCUSED);
 
 function toFront() {
@@ -41,6 +43,41 @@ function goTo(items, name, downs) {
         key(DOWN);
 }
 
+// Plasma's panel has so much in it that a look at all of it takes longer than a notification stays. So only a few levels
+// into each of its windows.
+function waitOnPlasma(title) {
+    const desktop = Atspi.get_desktop(0);
+    const has = window => {
+        try {
+            return [...all(window, 37)].some(n => n.get_role_name() === 'notification' && n.get_name() === title);
+        } catch {
+            return false; // It went away while it was looked at.
+        }
+    };
+    const shown = () => {
+        for (let i = 0; i < desktop.get_child_count(); i++) {
+            const app = desktop.get_child_at_index(i);
+            if (app?.get_name() !== 'plasmashell')
+                continue;
+            for (let k = app.get_child_count() - 1; k >= 0; k--) {
+                if (has(app.get_child_at_index(k)))
+                    return true;
+            }
+        }
+        return false;
+    };
+    if (!until(shown, 100))
+        fail(`Plasma shows no notification "${title}"`);
+}
+
+// A function, because gjs takes the last value of a script for its exit code.
+function byItsManager(does) {
+    const script = `${GLib.path_get_dirname(imports.system.programInvocationName)}/../plasma/window.sh`;
+    const manager = Gio.Subprocess.new(['sh', script, 'DeskCam', does], Gio.SubprocessFlags.NONE);
+    if (!manager.wait(null) || !manager.get_successful())
+        fail(`Plasma's window manager could not ${what}`);
+}
+
 if (what === 'lines') {
     print([...all(user.wait(kWindow, 'DeskCam'))].find(n => n.get_role_name() === 'label').get_name());
 } else if (what === 'shown') {
@@ -49,7 +86,12 @@ if (what === 'lines') {
 } else if (what === 'button') {
     user.press('button', names[0]);
 } else if (what === 'notification') {
-    new User('gnome-shell').wait('label', names[0]);
+    if (kPlasma)
+        waitOnPlasma(names[0]);
+    else
+        new User('gnome-shell').wait('label', names[0]);
+} else if (kPlasma && (what === 'close' || what === 'minimise')) {
+    byItsManager(what === 'close' ? 'w.closeWindow()' : 'w.minimized = true');
 } else if (what === 'close' || what === 'minimise') {
     proveShortcuts();
     toFront();

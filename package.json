@@ -8,6 +8,7 @@
     "build": "bun scripts/build.ts",
     "check": "bun scripts/build.ts --test && bun test ./scripts/ ./tests/",
     "e2e": "bun scripts/build.ts --e2e",
+    "linux:desktop": "bun scripts/linux-desktop.ts",
     "linux:check": "bun scripts/linux-check.ts",
     "linux:e2e": "bun scripts/linux-e2e.ts",
     "linux:package": "bun scripts/linux-package.ts",

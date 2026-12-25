@@ -4,7 +4,8 @@
 // The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
 // `webcam` (as `tray`, with an installed camera), `copies` (two cameras, for DeskCam and its test copy), `receive` (the
 // same with the tray, and with a system that only pretends to sleep), `send` (the two test copies, with the tray),
-// `missing` (no camera module) or `installed` (the package, with the tray). `x11` is another desktop: inside of x11.sh, with our own list.
+// `missing` (no camera module), `installed` (the package, with the tray) or `calls` (the same, seen by browsers and a call
+// app). Two are other desktops: `x11`, inside of x11.sh with our own list, and `plasma`, inside of plasma/session.sh.
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "desktop.h"
@@ -132,8 +133,9 @@ struct Ready : DeskCam {
 
 void Answer(const QStringList& answer)
 {
-    const std::string question = User(QStringLiteral("dialog.js"), answer);
-    CHECK_EQ(question.substr(0, question.find('.')), std::string("DeskCam wants to share your screen"));
+    const std::string question = User(Dialog(), answer);
+    CHECK_EQ(question.substr(0, question.find_first_of(".:")),
+             std::string(OnPlasma() ? "Choose what to share with DeskCam" : "DeskCam wants to share your screen"));
 }
 void PickWindow()
 {
@@ -845,6 +847,81 @@ TEST(installed_starts_from_the_list_of_apps_and_shows_a_window)
     CHECK(Within(3s, [] { return Running() == 0; }));
 }
 
+// Does something with the test window as Plasma's window manager does it for its user.
+void OnWindow(const QString& what)
+{
+    CHECK_EQ(QProcess::execute(QStringLiteral("sh"), { folder + QStringLiteral("/../plasma/window.sh"), kTitle, what }), 0);
+}
+
+// Waits until the camera shows the whole test window of 16:9 and nothing else: red above and `below` underneath, up to
+// all four edges but for the corners, which are round.
+void ExpectWhole(Reader& reader, Yuv below, int line)
+{
+    std::vector<uint8_t> picture;
+    std::string wrong;
+    const uint32_t width = reader.Format().width, height = reader.Format().height;
+    const auto check = [&](uint32_t x, uint32_t y, Yuv want) {
+        if (wrong.empty() && std::abs(picture[size_t(y) * width + x] - want.y) > 3)
+            wrong = std::to_string(x) + "," + std::to_string(y) + " is " + std::to_string(picture[size_t(y) * width + x]);
+    };
+    for (int i = 0; i < 150; ++i) {
+        CHECK(reader.Next(&picture));
+        wrong.clear();
+        for (uint32_t x = height / 8; x < width - height / 8; ++x) check(x, 0, kRedYuv), check(x, height - 1, below);
+        for (uint32_t y = height / 3; y < height - height / 8; ++y) check(0, y, below), check(width - 1, y, below);
+        if (wrong.empty()) return;
+    }
+    check::Fail(__FILE__, line, "the camera is wrong at " + wrong);
+}
+
+// Also run with a scale of 125 %.
+TEST(plasma_a_window_is_whole_while_it_is_moved_resized_covered_and_minimised)
+{
+    TestWindow window({ 640, 360 });
+    Ready deskcam;
+    PickWindow();
+    Reader app;
+    ExpectWhole(app, kBlueYuv, __LINE__);
+    OnWindow(QStringLiteral("w.frameGeometry = {x: 700, y: 400, width: 640, height: 360}"));
+    ExpectWhole(app, kBlueYuv, __LINE__);
+    OnWindow(QStringLiteral("w.frameGeometry = {x: 1300, y: 700, width: 640, height: 360}")); // Partly off the monitor.
+    window.Tell(QStringLiteral("colour #00ff00"));
+    ExpectWhole(app, kGreenYuv, __LINE__);
+    OnWindow(QStringLiteral("w.frameGeometry = {x: 100, y: 100, width: 960, height: 540}"));
+    ExpectWhole(app, kGreenYuv, __LINE__);
+    {
+        TestWindow cover({ 1500, 800 }, QStringLiteral("DeskCam cover"));
+        window.Tell(QStringLiteral("colour #0000ff"));
+        ExpectWhole(app, kBlueYuv, __LINE__);
+    }
+    OnWindow(QStringLiteral("w.minimized = true"));
+    Wait(1s);
+    ExpectWhole(app, kBlueYuv, __LINE__);
+    ExpectLines(kShown, __LINE__);
+    OnWindow(QStringLiteral("w.minimized = false"));
+    window.Tell(QStringLiteral("colour #00ff00"));
+    ExpectWhole(app, kGreenYuv, __LINE__);
+}
+
+// A window that was picked, seen at the other end of a call: by the two browsers, as Ubuntu installs them, and by a call
+// app that opens the camera itself.
+void Call(const QStringList& command, const QString& colour = QStringLiteral("32,160,64"))
+{
+    TestWindow window({ 640, 360 });
+    window.Tell(QStringLiteral("colour #20a040"));
+    Ready deskcam;
+    PickWindow();
+    QProcess call;
+    call.setProcessChannelMode(QProcess::ForwardedChannels);
+    call.start(folder + QStringLiteral("/../call/") + command[0], command.mid(1) + QStringList{ colour });
+    CHECK(Within(120s, [&] { return call.state() == QProcess::NotRunning; }));
+    CHECK_EQ(call.exitCode(), 0);
+    CHECK(deskcam.Runs());
+}
+TEST(calls_in_one_browser) { Call({ QStringLiteral("call.py"), QStringLiteral("firefox") }); }
+TEST(calls_in_the_other_browser) { Call({ QStringLiteral("call.py"), QStringLiteral("chromium") }); }
+TEST(calls_in_a_call_app) { Call({ QStringLiteral("sip.py") }); }
+
 // A real program that draws its own bar, which is red, and its own shadow.
 TEST(x11_a_bar_that_the_app_draws_stays_without_the_shadow)
 {
@@ -866,9 +943,10 @@ int main(int argc, char** argv)
     folder = QString::fromLocal8Bit(argv[1]);
     program = QString::fromLocal8Bit(argv[2]);
     const std::string way = argv[3];
-    tray = way == "tray" || way == "webcam" || way == "receive" || way == "send" || way == "installed";
+    tray = way == "tray" || way == "webcam" || way == "receive" || way == "send" || way == "installed" || way == "calls" || way == "plasma";
     // A fourth word is a part of a name, to run some of them.
     if (argc > 4) return check::RunAll(argv[4]);
-    const int both = way == "tray" || way == "alone" ? check::RunAll("both_") : 0;
-    return check::RunAll(way + "_") | both;
+    const int both = way == "tray" || way == "alone" || way == "plasma" ? check::RunAll("both_") : 0;
+    const int byTray = way == "plasma" ? check::RunAll("tray_") : 0;
+    return check::RunAll(way + "_") | both | byTray;
 }

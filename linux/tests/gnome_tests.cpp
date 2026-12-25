@@ -1,5 +1,5 @@
-// A real window on a real GNOME, picked in its own dialog and read from the camera as a call app reads it. Runs in the
-// virtual machine of `bun run linux:e2e`, inside of gnome/session.sh.
+// A real window on a real GNOME or Plasma, picked in its own dialog and read from the camera as a call app reads it. Runs
+// in the virtual machine of `bun run linux:e2e`, inside of gnome/session.sh or plasma/session.sh.
 //   gnome_tests <folder of window.js and dialog.js> [part of a name]
 #include "../../tests/check.h"
 #include "call_app.h"
@@ -60,7 +60,7 @@ struct App {
         source.Choose();
         QProcess user;
         user.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        user.start(QStringLiteral("gjs"), QStringList{ folder + QStringLiteral("/dialog.js") } + answer);
+        user.start(QStringLiteral("gjs"), QStringList{ folder + QLatin1Char('/') + Dialog() } + answer);
         if (!Within(20s, [&] { return user.state() == QProcess::NotRunning && !said.empty(); }) || user.exitCode())
             throw std::runtime_error("the dialog was not answered, and DeskCam said: " + said);
         question = user.readAllStandardOutput().trimmed().toStdString();

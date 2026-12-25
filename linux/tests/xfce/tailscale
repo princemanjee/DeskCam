@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stands in for the tailscale command in the container of `bun run linux:desktop`, which is in no Tailscale network. The
+# container is this computer, 100.64.0.1, and the only other one is 100.64.0.2, behind which connect.sh puts a real one.
+case $1 in
+status)
+  echo '{"BackendState":"Running","Self":{"ID":"nLINUX","UserID":7,"TailscaleIPs":["100.64.0.1"]},"Peer":{"nodekey:1":{"ID":"nOTHER","UserID":7,"OS":"macOS","DNSName":"other-computer.example.ts.net.","TailscaleIPs":["100.64.0.2"],"Online":true,"CurAddr":"192.0.2.2:41641","Relay":"test"}}}'
+  ;;
+whois)
+  for last; do :; done
+  case $last in
+  100.64.0.2:*) echo '{"Node":{"StableID":"nOTHER","User":7,"Addresses":["100.64.0.2/32"],"ComputedName":"other-computer"},"UserProfile":{"ID":7}}' ;;
+  *) exit 1 ;;
+  esac
+  ;;
+*) exit 1 ;;
+esac

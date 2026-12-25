@@ -139,6 +139,12 @@ target_link_libraries(desktop_tests PRIVATE camera PkgConfig::XCB Qt6::Core Qt6:
 target_compile_definitions(desktop_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\"")
 add_dependencies(desktop_tests deskcam)
 
+# These need Xfce and the installed package, so `bun run linux:desktop` runs them, in a container that has both.
+add_executable(xfce_tests tests/xfce_tests.cpp)
+target_link_libraries(xfce_tests PRIVATE camera screen PkgConfig::XCB)
+add_executable(deskcam_meter tests/meter.cpp)
+target_link_libraries(deskcam_meter PRIVATE PkgConfig::XCB Qt6::Widgets)
+
 add_executable(gnome_tests tests/gnome_tests.cpp)
 target_link_libraries(gnome_tests PRIVATE camera screen)
 

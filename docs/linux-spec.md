@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app with a package, but no real Linux computer has run it.** Of the [breakdown](#breakdown), L1 to L10 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, and the package. Still missing: the real computer (L11) and the guides (L12). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app with a package, and it was used on Xfce, GNOME and Plasma, but only in containers and virtual machines.** Of the [breakdown](#breakdown), L1 to L11 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, the package, and its use on each desktop, in calls and with Windows and the Mac. Still missing: the guides (L12). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -217,7 +217,11 @@ linux/src/sleep.cpp         before the computer sleeps, and after
 linux/tests/                tests, the made-up portal, the test sender
 linux/package/              the package: desktop file, icon, module options, notices, its two scripts
 linux/tests/x64/            a PC made of software, to try the package on x86-64
+linux/tests/xfce/           the mouse, the session and a made-up Tailscale for the container with a desktop
+linux/tests/gnome/  linux/tests/plasma/   these desktops without a screen, and who uses them
+linux/tests/call/           a call in a browser, and one in a call app
 linux/Dockerfile  linux/vm.yaml
+scripts/linux-desktop.ts    the package on Xfce, and measured with Windows and the Mac
 scripts/linux-package.ts    makes the package for x86-64 on the Mac, and tries it
 scripts/build-linux.ts      started by scripts/build.ts on Linux, as build-mac.ts is on the Mac
 ```
@@ -378,23 +382,19 @@ Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the deskto
 | Where | What it shows |
 | --- | --- |
 | **Container on the Mac** (`bun run check` inside it) | All samples; composer; encoder and decoder against each other and `CheckPicture`; sender and receiver on 127.0.0.1; X11 capture with an invisible X server and a window manager; the Wayland path with a made-up portal and a PipeWire test source; an installed camera, also from PipeWire |
-| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; an installed camera of the kernel's own test driver (`vivid`), also unplugged; the app itself, used by its tray icon and, without a tray, by its window; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
-| **A real Linux computer, x86-64** | Everything in the next list |
+| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; an installed camera of the kernel's own test driver (`vivid`), also unplugged; the app itself, used by its tray icon and, without a tray, by its window; a browser that reads the camera; installing and removing the package, on ARM with the compiled module; calls in two browsers, as Ubuntu installs them, and in a call app; Plasma without a screen, with its real dialog, tray and window manager, also with a scale of 125 % |
+| **Container with a desktop, on the Mac** (`bun run linux:desktop`), from a ready-made Ubuntu image | The package on Xfce, used with the mouse: picker, tray, menu, notification, resolution, a scale of 125 %. With `--measure`, send and receive with the Mac and with a Windows computer. With `--x64` the same tests for x86-64, played by the Mac |
 
-A container cannot have the camera: Docker's kernel is built without any video device support (tried). Both kinds run on the Mac, and nothing appears on the owner's screen.
+A container cannot have the camera: Docker's kernel is built without any video device support (tried). All of these run on the Mac. Only `--measure` opens test windows there.
 
-**Needs a real computer:**
+**Needs a real computer,** because neither the container nor the virtual machine can show it. None is asked for: see [question 2](#for-the-owner-to-decide). They are listed in [unfinished.md](unfinished.md).
 
-1. The signed module with Secure Boot on, and after a kernel update.
-2. The real dialog, and the tray, on GNOME, Plasma and Xfce.
-3. A window that is moved, resized, covered and minimised on Plasma, and with a display scale of 125 % and more.
-4. A real webcam: its light, its formats, unplugging.
-5. A real call app and both browsers, installed the way Ubuntu installs them.
-6. Send and receive with the owner's real Windows PC and Mac, for a minute each way.
-7. Real sleep and waking.
-8. What it costs in processor time on x86-64.
+1. The signed module with Secure Boot on, on a real computer and after a kernel update.
+2. A real webcam: its light, its formats, unplugging.
+3. Real sleep and waking.
+4. What it costs in processor time on x86-64.
 
-The owner's Tailscale network has no Linux machine today. See [question 2](#for-the-owner-to-decide).
+The other points that were on this list are shown in [L11's results](verification/P7.SS6.SH1.T2.md): the dialogs and trays, a window on Plasma, calls in browsers and a call app, and a minute each way with Windows and the Mac.
 
 ## What was tried
 
@@ -415,15 +415,13 @@ On 24 December 2026, in an Ubuntu 26.04 container and an Ubuntu 26.04 virtual ma
 
 Try these first:
 
-- **The portal's dialog, clicked by a person.** On GNOME a program answers the real dialog, by its accessible names and the keyboard. On Plasma it was not tried.
-- **Plasma.** From its source: the picture of a window is its frame with title bar, and grows when a pop-up opens. [5] Not tried.
-- **Browsers on Ubuntu** come in a sandbox. That it lets them read `/dev/video60` was not checked.
+- **The portal's dialog, clicked by a person.** On GNOME and on Plasma a program answers the real dialog, by its accessible names.
+- **Plasma, when a pop-up opens.** From its source: the picture of a window then grows. [5] Not tried. Nor was a window whose title bar Plasma draws itself: the test window draws its own.
 - **How call apps treat the colours** of the device. It says BT.709; nobody was seen reading that.
 - That the module package of either kernel line stays in step with its kernel, over a longer time. On 25 December 2026 it did.
 - The signed module on a real computer. L10 used it on PCs made of software, with Secure Boot on.
 - Speeds on x86-64. All numbers are from an ARM container on the Mac.
-- **The H.264 of the Windows encoders in OpenH264.** The samples work, and the Mac's stream since L7. Look at the pictures, not only at their number.
-- Whether a minimised window keeps its last picture on Plasma. On GNOME it does.
+- The H.264 of other Windows encoders in OpenH264. The stream of one Windows laptop works since L11, and the Mac's since L7.
 - Which desktop call apps take cameras from PipeWire.
 
 ## Breakdown
@@ -547,15 +545,15 @@ The ids are only for this list. Real ones come when the owner approves. Every Ta
 
 *Try it:* a fresh Ubuntu 26.04, one `apt install ./deskcam.deb`, and DeskCam is a camera.
 
-**L11. The real computer.** Needs: L10 and a Linux computer.
+**L11. Ubuntu in the container with its desktop.** Needs: L10.
 
 | Item | Work |
 | --- | --- |
-| L11.W1 | The eight points under [Tests](#tests) |
+| L11.W1 | The points under [Tests](#tests) that a container and a virtual machine can show |
 | L11.W2 | Linux with Windows and with the Mac, both ways, a minute each, with pictures a second and delay |
 | L11.W3 | What fails is fixed, and its test added |
 
-*Try it:* the owner picks a window and sees it in a call.
+*Try it:* a window is picked and seen in a call.
 
 **L12. The page and guides.** Needs: L11.
 
@@ -568,7 +566,7 @@ The ids are only for this list. Real ones come when the owner approves. Every Ta
 ## For the owner to decide
 
 1. **Hide title bar and X11 (L9): in the first version?** Recommended: yes. It is the only way to hide a title bar on Linux at all. Without it, the first version is GNOME and Plasma only, and one Task shorter.
-2. **Which computer runs Ubuntu for L11?** Recommended: one of the Windows machines, started from a USB stick with Ubuntu 26.04. Nothing is installed on its disk, but a kernel update then stays untested. L1 to L10 need no Linux computer.
+2. **Which computer runs Ubuntu for L11?** Decided on 25 December 2026: none. The Ubuntu container with its desktop is used, and the virtual machine of `bun run linux:e2e` for what needs the camera.
 
 ## Sources
 
@@ -589,7 +587,7 @@ Read on 24 December 2026. Browsers are not named here, by the owner's rule.
 13. [`QSystemTrayIcon`](https://doc.qt.io/qt-6/qsystemtrayicon.html)
 14. [Qt's tray over D-Bus](https://github.com/qt/qtbase/blob/dev/src/gui/platform/unix/dbustray/qdbustrayicon.cpp)
 15. [Files of `gnome-shell-ubuntu-extensions`](https://packages.ubuntu.com/resolute/amd64/gnome-shell-ubuntu-extensions/filelist), with `ubuntu-appindicators`; Ubuntu's desktop package brings it. [The same extension for other GNOME desktops](https://extensions.gnome.org/extension/615/appindicator-support/).
-16. [Xfce's notification area](https://docs.xfce.org/xfce/xfce4-panel/systray). That it shows D-Bus icons was not tried.
+16. [Xfce's notification area](https://docs.xfce.org/xfce/xfce4-panel/systray). That it shows D-Bus icons was seen on 25 December 2026.
 17. [CPack for `.deb`](https://cmake.org/cmake/help/latest/cpack_gen/deb.html)
 18. [Qt licences](https://doc.qt.io/qt-6/licensing.html)
 19. [PipeWire's licence](https://gitlab.freedesktop.org/pipewire/pipewire/-/blob/master/COPYING). The licences of libxcb and libyuv are in their Ubuntu packages, under `/usr/share/doc`.

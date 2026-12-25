@@ -23,6 +23,10 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | N15 | Windows: another tray icon while it sends | Not seen on the screen. The e2e test does not look for one. | `tests/e2e_tests.cpp` |
 | N16 | Mac: a camera of the Mac as the source | Never with a real camera, and never with macOS's own question for the permission. The tests use made-up cameras. Opening a camera, choosing its format, not mirroring it and noticing that it was unplugged are written by Apple's documents and have not run. | verification.md, *A camera on the Mac*; `mac/Sources/DeskCamApp/SystemCameras.swift` |
 | N18 | Windows: a camera of this PC as the source | Never with a real camera, only with a virtual one made by the tests. So its light, its real formats, a real unplugging and the refusal by the privacy settings were not seen. | verification.md, *A camera on Windows*; `src/app/cameras.cpp` |
+| N19 | Linux: the camera with Secure Boot on, and after an update of the kernel | On PCs made of software, with Secure Boot on, the signed module loaded. Never on a real computer, and never after an update. | verification/P7.SS6.SH1.T1.md |
+| N20 | Linux: a camera of the computer as the source | Never with a real one, only with the made-up one of the kernel. So its light, its formats and a real unplugging were not seen. | `linux/src/camera_source.cpp`; `bun run linux:e2e` |
+| N21 | Linux: black, or trying again, when a computer sleeps | No computer slept. The system went through its steps for sleeping, and waited in place of the last one. | `bun run linux:e2e` |
+| N22 | Linux: Send and Receive over Tailscale | The container is in no Tailscale network, so there made-up answers stood in for the command. The Windows laptop that it was measured with had the real one. | verification/P7.SS6.SH1.T2.md |
 
 ## Optional
 
@@ -44,5 +48,6 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | O15 | Mac: why the picture of a full-screen window was black in one test run, and perhaps in a second. It did not come again. | verification.md, *Promises on the Mac* |
 | O16 | Mac: one of 62 pictures on the third machine was not the own window in one `e2e` run (receive check). The second run had none, nor had two more on `ca03520`; the cause is not known. | verification.md, *Promises on the Mac, on 027f3a3* |
 | O17 | Both: the downloads were never fetched with a browser, so the warnings of Windows and macOS that the Install guide describes were not seen, nor the first setup on a PC that never had DeskCam. | verification.md, *The downloads of 0.9.0-beta.1* |
+| O18 | Linux: what it costs in processor time on a real x86-64, and its speed there. The Mac plays that processor, which says nothing about it. | verification/P7.SS6.SH1.T2.md |
 
 Limits that are known and accepted, such as the lower part of some title bars that stays, are in the README and in [history.md](history.md).
