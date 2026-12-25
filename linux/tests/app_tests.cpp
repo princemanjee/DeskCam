@@ -319,6 +319,21 @@ TEST(without_a_tray_closing_the_window_quits)
     CHECK(Within(3s, [&] { return !t.window->Watched(); }));
 }
 
+TEST(after_quit_nothing_goes_on_until_the_program_ends)
+{
+    Test t;
+    t.camera.SetRead(true);
+    t.Pick(255);
+    t.Click(QStringLiteral("About DeskCam"));
+    t.Click(QStringLiteral("Quit"));
+    CHECK(t.quit);
+    Within(200ms, [] { return false; }); // The next picture of the window would be due.
+    CHECK(!t.app->ItsWindow().isVisible());
+    CHECK_EQ(t.camera.Middle(), 16);
+    CHECK(!t.camera.Open());
+    for (const QWidget* const w : QApplication::topLevelWidgets()) CHECK(!w->isVisible());
+}
+
 TEST(about_has_the_words_of_the_document)
 {
     QFile file(QStringLiteral(DESKCAM_ABOUT));

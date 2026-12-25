@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is no app yet.** Of the [breakdown](#breakdown), L1, L2, L3 and L4 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, and a window or monitor on Wayland. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L5 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, and the app around them. Still missing: installed cameras (L6), Send and Receive (L7, L8), X11 (L9) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -41,6 +41,8 @@ The tray icon and the **Menu** button show the same menu:
 | **Allowed machines** | Removes a machine that was allowed. Only there when one was. |
 | **About DeskCam** | The words of [about.md](about.md), the version and the link |
 | **Quit** | Ends DeskCam |
+
+The camera is there from the start of DeskCam, black until something is picked, so that a call app has it in its list. Whoever picks a source while the camera is stopped starts it again, as on Windows. The desktop does not say which window was picked, so the grey line says *Showing a window* or *Showing a monitor*. More grey lines say when the camera is stopped, missing, or waits for its new size.
 
 Send and Receive follow [protocol.md](protocol.md) without exception. Both are off at every start, also after a crash. While DeskCam sends, the icon has an arrow.
 
@@ -184,6 +186,7 @@ The package lists them in `/usr/share/doc/deskcam/copyright`. This is a reading 
 ```
 linux/CMakeLists.txt
 linux/src/main.cpp          start, one running copy
+linux/src/instance.h        the names of DeskCam and of its test copy
 linux/src/menu.cpp          tray, menu, window, About
 linux/src/engine.cpp        which source, who needs it, 30 pictures a second
 linux/src/composer.cpp      scaling, black bars, BGRA to I420
@@ -221,6 +224,8 @@ other machine  > OpenH264 > I420 ---------------------> loopback device, preview
 - Each way out has its own size: the device its own, the sender the one that CAMERA asks for.
 - **A source is on only while one way out needs it:** an app reads the camera, the window is shown and not minimised, or the other machine asks for pictures.
 
+"Not minimised" is what the desktop says, and on Wayland it says only that a window need not be drawn. Qt's expose event tells.
+
 Threads: Qt's main thread has the menu and D-Bus, `pw_thread_loop` has PipeWire, one thread makes 30 pictures a second, one each sends and receives. They hand over the newest picture only. Nothing queues.
 
 ### The camera device
@@ -247,7 +252,7 @@ If no such device exists, say: *The DeskCam camera is not installed. Run* `sudo 
 
 In this order, with Qt's D-Bus on the session bus, service `org.freedesktop.portal.Desktop`:
 
-1. Once at the start: `org.freedesktop.host.portal.Registry.Register` with the application id. [23] If it is missing, go on.
+1. `org.freedesktop.host.portal.Registry.Register` with the application id. [23] If it is missing, go on. **On a connection to the bus that is only for this:** the portal takes the name only before anything else is asked on a connection, and Qt asks on its own one at the start. Without that, the dialog says *An app wants to share your screen* (seen).
 2. `ScreenCast.CreateSession`.
 3. `SelectSources`: `types` 3 (monitor and window) within `AvailableSourceTypes`, `multiple` false, `cursor_mode` 2 (the pointer is in the picture) if `AvailableCursorModes` has it, no `persist_mode`: the source is not remembered after a restart, as on Windows.
 4. `Start`. Response 0 has the stream, 1 is a cancel. Keep the old session until the new one has its first picture, then close it with `Session.Close`.
@@ -319,9 +324,11 @@ Done in L2: `protocol.md`, section 3, tells the sender to list machines whose `O
 
 `QSettings("DeskCam", "DeskCam")`, in `~/.config/DeskCam/`: `Height`, `HideTitleBar`, and `AllowedMachines` with `StableID`, `UserID` and name for each. The source and the two switches are never stored.
 
-**One running copy:** the D-Bus name `io.github.princemanjee.deskcam`. A second start calls `Show` on it and ends.
+**One running copy:** the D-Bus name `io.github.princemanjee.deskcam`. A second start calls `Show` on it and ends. It passes on `XDG_ACTIVATION_TOKEN`, without which Wayland does not let the window come to the front.
 
-**Test copy:** `deskcam --test-copy`, as on Windows: another D-Bus name, another settings file, the device `DeskCam test copy`, `127.0.0.1` in place of Tailscale. The normal app never does that.
+**Notifications** go straight to `org.freedesktop.Notifications`, not through the tray icon, so they come without a tray too.
+
+**Test copy:** `deskcam --test-copy`, as on Windows: another D-Bus name, another settings file, the device `DeskCam test copy`, and, with L7 and L8, `127.0.0.1` in place of Tailscale. The normal app never does that.
 
 ### Package
 
@@ -338,7 +345,7 @@ Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the deskto
 | Where | What it shows |
 | --- | --- |
 | **Container on the Mac** (`bun run check` inside it) | All samples; composer; encoder and decoder against each other and `CheckPicture`; sender and receiver on 127.0.0.1; X11 capture with an invisible X server and a window manager; the Wayland path with a made-up portal and a PipeWire test source; an installed camera, also from PipeWire |
-| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
+| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; the app itself, used by its tray icon and, without a tray, by its window; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
 | **A real Linux computer, x86-64** | Everything in the next list |
 
 A container cannot have the camera: Docker's kernel is built without any video device support (tried). Both kinds run on the Mac, and nothing appears on the owner's screen.

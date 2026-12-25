@@ -106,9 +106,11 @@ public:
         connect(&timer_, &QTimer::timeout, this, [this] { picture_->Show(engine_->Preview()); });
     }
 
+    // With nothing before the engine is gone.
     void Connect(Engine* engine)
     {
         engine_ = engine;
+        timer_.stop();
         Look();
     }
 
