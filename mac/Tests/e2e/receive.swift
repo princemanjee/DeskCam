@@ -33,40 +33,56 @@ func answers(_ port: UInt16) -> Bool {
     }
 }
 
-/// The screen as a person sees it, only this window: places of the green bar, and whether it is black.
-@MainActor final class Eye: NSObject, SCStreamOutput {
-    private var stream: SCStream?
-    nonisolated(unsafe) private var pictures: [(time: Double, bar: Double?, isBlack: Bool)] = []
-    private let lock = NSLock()
+/// The preview as a person sees it, read off the screen in single pictures, about 20 a second. A second lasting capture
+/// beside that of the source would be simpler, but macOS sometimes gives pictures to only one of them.
+@MainActor struct Eye {
+    private let filter: SCContentFilter
+    private let configuration = SCStreamConfiguration()
 
-    func open(_ window: NSWindow) async throws {
-        let configuration = SCStreamConfiguration()
+    init(_ window: NSWindow) async throws {
+        filter = try await e2e.filter(for: window)
         (configuration.width, configuration.height) = (640, 392)
-        configuration.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-        configuration.minimumFrameInterval = CMTime(value: 1, timescale: 60)
-        let stream = SCStream(filter: try await filter(for: window), configuration: configuration, delegate: nil)
-        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: DispatchQueue(label: "eye"))
-        try await stream.startCapture()
-        self.stream = stream
     }
 
-    func close() async {
-        try? await stream?.stopCapture()
-        stream = nil
+    /// The middle of the green in the middle column, from 0 at the top to 1, or nil without any.
+    func green() async throws -> Double? {
+        let picture = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
+        var bytes = [UInt8](repeating: 0, count: 640 * 392 * 4)
+        let isDrawn = bytes.withUnsafeMutableBytes {
+            let context = CGContext(data: $0.baseAddress, width: 640, height: 392, bitsPerComponent: 8, bytesPerRow: 640 * 4,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(picture, in: CGRect(x: 0, y: 0, width: 640, height: 392))
+            return context != nil
+        }
+        guard isDrawn else { return nil }
+        let rows = (40..<392).filter { // without the title bar of the preview
+            let at = ($0 * 640 + 320) * 4
+            return bytes[at + 1] > 120 && bytes[at] < 100 && bytes[at + 2] < 100
+        }
+        return rows.isEmpty ? nil : Double(rows.reduce(0, +) - 40 * rows.count) / Double(rows.count) / 352
     }
 
-    nonisolated func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard let picture = sample.imageBuffer else { return }
-        let c = Array(column(picture).dropFirst(40)) // without the title bar of the preview
-        let green = c.indices.filter { c[$0].isGreen && c[$0].y > 60 }
-        let place = green.isEmpty ? nil : Double(green.reduce(0, +)) / Double(green.count) / Double(c.count)
-        lock.withLock { pictures.append((sample.presentationTimeStamp.seconds, place, c.allSatisfy(\.isBlack))) }
+    /// Looks until it is green, or until it is not.
+    func sees(green wanted: Bool) async throws -> Bool {
+        let end = Date().addingTimeInterval(3)
+        while Date() < end { if try await (green() != nil) == wanted { return true } }
+        return false
     }
+}
 
-    /// The pictures since the last call. macOS gives one only when something in the window changed.
-    func take() -> [(time: Double, bar: Double?, isBlack: Bool)] {
-        lock.withLock { defer { pictures = [] }; return pictures }
+/// A picture for the other Mac to send without a capture: black with a green bar.
+func drawnBar(_ place: Double) -> SourcePicture {
+    var made: CVPixelBuffer?
+    CVPixelBufferCreate(nil, 1280, 720, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary] as CFDictionary, &made)
+    let picture = made!
+    CVPixelBufferLockBaseAddress(picture, [])
+    let row = CVPixelBufferGetBytesPerRow(picture), bytes = CVPixelBufferGetBaseAddress(picture)!.assumingMemoryBound(to: UInt32.self)
+    for y in 0..<720 {
+        let isBar = abs(Double(y) - place * 720) < 24
+        for x in 0..<1280 { bytes[y * row / 4 + x] = isBar ? 0xff00ff00 : 0xff000000 }
     }
+    CVPixelBufferUnlockBaseAddress(picture, [])
+    return SourcePicture(pixelBuffer: picture, content: CGRect(x: 0, y: 0, width: 1280, height: 720), pixelsPerPoint: 1, contentScale: 1)
 }
 
 @MainActor func window(_ title: String) -> NSWindow? { NSApp.windows.first { $0.title == title && ($0.isVisible || $0.isMiniaturized) } }
@@ -141,20 +157,16 @@ func answers(_ port: UInt16) -> Bool {
     check(app.menu.item(withTitle: "Allowed machines")?.submenu?.items.map(\.title) == ["Remove other-mac"], "Allowed machines has it")
 
     print("what the preview shows, read off the screen")
-    let eye = Eye()
-    try await eye.open(preview)
-    await pause(0.5)
-    _ = eye.take()
-    var from = receiver.received.frames
-    await pause(3)
-    let came = receiver.received.frames - from
-    var seen = eye.take()
-    // The bar runs without a stop, so every new picture has it at another place.
-    let moves = zip(seen, seen.dropFirst()).filter { $0.bar != $1.bar }.count
-    check((87...93).contains(came), "\(came) pictures came in 3 seconds")
-    check(moves >= 80, "the bar stood at another place \(moves) times in 3 seconds")
-    let gap = zip(seen, seen.dropFirst()).map { $1.time - $0.time }.max() ?? .infinity
-    check(gap < 0.12 && seen.allSatisfy { $0.bar != nil || $0.isBlack }, "never still for more than \(Int(gap * 1000)) ms")
+    let eye = try await Eye(preview)
+    check(try await eye.sees(green: true), "the bar is there")
+    var from = receiver.received.frames, places: [Double?] = []
+    let begin = Date()
+    while Date().timeIntervalSince(begin) < 3 { places.append(try await eye.green()) }
+    let perSecond = Double(receiver.received.frames - from) / Date().timeIntervalSince(begin)
+    check((29...31).contains(perSecond), "\(String(format: "%.1f", perSecond)) pictures a second were given to it")
+    // The bar runs without a stop, and is out of the picture for a moment at the top and the bottom.
+    let moved = zip(places, places.dropFirst()).filter { $0 != $1 }.count
+    check(places.count > 25 && moved >= (places.count - 1) * 9 / 10, "looked at \(places.count) times, and the bar had moved \(moved) times")
     if let at = CommandLine.arguments.firstIndex(of: "--pictures") { try await save(preview, CommandLine.arguments[at + 1] + "/preview.png") }
 
     // Not in `bun run e2e`, because it takes the whole monitor for some seconds.
@@ -196,9 +208,7 @@ func answers(_ port: UInt16) -> Bool {
     check(receiver.received.frames == from, "no pictures come")
     _ = titles(app)
     _ = press(app.menu, "Show preview")
-    await eye.close()
-    try await eye.open(preview)
-    check(await until { eye.take().contains { $0.bar != nil } }, "opened: the picture is back")
+    check(try await eye.sees(green: true), "opened: the picture is back")
     check(other.engine.isCapturing, "and captured again")
     preview.miniaturize(nil)
     check(await until { !other.engine.isCapturing }, "minimised: the other Mac captures nothing")
@@ -206,13 +216,20 @@ func answers(_ port: UInt16) -> Bool {
     check(await until { other.engine.isCapturing }, "restored: live again")
 
     print("sending and receiving at once")
+    // The other Mac sends drawn pictures from here on, so that only this one captures.
+    other.engine.stop()
+    other.engine.feed.titleBar = 0
+    other.engine.feed.start()
+    var step = 0.0
+    let drawing = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { _ in
+        step += 1
+        other.engine.feed.show(drawnBar(0.1 + (step / 60).truncatingRemainder(dividingBy: 0.8)))
+    }
     let still = makeWindow(title: "DeskCam test, own")
     app.engine.choose(try await filter(for: still))
     check(receiver.current.state == .connected, "choosing a source leaves Receive on")
     await pause(0.3)
     check(!app.engine.isCapturing, "nobody sees the own source, so it is not captured")
-    let sentOn = ReceivedBars()
-    third.onPicture(sentOn.look)
     _ = press(await offered(app), "test-receiver")
     check(await until { third.lastPicture.map { isWhole(column($0)) } ?? false }, "the third machine gets this Mac's own window")
     check(app.iconDescription == "DeskCam, sending and receiving", "the icon says both")
@@ -220,23 +237,25 @@ func answers(_ port: UInt16) -> Bool {
     // Only the own window has blue in it, also in the middle of a change of its size.
     third.onPicture { column($0).contains { $0.isBlue } ? (ownPictures += 1) : (strangePictures += 1) }
     // Something has to move, or nothing new is sent.
+    from = receiver.received.frames
     for i in 0..<20 {
         still.setContentSize(NSSize(width: 400 + CGFloat(i % 2) * 40, height: 300 + CGFloat(i % 2) * 30))
         await pause(0.1)
     }
     check(ownPictures > 20 && strangePictures == 0, "never the received one: \(ownPictures) of its own, \(strangePictures) others")
-    _ = eye.take()
-    await pause(1)
-    seen = eye.take()
-    check(seen.filter { $0.bar != nil }.count > 20 && receiver.current.state == .connected, "and the preview goes on with the other Mac's")
+    places = []
+    for _ in 0..<8 { places.append(try await eye.green()) }
+    // The own window would have its green always at the same place.
+    check(receiver.received.frames - from > 50 && Set(places).count >= 6, "\(receiver.received.frames - from) pictures came meanwhile, and the preview shows them")
     _ = titles(app)
     _ = press(app.menu, "Stop sending")
+    drawing.invalidate()
 
     print("the other Mac stops")
     _ = titles(other)
     _ = press(other.menu, "Stop sending")
     check(await until { lines.contains("other-mac stopped sending.") }, "the menu says why")
-    check(await until { let last = eye.take().last; return last != nil && last!.bar == nil }, "the picture is gone")
+    check(try await eye.sees(green: false), "the picture is gone")
 
     print("Allowed machines")
     _ = press(await offered(other), "test-receiver")
@@ -253,8 +272,8 @@ func answers(_ port: UInt16) -> Bool {
     _ = press(app.menu, "Receive from my machines")
     check(await until { other.sender.current.state == .off("test-receiver switched Receive off.") }, "the other Mac is told")
     check(await until { !answers(port) } && app.iconDescription == "DeskCam", "nothing listens, the usual icon")
-    check(await until { app.engine.isCapturing && eye.take().contains { !$0.isBlack && $0.bar != nil } }, "the preview shows this Mac's own window again")
-    await eye.close()
+    let isBack = try await eye.sees(green: true)
+    check(app.engine.isCapturing && isBack, "the preview shows this Mac's own window again")
 
     print("quit with Receive on, then start again")
     _ = titles(app)
