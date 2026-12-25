@@ -34,6 +34,7 @@ async function build(): Promise<string> {
   mkdirSync(join(app, "Contents/MacOS"), { recursive: true });
   mkdirSync(join(app, "Contents/Resources"), { recursive: true });
   copyFileSync(join(bin, "DeskCam"), join(app, "Contents/MacOS/DeskCam"));
+  await run("strip", "-S", join(app, "Contents/MacOS/DeskCam")); // Or it names the folder it was built in.
   const plist = join(app, "Contents/Info.plist");
   copyFileSync(join(mac, "Info.plist"), plist);
   await run("plutil", "-replace", "CFBundleShortVersionString", "-string", version, plist);
