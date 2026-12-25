@@ -38,9 +38,13 @@ private func say(_ picture: CVPixelBuffer, at time: Double, row: Int = 0) {
 /// Every received picture at the moment when it is handed to the preview, which gets it as ever.
 private final class Tap: FrameSink {
     private let preview: FrameSink?
+    private let lock = NSLock()
+    private var newest: CVPixelBuffer?
     init(_ preview: FrameSink?) { self.preview = preview }
+    var last: CVPixelBuffer? { lock.withLock { newest } }
     func receive(_ frame: VideoFrame) {
         let now = wallClock()
+        lock.withLock { newest = frame.pixelBuffer }
         preview?.receive(frame)
         say(frame.pixelBuffer, at: now)
     }
@@ -115,9 +119,11 @@ private final class Screen: NSObject, SCStreamOutput {
         window("DeskCam Preview")?.close()
     }
 
-    /// The preview as a file, to look at.
-    func save(_ path: String) async throws {
-        if let preview = window("DeskCam Preview") { try await e2e.save(preview, path) }
+    /// The newest picture that came, as a file to look at. Needs no permission, as a picture of the screen would.
+    func save(_ path: String) throws {
+        guard let picture = tap?.last else { return }
+        let image = CIImage(cvPixelBuffer: picture)
+        try CIContext().writePNGRepresentation(of: image, to: URL(filePath: path), format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
     }
 }
 
@@ -139,7 +145,7 @@ private final class Screen: NSObject, SCStreamOutput {
     for second in 0..<seconds {
         print("cpu \(Int(wallClock())) \(String(format: "%.4f", processorSeconds()))")
         await pause(1)
-        if second == seconds / 2, let folder = value("--pictures") { try await meter.save("\(folder)/preview.png") }
+        if second == seconds / 2, let folder = value("--pictures") { try meter.save("\(folder)/preview.png") }
     }
     FileHandle.standardError.write(Data("The menu at the end: \(app.receiver.current.lines.joined(separator: " | "))\n".utf8))
     await meter.stop()

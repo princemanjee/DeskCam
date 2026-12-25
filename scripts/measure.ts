@@ -122,7 +122,10 @@ async function onThePC(words: string[]) {
   for await (const part of receiver.stdout.pipeThrough(new TextDecoderStream())) {
     text += part;
     if (sender || !/^ready /m.test(text)) continue;
-    if (send) sender = Bun.spawn(send, { stdout: "inherit", stderr: "inherit" });
+    if (send) {
+      sender = Bun.spawn(send, { stdout: "inherit", stderr: "inherit" });
+      void sender.exited.then((code) => code && receiver.kill()); // Nothing will come.
+    }
     else if (text === part) console.log("The camera is open. Start sending on the other computer now.");
   }
   const failed = await receiver.exited;

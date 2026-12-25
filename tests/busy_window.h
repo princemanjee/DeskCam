@@ -1,12 +1,13 @@
 // A busy window for `bun run measure` when Windows sends, like that of the Mac (mac/Tests/e2e/busy.swift): small text
 // that scrolls up, a grainy picture that moves sideways, all of it somewhere else every 5 seconds, and the clock of
-// this PC as squares in the top left corner.
+// this PC as squares in the top left corner. A calm one shows the same, but only the clock moves.
 #pragma once
 #include <windows.h>
 #include <dwmapi.h>
 
 #include "time_squares.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -29,8 +30,9 @@ class BusyWindow {
 public:
     static constexpr wchar_t kTitle[] = L"DeskCam test, busy";
 
-    // Behind the other windows, with only its top left corner on the main monitor. Never takes the focus.
-    explicit BusyWindow(int width) : width_(width), height_(width * 9 / 16)
+    // Behind the other windows, at the bottom right of the main monitor. Never takes the focus. All of it has to be on
+    // the monitor, because Windows draws nothing outside.
+    BusyWindow(int width, bool calm) : width_(width), height_(width * 9 / 16), calm_(calm)
     {
         thread_ = std::jthread([this](std::stop_token stop) { Run(stop); });
         while (!ready_) Sleep(10);
@@ -83,8 +85,11 @@ private:
         RegisterClassW(&c);
         RECT box{ 0, 0, width_, height_ };
         AdjustWindowRectEx(&box, WS_OVERLAPPEDWINDOW, FALSE, 0);
+        RECT desk;
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &desk, 0);
+        const int wide = box.right - box.left, high = box.bottom - box.top;
         const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_APPWINDOW, c.lpszClassName, kTitle, WS_OVERLAPPEDWINDOW,
-            GetSystemMetrics(SM_CXSCREEN) - 320, GetSystemMetrics(SM_CYSCREEN) - 260, box.right - box.left, box.bottom - box.top,
+            std::max<int>(desk.left, desk.right - wide), std::max<int>(desk.top, desk.bottom - high), wide, high,
             nullptr, nullptr, nullptr, nullptr);
         if (window) {
             SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -106,7 +111,7 @@ private:
 
     void Draw(HWND window, Image& all, const Image& words, const Image& cloth) const
     {
-        const double time = double(GetTickCount64()) / 1000, now = time + std::floor(time / 5) * 1.7;
+        const double time = calm_ ? 0 : double(GetTickCount64()) / 1000, now = time + std::floor(time / 5) * 1.7;
         const int up = int(std::fmod(now * 180, height_)), aside = int(std::fmod(now * 120, cloth.width));
         BitBlt(all.dc, words.width - aside, 0, cloth.width, height_, cloth.dc, 0, 0, SRCCOPY);
         BitBlt(all.dc, words.width - aside + cloth.width, 0, cloth.width, height_, cloth.dc, 0, 0, SRCCOPY);
@@ -173,6 +178,7 @@ private:
     }
 
     const int width_, height_;
+    const bool calm_;
     std::atomic<HWND> window_ = nullptr;
     std::atomic<bool> ready_ = false;
     std::jthread thread_; // Last: it uses all of the above.

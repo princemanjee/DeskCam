@@ -8,7 +8,8 @@
 //   deskcam_meter --clock                                                                the time, for every line read
 //
 // --no-camera is for a PC where DeskCam was never set up: this program then reads the memory that the camera reads,
-// 30 times a second as the camera does. All else is the same.
+// but more often than the camera, so that it sees every picture that the app hands over. All else is the same.
+// --calm sends a window in which only the clock moves, as in one that a person reads.
 // --allow presses Allow when the test copy asks. Without it, a person does. The picture is that of a busy window,
 // tests/busy_window.h or that of the Mac: squares in its top left corner are the clock of the computer that sends.
 // --port is for both ends, when the DeskCam that a person is using has the real port.
@@ -77,6 +78,11 @@ public:
         if (withoutCamera) line += std::wstring(L" ") + kNoCameraOption;
         if (!CreateProcessW(L"DeskCam.exe", line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &process_))
             Fail("DeskCam.exe did not start");
+        // Windows ends it with this program, also when this one is killed.
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(job_.get(), JobObjectExtendedLimitInformation, &limits, sizeof(limits));
+        AssignProcessToJobObject(job_.get(), process_.hProcess);
         if (!WaitFor([] { return Tray() && FindWindowW(kTestInstance.pickerClass, nullptr); })) Fail("The test copy did not open");
         SendMessageW(Tray(), WM_COMMAND, tall ? IDM_1080P : IDM_720P, 0);
     }
@@ -174,6 +180,7 @@ private:
     }
 
     PROCESS_INFORMATION process_{};
+    const winrt::handle job_{ CreateJobObjectW(nullptr, nullptr) };
 };
 
 // Where the pictures come from.
@@ -257,7 +264,7 @@ public:
         if (!reader_) Fail("The memory between the app and the camera could not be made");
         LARGE_INTEGER now;
         now.QuadPart = -1;
-        SetWaitableTimer(timer_.get(), &now, 33, nullptr, nullptr, FALSE);
+        SetWaitableTimer(timer_.get(), &now, 8, nullptr, nullptr, FALSE);
     }
     Size FrameSize() const override { return size_; }
     void Read(const std::function<void(const uint8_t*, size_t, int64_t)>& use) override
@@ -275,7 +282,7 @@ private:
 
 struct Wishes {
     int height = 720, width = 1920, seconds = 60, sleepAt = 0, port = 0;
-    bool allow = false, receive = false, noCamera = false;
+    bool allow = false, receive = false, noCamera = false, calm = false;
     std::string folder, sendTo;
 };
 
@@ -293,17 +300,30 @@ void Send(const TestCopy& app, const Wishes& wishes)
 
 void Measure(const Wishes& wishes)
 {
-    const auto& [height, width, seconds, sleepFirst, port, allow, receive, noCamera, folder, sendTo] = wishes;
+    const auto& [height, width, seconds, sleepFirst, port, allow, receive, noCamera, calm, folder, sendTo] = wishes;
     int sleepAt = sleepFirst;
     std::unique_ptr<BusyWindow> busy;
-    if (!sendTo.empty()) busy = std::make_unique<BusyWindow>(width);
+    if (!sendTo.empty()) busy = std::make_unique<BusyWindow>(width, calm);
     const TestCopy app(height == 1080, port, noCamera);
     if (busy) {
         app.Choose(BusyWindow::kTitle);
-        app.SendTo(std::wstring(winrt::to_hstring(sendTo)));
-        if (!receive) return Send(app, wishes);
+        if (!receive) {
+            app.SendTo(std::wstring(winrt::to_hstring(sendTo)));
+            return Send(app, wishes);
+        }
     }
     app.Receive();
+    std::jthread sending; // The other computer may not receive yet: then DeskCam gives up, and is asked again.
+    if (busy) sending = std::jthread([&app, to = std::wstring(winrt::to_hstring(sendTo))](std::stop_token stop) {
+        while (!stop.stop_requested()) {
+            try {
+                if (app.Says().find("ending to ") == std::string::npos) app.SendTo(to);
+            } catch (const winrt::hresult_error&) {
+            }
+            for (int i = 0; i < 30 && !stop.stop_requested(); ++i) Sleep(100);
+            if (app.Says().find("Sending to ") != std::string::npos) return;
+        }
+    });
     std::unique_ptr<Camera> camera;
     if (noCamera) camera = std::make_unique<SharedMemory>(height == 1080 ? Size{ 1920, 1080 } : Size{ 1280, 720 });
     else camera = std::make_unique<WindowsCamera>();
@@ -341,6 +361,7 @@ void Measure(const Wishes& wishes)
             app.Allow();
         }
     }
+    sending = {};
     std::fprintf(stderr, "The menu at the end: %s\n", app.Says().c_str());
 }
 }
@@ -353,6 +374,7 @@ int main(int count, char** words)
         if (option == "--allow") wishes.allow = true;
         else if (option == "--receive") wishes.receive = true;
         else if (option == "--no-camera") wishes.noCamera = true;
+        else if (option == "--calm") wishes.calm = true;
         else if (option == "--clock") {
             for (std::string line; std::getline(std::cin, line);) {
                 std::printf("%.3f\n", double(Now()) / 1000);
