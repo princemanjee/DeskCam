@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
+#include <utility>
 #include <wels/codec_api.h>
 
 namespace deskcam {
@@ -80,6 +81,7 @@ constexpr double kSmallerByStep = 0.9;
 constexpr double kAhead = 0.25; // Seconds of the bit rate that frames may be ahead of it.
 constexpr double kAfterSkipped = 0.6; // Of the largest frame there may be.
 constexpr double kForgetting = 0.98;  // Of what is known, with every frame.
+constexpr double kWorthIt = 0.8;      // Of a frame: what it may cost at most when it is made again.
 }
 
 // OpenH264 would keep to a bit rate by itself, but it changes how coarse it is by a few steps a frame at most. A
@@ -144,10 +146,19 @@ std::vector<uint8_t> H264Encoder::Encode(const std::vector<uint8_t>& i420, uint6
     }
     std::vector<uint8_t> frame = Once(i420, microseconds, key);
     // Too large: the same picture again, coarser. The first try was never sent, but the encoder builds on it, so only
-    // a key frame is right now. That costs about what a whole new picture does, which is what a frame this large is.
+    // a key frame is right now. That costs what a whole new picture does. Most frames that are too large are one, but
+    // not all: when the link has just fallen behind, a frame of the usual size is too large. As a key frame it would
+    // be larger still, so it goes as it is.
     for (int tries = 0; frame.size() > most && step_ < kCoarsest && tries < 3; ++tries) {
-        const double times = double(frame.size()) / double(most);
-        step_ = std::min(kCoarsest, step_ + int(std::ceil(std::log(times) / -std::log(kSmallerByStep))) + 2);
+        // So many steps make a frame smaller by so many times.
+        const auto steps = [](double times) { return int(std::ceil(std::log(times) / -std::log(kSmallerByStep))); };
+        int coarser = step_ + steps(double(frame.size()) / double(most)) + 2;
+        if (!key && keyFrame_ > 0) {
+            // What a key frame costs is known from the last one, and so is the step at which one is small enough.
+            coarser = std::clamp(keyFrameAt_ + steps(keyFrame_ / (double(most) * kWorthIt)), step_ + 1, kCoarsest);
+            if (keyFrame_ * std::pow(kSmallerByStep, coarser - keyFrameAt_) > double(frame.size()) * kWorthIt) break;
+        }
+        step_ = std::min(kCoarsest, coarser);
         key = true;
         finer_ = 0;
         frame = Once(i420, microseconds, key);
@@ -157,22 +168,24 @@ std::vector<uint8_t> H264Encoder::Encode(const std::vector<uint8_t>& i420, uint6
     // What is known of a whole new picture: a key frame is one, a frame after a finer step is the tenth of one for
     // each step, and no frame is more than one. It is forgotten bit by bit, because the picture may be another by now.
     whole_ *= kForgetting;
-    if (key) whole_ = size, wholeAt_ = used_;
+    if (key) whole_ = keyFrame_ = size, wholeAt_ = keyFrameAt_ = used_;
     else if (finer_) whole_ = size * 10 / finer_, wholeAt_ = used_;
     else if (size > Whole(used_)) whole_ = size, wholeAt_ = used_;
 
     // How coarse the next one is. Frames may be ahead of the bit rate for a while, so one large frame changes
-    // nothing; frames that are too large one after the other make it coarser, and it gets finer when all is paid
-    // and the frame that this takes is not a large one itself.
+    // nothing; frames that are too large one after the other make it coarser, unless one is large because it is finer
+    // than the one before, or a picture that stands still would get finer and coarser for ever; and it gets finer
+    // when all is paid and the frame that this takes is not a large one itself.
     const double second = bitRate_ / 8.0, ahead = second * kAhead, each = second / 30;
     owed_ = std::max(0.0, owed_ - second * passed) + size;
-    finer_ = 0;
-    if (owed_ > ahead && size > each) step_ += owed_ > 2 * ahead ? 2 : 1;
+    const bool wasFiner = std::exchange(finer_, 0) > 0;
+    if (owed_ > ahead && size > each && !wasFiner) step_ += owed_ > 2 * ahead ? 2 : 1;
     else if (owed_ < ahead / 4) {
         // Nearly nothing moves: nobody waits for the next picture, so the frame may be larger and it goes faster.
         const bool still = size < each / 4;
+        const double room = std::min(still ? ahead : ahead / 4, double(most) * kAfterSkipped); // Also this frame has a largest size.
         for (const int steps : { still ? 3 : 1, 1 }) {
-            if (step_ - steps < kFinest || Whole(step_ - steps) * steps / 10 > (still ? ahead : ahead / 4)) continue;
+            if (step_ - steps < kFinest || Whole(step_ - steps) * steps / 10 > room) continue;
             finer_ = steps;
             break;
         }

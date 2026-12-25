@@ -10,14 +10,27 @@ final class H264Encoder {
     var bitRate: Int {
         didSet {
             guard bitRate != oldValue else { return }
-            VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: bitRate as CFNumber)
+            lock.withLock { how.bitRate = bitRate }
+            if !saysHowCoarse { VTSessionSetProperty(session, key: kVTCompressionPropertyKey_AverageBitRate, value: bitRate as CFNumber) }
         }
     }
+    /// A picture that stands still gains nothing from being sent again.
+    var isAsFineAsItGets: Bool { !saysHowCoarse || lock.withLock { how.isAsFineAsItGets } }
+
     private let session: VTCompressionSession
+    /// This class says how coarse each picture is, and the encoder's own way of keeping to a bit rate is off: that
+    /// makes a frame as large as most of a second of the bit rate when all of the picture changes. An encoder that
+    /// cannot be told keeps to the bit rate itself as before, and its frames have no largest size.
+    private let saysHowCoarse: Bool
+    private let lock = NSLock()
+    private var how: Coarseness // under `lock`
+    private var lastStamp: Int64 = 0 // under `lock`
+    private let again = DispatchQueue(label: "DeskCam.H264Encoder.again", qos: .userInteractive)
 
     init(size: FrameSize, bitRate: Int) throws {
         self.size = size
         self.bitRate = bitRate
+        how = Coarseness(bitRate: bitRate)
         let kind = [kVTVideoEncoderSpecification_EnableLowLatencyRateControl: true] as CFDictionary
         var made: VTCompressionSession?
         let status = VTCompressionSessionCreate(allocator: nil, width: Int32(size.width), height: Int32(size.height),
@@ -26,6 +39,11 @@ final class H264Encoder {
                                                 outputCallback: nil, refcon: nil, compressionSessionOut: &made)
         guard status == noErr, let made else { throw Failed(status: status) }
         session = made
+        var answer: CFTypeRef?
+        let asked = withUnsafeMutablePointer(to: &answer) {
+            VTSessionCopyProperty(made, key: kVTCompressionPropertyKey_SupportsBaseFrameQP, allocator: nil, valueOut: $0)
+        }
+        saysHowCoarse = asked == noErr && (answer as? Bool) == true
         for (key, value) in [
             (kVTCompressionPropertyKey_RealTime, kCFBooleanTrue!),
             (kVTCompressionPropertyKey_AllowFrameReordering, kCFBooleanFalse!),
@@ -58,17 +76,41 @@ final class H264Encoder {
         encoder.encode(black, time: 1, asKey: true) { _ in withExtendedLifetime(encoder) {} }
     }
 
-    /// Calls `done` once, on another thread; with nil when the encoder left this picture out.
-    func encode(_ picture: CVPixelBuffer, time: UInt64, asKey: Bool, done: @escaping (Result<EncodedFrame?, Error>) -> Void) {
-        let options = asKey ? [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary : nil
+    /// Calls `done` once, on another thread; with nil when the encoder left this picture out. One picture at a time:
+    /// the next one after `done`.
+    /// - most: bytes that the frame may have. A larger one is not given: the picture is encoded again, coarser and as
+    ///   a key frame, up to three times. So the frame may be a key frame that was not asked for.
+    func encode(_ picture: CVPixelBuffer, time: UInt64, asKey: Bool, most: Int = .max, done: @escaping (Result<EncodedFrame?, Error>) -> Void) {
+        if saysHowCoarse { lock.withLock { how.next(at: time, most: most) } }
+        encode(picture, time: time, asKey: asKey, most: most, tries: 0, done: done)
+    }
+
+    private func encode(_ picture: CVPixelBuffer, time: UInt64, asKey: Bool, most: Int, tries: Int, done: @escaping (Result<EncodedFrame?, Error>) -> Void) {
+        // The encoder wants a later time for every picture, also for the same one again. The frame keeps its own.
+        let (step, stamp) = lock.withLock {
+            lastStamp = max(lastStamp + 1, Int64(time))
+            return (how.step, lastStamp)
+        }
+        var options: [CFString: Any] = [:]
+        if asKey { options[kVTEncodeFrameOptionKey_ForceKeyFrame] = true }
+        if saysHowCoarse { options[kVTEncodeFrameOptionKey_BaseFrameQP] = step }
         let size = size
         let status = VTCompressionSessionEncodeFrame(
-            session, imageBuffer: picture, presentationTimeStamp: CMTime(value: Int64(time), timescale: 1_000_000),
-            duration: .invalid, frameProperties: options, infoFlagsOut: nil
-        ) { status, _, sample in
+            session, imageBuffer: picture, presentationTimeStamp: CMTime(value: stamp, timescale: 1_000_000),
+            duration: .invalid, frameProperties: options.isEmpty ? nil : options as CFDictionary, infoFlagsOut: nil
+        ) { [weak self] status, _, sample in
             guard status == noErr else { return done(.failure(Failed(status: status))) }
             guard let sample, CMSampleBufferDataIsReady(sample) else { return done(.success(nil)) }
-            done(Result { try Self.frame(sample, time: time, size: size) })
+            let made = Result { try Self.frame(sample, time: time, size: size) }
+            guard let self, saysHowCoarse, case .success(let frame) = made else { return done(made.map(Optional.some)) }
+            let isTooLarge = lock.withLock {
+                if self.how.again(after: frame.picture.count, isKey: frame.isKey, most: most, tries: tries) { return true }
+                self.how.made(size: frame.picture.count, isKey: frame.isKey)
+                return false
+            }
+            guard isTooLarge else { return done(.success(frame)) }
+            // Not from inside the encoder's own call.
+            again.async { self.encode(picture, time: time, asKey: true, most: most, tries: tries + 1, done: done) }
         }
         if status != noErr { done(.failure(Failed(status: status))) }
     }

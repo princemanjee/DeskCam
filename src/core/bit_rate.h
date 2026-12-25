@@ -23,7 +23,8 @@ public:
     // skipped yet. Less than MayWait.
     uint64_t MuchWaits(double roundTrip) const;
 
-    // Bytes that one frame may have: what the link carries in a fifth of a second. A larger one makes the picture
+    // Bytes that one frame may have: what the link carries in a fifth of a second, and a link of which nothing is
+    // known is taken for one of 4 Mbit/s, so 100 KB at most. A larger one makes the picture
     // late by itself, however empty the link is.
     uint64_t LargestFrame() const;
 

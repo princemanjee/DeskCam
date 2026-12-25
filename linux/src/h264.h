@@ -67,6 +67,8 @@ private:
     int finer_ = 0;       // By so many steps the next picture is finer than the one before.
     double whole_ = 0;    // Bytes of a picture in which everything is new,
     int wholeAt_ = 0;     // at this step.
+    double keyFrame_ = 0; // Bytes of the last key frame,
+    int keyFrameAt_ = 0;  // at this step. Not forgotten.
     std::unique_ptr<ISVCEncoder, End> encoder_;
 };
 

@@ -208,7 +208,7 @@ TEST(a_link_that_keeps_up_gets_more_bit_by_bit)
     for (int i = 0; i < 1800; ++i) {
         rate.Look(start + i * kTick, uint64_t(1'000'000 + i * 1000), false);
         const uint32_t now = rate.Bits(k6M);
-        if (i == 45) CHECK_EQ(now, slow); // Not at once.
+        if (i == 25) CHECK_EQ(now, slow); // Not at once.
         if (now == last) continue;
         CHECK(now > last && now <= last * 1.6);
         last = now;
@@ -267,15 +267,29 @@ TEST(a_large_frame_now_and_then_is_forgotten)
 TEST(one_frame_may_be_what_the_link_carries_in_a_fifth_of_a_second)
 {
     BitRate rate;
-    CHECK_EQ(rate.LargestFrame(), 250'000u); // Of 10 Mbit/s, as long as nothing else is known.
-    // It has just fallen behind, at 4 Mbit/s: that counts at once, before the bit rate follows.
+    // Of 4 Mbit/s, as long as nothing is known: the link may have got slow since it last had much to carry.
+    CHECK_EQ(rate.LargestFrame(), 100'000u);
+    // It has just fallen behind, at 2 Mbit/s: that counts at once, before the bit rate follows.
     double bytes = 0;
-    for (int i = 0; i < 4; ++i, bytes += 4e6 / 8 * kTick) rate.Look(i * kTick, uint64_t(bytes), true);
+    for (int i = 0; i < 4; ++i, bytes += 2e6 / 8 * kTick) rate.Look(i * kTick, uint64_t(bytes), true);
     CHECK_EQ(rate.Bits(k10M), k10M);
-    CHECK(rate.LargestFrame() >= 90'000 && rate.LargestFrame() <= 110'000);
-    Busy(rate, 0.5, 4e6, 1);
-    CHECK(rate.Bits(k10M) <= 2'400'000);
-    CHECK(rate.LargestFrame() >= 90'000 && rate.LargestFrame() <= 110'000);
+    CHECK(rate.LargestFrame() >= 45'000 && rate.LargestFrame() <= 55'000);
+    Busy(rate, 0.5, 2e6, 1);
+    CHECK(rate.Bits(k10M) <= 1'200'000);
+    CHECK(rate.LargestFrame() >= 45'000 && rate.LargestFrame() <= 55'000);
+}
+
+// With few bits a second, one frame of the usual size is much already. That is no reason to stay coarse.
+TEST(a_link_that_keeps_up_gets_more_also_while_much_waits_now_and_then)
+{
+    BitRate rate;
+    const double start = Busy(rate, 0.5, 3e6);
+    double full = 0;
+    for (int i = 0; i < 300 && !full; ++i) {
+        rate.Look(start + i * kTick, uint64_t(1'000'000 + i * 5000), false, i % 10 < 2);
+        if (rate.Bits(k6M) == k6M) full = i * kTick;
+    }
+    CHECK(full > 0 && full < 4);
 }
 
 TEST(much_waits_before_a_picture_is_skipped)
