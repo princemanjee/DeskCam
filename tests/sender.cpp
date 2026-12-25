@@ -2,6 +2,7 @@
 
 #include <ws2tcpip.h>
 #include <mstcpip.h>
+#include <iphlpapi.h>
 #include <codecapi.h>
 #include <mferror.h>
 #include <strmif.h>
@@ -14,6 +15,24 @@ using winrt::check_hresult;
 using winrt::com_ptr;
 
 namespace deskcam::testing {
+
+int ListeningPorts(DWORD process)
+{
+    int found = 0;
+    const auto count = [&]<class Table>(ULONG family, Table*) {
+        std::vector<BYTE> memory(64 * 1024);
+        DWORD size = DWORD(memory.size());
+        DWORD result;
+        while ((result = GetExtendedTcpTable(memory.data(), &size, FALSE, family, TCP_TABLE_OWNER_PID_LISTENER, 0)) == ERROR_INSUFFICIENT_BUFFER)
+            memory.resize(size);
+        winrt::check_win32(result);
+        const auto table = reinterpret_cast<const Table*>(memory.data());
+        for (DWORD i = 0; i < table->dwNumEntries; ++i) found += table->table[i].dwOwningPid == process;
+    };
+    count(AF_INET, static_cast<MIB_TCPTABLE_OWNER_PID*>(nullptr));
+    count(AF_INET6, static_cast<MIB_TCP6TABLE_OWNER_PID*>(nullptr));
+    return found;
+}
 
 std::vector<uint8_t> Drawing(Size size, uint64_t frame)
 {

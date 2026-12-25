@@ -320,7 +320,7 @@ public:
         return coloured > 50;
     }
 
-    static void Choose(const std::wstring& label)
+    static void Choose(const std::wstring& label, bool hasPicture = true)
     {
         if (!Picker()) PostMessageW(Tray(), WM_COMMAND, IDM_CHOOSE, 0);
         CHECK(WaitFor([] { return Picker() && IsWindowVisible(Picker()); }));
@@ -329,7 +329,7 @@ public:
         CHECK(at != LB_ERR);
         SendMessageW(list, LB_SETCURSEL, at, 0);
         SendMessageW(picker, WM_COMMAND, MAKEWPARAM(IDC_LIST, LBN_SELCHANGE), reinterpret_cast<LPARAM>(list));
-        CHECK(WaitFor([&] { return PreviewHasPicture(picker); }));
+        CHECK_EQ(WaitFor([&] { return PreviewHasPicture(picker); }, hasPicture ? 10000 : 1500), hasPicture);
         PostMessageW(picker, WM_COMMAND, IDC_USE, 0);
         CHECK(WaitFor([] { return !Picker(); }));
     }
@@ -777,11 +777,192 @@ TEST(second_start_opens_the_picker_of_the_first)
     CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
 }
 
+// What the spec promises about windows, other apps, notifications, restarts, setup and Tailscale.
+
+namespace {
+// Lies over a window, whole and opaque, as another app's window would.
+class Cover {
+public:
+    explicit Cover(RECT over)
+    {
+        thread_ = std::thread([this, over] {
+            const HWND w = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"", WS_POPUP | SS_GRAYRECT,
+                over.left - 20, over.top - 20, over.right - over.left + 40, over.bottom - over.top + 40, nullptr, nullptr, nullptr, nullptr);
+            ShowWindow(w, SW_SHOWNOACTIVATE);
+            UpdateWindow(w);
+            window_ = w;
+            MSG m;
+            while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m);
+            DestroyWindow(w);
+        });
+        while (!window_) Sleep(5);
+    }
+    ~Cover()
+    {
+        PostThreadMessageW(GetThreadId(thread_.native_handle()), WM_QUIT, 0, 0);
+        thread_.join();
+    }
+    bool Hides(const Pattern& p) const
+    {
+        RECT mine, its = p.Bounds(), both;
+        GetWindowRect(window_, &mine);
+        if (!IntersectRect(&both, &mine, &its) || !EqualRect(&both, &its)) return false;
+        for (HWND w = GetWindow(p.Window(), GW_HWNDPREV); w; w = GetWindow(w, GW_HWNDPREV))
+            if (w == window_) return true; // Above it.
+        return false;
+    }
+
+private:
+    std::atomic<HWND> window_ = nullptr;
+    std::thread thread_;
+};
+
+// Runs a program of the build folder to its end and returns its exit code.
+DWORD RunToTheEnd(std::wstring line)
+{
+    STARTUPINFOW si{ sizeof(si) };
+    PROCESS_INFORMATION process{};
+    CHECK(CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &process));
+    CloseHandle(process.hThread);
+    const winrt::handle ends{ process.hProcess };
+    if (WaitForSingleObject(ends.get(), 60000) != WAIT_OBJECT_0) {
+        TerminateProcess(ends.get(), 1);
+        check::Fail(__FILE__, __LINE__, "a program did not end");
+    }
+    DWORD code = 1;
+    GetExitCodeProcess(ends.get(), &code);
+    return code;
+}
+
+// Another app: opens the camera, asks for one picture and ends. 0, or the error that Windows gave it.
+constexpr char kSecondApp[] = "--second-app";
+int SecondApp()
+{
+    try {
+        Viewer v;
+        v.Read();
+        return 0;
+    } catch (const winrt::hresult_error& e) {
+        return e.code();
+    } catch (const std::exception&) {
+        return 1;
+    }
+}
+DWORD RunSecondApp() { return RunToTheEnd(L"e2e_tests.exe " + std::wstring(kSecondApp, std::end(kSecondApp) - 1)); }
+}
+
+TEST(a_covered_window_stays_in_the_picture_and_goes_on_moving)
+{
+    Pattern pattern;
+    DeskCamApp app;
+    app.Choose(kPatternTitle);
+    Viewer v;
+    CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+    const Cover cover(pattern.Bounds());
+    CHECK(WaitFor([&] { return cover.Hides(pattern); }));
+    for (int i = 0; i < 30; ++i) {
+        v.Read();
+        CHECK(ShowsWindow(v, pattern));
+    }
+    std::printf("    what it draws under the other window is seen\n");
+    const Colours other{ kWhite, kBlue, kGreen, kRed };
+    pattern.Paint(other);
+    const bool seen = v.WaitUntil([&] { return ShowsWindow(v, pattern, other); });
+    CHECK(cover.Hides(pattern));
+    v.Save("covered");
+    pattern.Paint({ kRed, kGreen, kBlue, kWhite });
+    CHECK(seen);
+}
+
+TEST(a_window_that_blocks_capture_is_black)
+{
+    for (const DWORD block : { WDA_MONITOR, WDA_EXCLUDEFROMCAPTURE }) {
+        std::printf("    blocked with %lu before it is chosen\n", block);
+        Pattern pattern;
+        CHECK(SetWindowDisplayAffinity(pattern.Window(), block));
+        DeskCamApp app;
+        app.Choose(kPatternTitle, false);
+        Viewer v;
+        for (int i = 0; i < 45; ++i) {
+            v.Read();
+            CHECK(IsBlack(v));
+        }
+        std::printf("    allowed: the same call shows it\n");
+        CHECK(SetWindowDisplayAffinity(pattern.Window(), WDA_NONE));
+        pattern.Paint({ kRed, kGreen, kBlue, kWhite });
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+        std::printf("    blocked in the call\n");
+        CHECK(SetWindowDisplayAffinity(pattern.Window(), block));
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+    }
+}
+
+TEST(a_second_app_is_refused_and_the_first_goes_on)
+{
+    Pattern pattern;
+    DeskCamApp app;
+    app.Choose(kPatternTitle);
+    {
+        Viewer v;
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+        const DWORD answer = RunSecondApp();
+        std::printf("      Windows told the second app 0x%08lX\n", answer);
+        for (int i = 0; i < 30; ++i) {
+            v.Read();
+            CHECK(ShowsWindow(v, pattern));
+        }
+        CHECK(FAILED(HRESULT(answer)));
+    }
+    CHECK_EQ(RunSecondApp(), DWORD(0)); // Nobody else has it now.
+}
+
+TEST(the_resolution_is_remembered_after_a_restart)
+{
+    ForgetSettings();
+    Pattern pattern;
+    for (const Size size : { k720, k1080, k720 }) {
+        DeskCamApp app;
+        app.Choose(kPatternTitle);
+        {
+            Viewer v;
+            std::printf("    started with %u x %u\n", v.size.width, v.size.height);
+            CHECK(v.size == size);
+            CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+        }
+        app.Command(size == k720 ? IDM_1080P : IDM_720P);
+        PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
+        CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
+    }
+}
+
+TEST(without_tailscale_the_menu_says_so_and_receive_starts_when_it_is_there)
+{
+    ForgetSettings();
+    winrt::handle off{ CreateEventW(nullptr, TRUE, FALSE, testing::kNoTailscaleEvent) };
+    CHECK(off);
+    DeskCamApp app;
+    const DWORD process = app.process.dwProcessId;
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    Sleep(4000); // It has looked twice.
+    CHECK(MenuHas(process, "* Receive from my machines"));
+    CHECK(MenuHas(process, "Cannot receive now"));
+    CHECK(MenuHas(process, "Black: Tailscale is not running or not connected."));
+    CHECK_EQ(testing::ListeningPorts(process), 0);
+
+    off.close();
+    const auto begin = GetTickCount64();
+    CHECK(WaitFor([&] { return testing::ListeningPorts(process) == 1; }));
+    std::printf("      listens %llu ms after Tailscale is there\n", GetTickCount64() - begin);
+    CHECK(GetTickCount64() - begin < 5000);
+    CHECK(MenuHas(process, "Waiting for one of your machines"));
+}
+
 // With a part of a name, only the tests that have it in theirs.
 int main(int count, char** words)
 {
     winrt::init_apartment();
     check_hresult(MFStartup(MF_VERSION));
+    if (count > 1 && std::string(words[1]) == kSecondApp) return SecondApp();
     // Work in the build folder, where DeskCam.exe and its DLL are.
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
