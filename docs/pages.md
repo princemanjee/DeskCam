@@ -1,29 +1,46 @@
-# GitHub Pages
+# The product page
 
-The site is one page, `site/index.html`. Its claims stay within [verification.md](verification.md); its limits and setup steps also come from the [spec](spec.md) and the README.
+DeskCam's public site is at <https://cv.princerehman.com/DeskCam/>: the product page and the four guides. This file says how it is made and published.
 
 ```
-bun run site:build             # site/ -> build/site/
+bun run site:build             # site/ and docs/guides/ -> build/site/
+bun run site:serve             # the same, then http://localhost:4173/DeskCam/
 bun run site:publish           # lists the files and sends nothing
 bun run site:publish --yes     # pushes them to the gh-pages branch of origin
 ```
 
-Publishing does not turn Pages on and does not change who can see the repository.
+Publishing does not turn Pages on and does not change who can see the repository. Both are settings of the repository.
 
-The scripts are not called `pages:...` on purpose: FleetCommand asks the owner to publish at each change of the docs when there is a `pages:publish` script, and this site stays private for now.
+## What is where
 
-## Can this repository use Pages? (checked 2026-12-23)
+| File | What it is |
+| --- | --- |
+| `site/index.html` | The product page. The parts between `<!--head-->`, `<!--top-->` and `<!--foot-->` marks are also used for the guides. |
+| `site/style.css` | The design, and the colours of every mode |
+| `site/mode.js` | The mode switch |
+| `site/img` | Real frames of a test window from the Mac app, and its preview window. Never the desktop of anybody. |
+| `site/fonts` | The fonts and their licences. All three have the SIL Open Font License. |
+| `docs/guides/*.md` | The only text of the guides. `scripts/guides.ts` makes a page of each. |
 
-**Not while it is private on its current plan.**
+## Rules
 
-- The account is on GitHub Free: GitHub's API answers a request for branch protection on this repository with "Upgrade to GitHub Pro or make this repository public".
-- "If the account that owns the repository uses GitHub Free or GitHub Free for organizations, the repository must be public." ([Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site))
-- GitHub Free includes Pages in public repositories only; GitHub Pro adds Pages in private ones. ([GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans))
+- What the page says stays within [verification.md](verification.md).
+- It names no other product, except what a reader must install or run.
+- Nothing is loaded from another site: no trackers, scripts or fonts. The build fails if something is.
+- Links inside the site are relative, because the site is under `/DeskCam/`. The build fails on a link that starts with `/`, leads nowhere, or names a heading that is not there.
+- In a guide, link to another guide or a file of the repository by its path, as for reading it in the repository. The build turns the first into a link to that page, and the second into a link to the file on `main`.
+- A guide's own row of links to the guides and its list of headings are left out of its page, which has both already.
 
-**Who could see the site:** anyone on the internet, with Pro too. "GitHub Pages sites are publicly available on the internet, even if the repository for the site is private." ([Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)) A site that only some people can read needs an organization on GitHub Enterprise Cloud. ([Changing the visibility of your site](https://docs.github.com/en/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site))
+## Modes
 
-So the choices are: GitHub Pro (private code, public site), a public repository (public code and site), or no site for now.
+Light, Dark, Hybrid and System. System follows the computer and is the default, also without JavaScript. The choice is kept in the reader's browser under `deskcam-mode` and sent nowhere.
 
-## GitHub runs Actions for Pages
+Every colour in `style.css` is a pair, `light-dark(light, dark)`, and a mode only sets which of the two is used. Hybrid is the dark page with `.glass` set to light.
 
-This repository has no workflow, but GitHub deploys every Pages site with an Actions run of its own, also when the source is a branch. ([Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)) For a private repository such runs can count against the plan's included Actions minutes.
+Text on glass must keep a contrast of 4.5 to 1 in each mode, over the shapes too. So the coloured shapes stay behind panels, and no text without a panel may run over them. When you move a shape or change a colour, look at all modes, wide and on a phone.
+
+## GitHub Pages
+
+- A Pages site can be read by anyone on the internet, also when its repository is private. ([Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site))
+- On the free plan the repository must be public to have one.
+- This repository has no workflow of its own, but GitHub deploys every Pages site with an Actions run, also when the source is a branch. ([Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site))

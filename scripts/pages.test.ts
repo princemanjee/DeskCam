@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { buildGuides, checkLinks, guides } from "./guides.ts";
 
 // Each test starts dozens of git processes. On a busy PC that can pass the usual 5 seconds.
 setDefaultTimeout(30_000);
@@ -20,6 +21,24 @@ function pages(...args: string[]) {
   return { code: p.exitCode, text: p.stdout.toString() + p.stderr.toString() };
 }
 
+/** A page with the parts that the guides take from it. */
+const page = (text: string) => `<head>
+<!--head-->
+<link rel="stylesheet" href="style.css">
+<!--/head-->
+</head>
+<!--top-->
+<nav>${guides.map((g) => `<a href="${g.file}.html">${g.name}</a>`).join("")}</nav>
+<!--/top-->
+<h1>${text}</h1>
+<!--foot-->
+<footer>the foot</footer>
+<!--/foot-->
+`;
+const guide = (name: string, text: string) => writeFileSync(join(repo, "docs", "guides", `${name}.md`), text);
+const built = (file: string) => readFileSync(join(repo, "build", "site", file), "utf8");
+const siteFiles = [".nojekyll", "developer-guide.html", "index.html", "install.html", "quick-start.html", "style.css", "user-guide.html"];
+
 const published = () => git(origin, "for-each-ref", "--format=%(objectname)", "refs/heads/gh-pages");
 const publishedFiles = () => git(origin, "ls-tree", "-r", "--name-only", "gh-pages").split("\n").sort();
 
@@ -29,8 +48,11 @@ beforeEach(() => {
   origin = join(dir, "origin.git");
   mkdirSync(join(repo, "scripts"), { recursive: true });
   mkdirSync(join(repo, "site"));
-  cpSync(join(import.meta.dir, "pages.ts"), join(repo, "scripts", "pages.ts"));
-  writeFileSync(join(repo, "site", "index.html"), "<h1>one</h1>\n");
+  mkdirSync(join(repo, "docs", "guides"), { recursive: true });
+  for (const script of ["pages.ts", "guides.ts"]) cpSync(join(import.meta.dir, script), join(repo, "scripts", script));
+  writeFileSync(join(repo, "site", "index.html"), page("one"));
+  writeFileSync(join(repo, "site", "style.css"), "body { margin: 0 }\n");
+  for (const g of guides) guide(g.file, `# ${g.name}\n\nAbout it.\n`);
   git(dir, "init", "--bare", origin);
   git(repo, "init");
   git(repo, "config", "user.name", "Test");
@@ -42,7 +64,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 test("build writes the site and turns Jekyll off", () => {
   expect(pages("build").code).toBe(0);
-  expect(readFileSync(join(repo, "build", "site", "index.html"), "utf8")).toBe("<h1>one</h1>\n");
+  expect(built("index.html")).toBe(page("one"));
   expect(existsSync(join(repo, "build", "site", ".nojekyll"))).toBe(true);
 });
 
@@ -52,6 +74,55 @@ test("build drops files that are no longer in site/", () => {
   rmSync(join(repo, "site", "old.css"));
   pages("build");
   expect(existsSync(join(repo, "build", "site", "old.css"))).toBe(false);
+});
+
+test("a guide becomes a page with the top bar and foot of the site", () => {
+  guide("install", "# Install\n\n[Quick Start](quick-start.md) | **Install** | [User Guide](user-guide.md) | [Developer Guide](developer-guide.md)\n\nHow to install.\n\n- [On Windows](#on-windows)\n\n## On Windows\n\nSee [the menu](user-guide.md#the-menu), [the script](../../scripts/pages.ts) and [docs](../guides).\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n");
+  guide("user-guide", "# User Guide\n\n## The menu\n\nText.\n");
+  const { code, text } = pages("build");
+  expect(text).not.toContain("not built");
+  expect(code).toBe(0);
+  const html = built("install.html");
+  expect(html).toContain('<a href="install.html" aria-current="page">');
+  expect(html).toContain("the foot");
+  expect(html).toContain('content="How to install."');
+  expect(html).toContain('<a href="user-guide.html#the-menu">');
+  expect(html).toContain('href="https://github.com/princemanjee/DeskCam/blob/main/scripts/pages.ts"');
+  expect(html).toContain('href="https://github.com/princemanjee/DeskCam/tree/main/docs/guides"');
+  // Once in "On this page", and not a second time from the Markdown's own list or row of guides.
+  expect(html.match(/<a href="#on-windows">/g)).toHaveLength(1);
+  expect(html).not.toContain("<strong>Install</strong>");
+  expect(html).not.toContain('.md"');
+});
+
+test("a missing guide, a dead link and anything loaded from outside stop the build and the publishing", () => {
+  const broken = (what: string) => {
+    for (const args of [["build"], ["publish", "--yes"]]) {
+      const { code, text } = pages(...args);
+      expect(code).toBe(1);
+      expect(text).toContain(what);
+    }
+    expect(published()).toBe("");
+  };
+  guide("install", "# Install\n\n[x](gone.md)\n");
+  broken("gone.md");
+  guide("install", "# Install\n\n[x](user-guide.md#gone)\n");
+  broken("user-guide.html#gone has no such heading");
+  rmSync(join(repo, "docs", "guides", "install.md"));
+  broken("install.md is missing");
+  guide("install", "# Install\n");
+  writeFileSync(join(repo, "site", "style.css"), '@import "https://fonts.example/a.css";');
+  broken("from outside the site");
+  writeFileSync(join(repo, "site", "style.css"), "a { background: url(/top.png) }");
+  broken("would leave /DeskCam/");
+});
+
+test("the real site: every link inside it works, and nothing comes from elsewhere", () => {
+  const root = resolve(import.meta.dir, "..");
+  const out = join(dir, "real");
+  cpSync(join(root, "site"), out, { recursive: true });
+  expect(buildGuides(root, out)).toEqual([]);
+  expect(checkLinks(out)).toEqual([]);
 });
 
 test("publish without --yes lists the files and sends nothing", () => {
@@ -72,8 +143,8 @@ test("a mistyped option fails and sends nothing", () => {
 test("publish --yes sends only the built site to gh-pages", () => {
   writeFileSync(join(repo, "secret.txt"), "not part of the site");
   expect(pages("publish", "--yes").code).toBe(0);
-  expect(publishedFiles()).toEqual([".nojekyll", "index.html"]);
-  expect(git(origin, "show", "gh-pages:index.html")).toBe("<h1>one</h1>");
+  expect(publishedFiles()).toEqual(siteFiles);
+  expect(git(origin, "show", "gh-pages:index.html")).toContain("<h1>one</h1>");
   // The repository it was run from keeps its index and branches.
   expect(git(repo, "diff", "--cached", "--name-only")).toBe("");
   expect(git(repo, "for-each-ref")).not.toContain("refs/heads/gh-pages");
@@ -88,10 +159,10 @@ test("publishing again adds a commit on top, and only when something changed", (
   expect(same.text).toContain("already");
   expect(published()).toBe(first);
 
-  writeFileSync(join(repo, "site", "index.html"), "<h1>two</h1>\n");
+  writeFileSync(join(repo, "site", "index.html"), page("two"));
   expect(pages("publish", "--yes").code).toBe(0);
   expect(git(origin, "rev-parse", "gh-pages^")).toBe(first);
-  expect(git(origin, "show", "gh-pages:index.html")).toBe("<h1>two</h1>");
+  expect(git(origin, "show", "gh-pages:index.html")).toContain("<h1>two</h1>");
 });
 
 test("publish continues a gh-pages branch this clone has never seen", () => {
@@ -102,7 +173,7 @@ test("publish continues a gh-pages branch this clone has never seen", () => {
   git(repo, "config", "user.name", "Test");
   git(repo, "config", "user.email", "test@example.invalid");
   git(repo, "remote", "add", "origin", origin);
-  writeFileSync(join(repo, "site", "index.html"), "<h1>two</h1>\n");
+  writeFileSync(join(repo, "site", "index.html"), page("two"));
   expect(pages("publish", "--yes").code).toBe(0);
   expect(git(origin, "rev-parse", "gh-pages^")).toBe(first);
 });

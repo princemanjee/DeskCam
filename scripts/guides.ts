@@ -98,7 +98,7 @@ ${part(index, "head")}<title>${title.includes("DeskCam") ? title : `${title} - D
 </head>
 <body>
 ${top}
-<div class="wrap">
+<div class="page"><div class="wrap">
 <div class="stage guide">
 <span class="shape yellow"></span><span class="shape round teal"></span><span class="shape round orange"></span>
 <nav class="inside glass" aria-labelledby="inside">
@@ -114,7 +114,7 @@ ${after ? `<a href="${after.file}.html">Next: ${after.name}</a>` : `<a href="${s
 </nav>
 </main>
 </div>
-</div>
+</div></div>
 ${part(index, "foot")}</body>
 </html>
 `,
