@@ -217,6 +217,7 @@ H.264, 8 bit, 4:2:0, whole frames (no fields), profile Baseline, Main or High, i
 - Colours are BT.709, video range. The receiver assumes this, whatever the stream says.
 - **No B pictures.** Frames are in the order they are shown.
 - The SPS has no scaling matrix, no picture order count type 1 and no lossless mode, and at most 16 reference frames.
+- **No long-term reference pictures.** A sender must not use them, and a receiver does not check it. OpenH264 2.6.0, with which Linux decodes, follows them wrongly: the picture smears from the third frame on, and no error comes. The Mac's encoder uses them unless it is told to keep one reference picture (`kVTCompressionPropertyKey_ReferenceBufferCount`).
 - The size in the SPS after cropping is the size in the message. Before cropping it is 1280x720 or 1920x1088.
 - At most 30 frames a second. On a good link the Mac allows 10 Mbit/s at 1920x1080 and 6 at 1280x720; a busy window of small text then takes 6 to 8 and about 4, and stays sharp.
 
