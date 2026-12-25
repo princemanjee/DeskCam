@@ -111,7 +111,7 @@ If you cancel, DeskCam goes on with the source it had.
 ### Good to know on the Mac
 
 - **Closing the preview does not stop the recording.** While you are not sending, DeskCam goes on recording the source until you choose **Stop**. macOS shows its purple sharing button while it records.
-- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard height, and the lower part of their bar stays. A window with a title bar but no close, minimise and zoom buttons, as some dialogs have, keeps its bar.
+- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard height, and the lower part of their bar stays. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.
 - **A minimised window keeps its last picture.** So does a window that its app only hides when you close it. When the window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups that belong to the window are not in the picture.
 

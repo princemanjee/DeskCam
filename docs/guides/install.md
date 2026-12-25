@@ -108,6 +108,8 @@ Your settings and the list of allowed machines stay in the registry. To remove t
 Remove-Item HKCU:\Software\DeskCam -Recurse
 ```
 
+If it says that the path does not exist, there were no settings to remove.
+
 ## Mac
 
 **DeskCam on the Mac is not a camera.** Call apps on the Mac will not list it. It shows a window or monitor in a preview, and it sends that picture to DeskCam on your Windows PC.
