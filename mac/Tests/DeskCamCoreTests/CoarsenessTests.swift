@@ -61,6 +61,25 @@ import Testing
         #expect(page.how.isAsFineAsItGets)
     }
 
+    /// On a slow link a frame may be small, and each step to a finer picture is a frame. The picture gets as fine as
+    /// such frames allow and stays so: it is not coarse again later, and it says when sending it again gains nothing.
+    @Test func onASlowLinkAPictureThatStandsStillGetsAsFineAsTheLinkAllowsAndStaysSo() {
+        var s = Sender(bitRate: 1_300_000)
+        s.send(1, moving: 1, most: 50_000)
+        let first = s.madeAgain
+        var steps: [Int] = [], fine: [Bool] = []
+        for _ in 0..<600 {
+            s.send(1, moving: 0.00001, most: 50_000)
+            steps.append(s.how.step)
+            fine.append(s.how.isAsFineAsItGets)
+        }
+        #expect(s.madeAgain == first, "\(s.madeAgain - first) frames were made again, coarse")
+        #expect(zip(steps, steps.dropFirst()).allSatisfy { $1 <= $0 }, "it got coarser again: \(steps)")
+        // A step finer than 20 would be a frame of more than the 50 KB that one may be.
+        #expect(steps.last! <= 21, "step \(steps.last!) in the end")
+        #expect(fine.firstIndex(of: true).map { $0 < 300 && !fine[$0...].contains(false) } ?? false, "it never says that it is as fine as it gets")
+    }
+
     @Test func oneLargeFrameChangesNothing() {
         var s = Sender(bitRate: 6_000_000)
         s.send(150)

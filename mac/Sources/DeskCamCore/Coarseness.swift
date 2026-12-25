@@ -31,7 +31,15 @@ struct Coarseness {
 
     init(bitRate: Int) { self.bitRate = bitRate }
 
-    var isAsFineAsItGets: Bool { step <= Self.finest }
+    /// Nothing is gained by sending a picture that stands still once more: it is at the finest step, or the next
+    /// step would be a frame larger than one may be on this link.
+    var isAsFineAsItGets: Bool { step <= Self.finest || (whole > 0 && whole(at: step - 1) / 10 > room(still: true)) }
+
+    /// Bytes that a frame may have which makes the picture finer. Nobody waits for the next picture of one that stands
+    /// still, so there it may be all that a frame may be: on a slow link the picture would stay coarse otherwise.
+    private func room(still: Bool) -> Double {
+        still ? Double(most) : min(Double(bitRate) / 8 * Self.ahead / 4, Double(most) * Self.afterSkipped)
+    }
 
     /// What a picture in which everything is new would cost at a step. 0: not known.
     private func whole(at step: Int) -> Double { whole * pow(Self.smallerByStep, Double(step - wholeAt)) }
@@ -64,6 +72,9 @@ struct Coarseness {
     /// - tries: how often this picture was encoded again already.
     mutating func again(after size: Int, isKey: Bool, most: Int, tries: Int) -> Bool {
         guard size > most, step < Self.coarsest, tries < 3 else { return false }
+        // A frame that is finer than the one before costs more than was thought now and then. Made again it would be
+        // a key frame and coarse, and the same would come again. It goes as it is, unless it is far too large.
+        if finer > 0, size / 2 <= most { return false }
         // So many steps make a frame smaller by so many times.
         func steps(_ times: Double) -> Int { Int((log(times) / -log(Self.smallerByStep)).rounded(.up)) }
         var coarser = step + steps(Double(size) / Double(max(1, most))) + 2
@@ -81,8 +92,10 @@ struct Coarseness {
     mutating func made(size bytes: Int, isKey: Bool) {
         let size = Double(bytes), used = step
         // What is known of a whole new picture: a key frame is one, a frame after a finer step is the tenth of one for
-        // each step, and no frame is more than one. It is forgotten bit by bit, because the picture may be another by now.
-        whole *= Self.forgetting
+        // each step, and no frame is more than one. It is forgotten bit by bit, because the picture may be another by
+        // now, but not while nothing moves: it is the same picture then, and forgetting what it costs would make a step
+        // finer look cheap, its frame too large, and the picture coarse again as a key frame, for ever.
+        if size >= Double(bitRate) / 8 / 30 / 4 { whole *= Self.forgetting }
         if isKey {
             (whole, wholeAt) = (size, used)
             (keyFrame, keyFrameAt) = (size, used)
@@ -105,8 +118,7 @@ struct Coarseness {
         } else if owed < ahead / 4 {
             // Nearly nothing moves: nobody waits for the next picture, so the frame may be larger and it goes faster.
             let still = size < each / 4
-            let room = min(still ? ahead : ahead / 4, Double(most) * Self.afterSkipped) // also this frame has a largest size
-            for steps in [still ? 3 : 1, 1] where step - steps >= Self.finest && whole(at: step - steps) * Double(steps) / 10 <= room {
+            for steps in [still ? 3 : 1, 1] where step - steps >= Self.finest && whole(at: step - steps) * Double(steps) / 10 <= room(still: still) {
                 finer = steps
                 break
             }

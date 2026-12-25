@@ -327,10 +327,10 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
               CVPixelBufferGetWidth(picture) == size.width, CVPixelBufferGetHeight(picture) == size.height
         else { return } // the feed is about to change its size
         if picture === lastPicture && !needsKey {
-            // Again for a second, because the first one after a change is coarse, and for two more on a link so slow
-            // that it is not fine by then. After that a still picture costs nothing.
+            // Again for a second, because the first one after a change is coarse, and after that until it is as fine as
+            // it gets on this link, however long that takes. Then a still picture costs nothing.
             let second = FrameFeed.framesPerSecond
-            guard isTick, repeats < second || (repeats < 3 * second && encoder?.isAsFineAsItGets == false) else { return }
+            guard isTick, repeats < second || encoder?.isAsFineAsItGets == false else { return }
             repeats += 1
         } else {
             repeats = 0
