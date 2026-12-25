@@ -64,7 +64,7 @@ try {
   await run(inside("mkdir source && tar -xf - -C source"), files.stdout);
   if (await files.exited) throw new Error("the folder could not be copied");
   await run(inside("cmake -S source/linux -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null && "
-    + "cmake --build build --target loopback_tests camera_tool gnome_tests desktop_tests deskcam"));
+    + "cmake --build build --target loopback_tests camera_tool gnome_tests desktop_tests webcam_tests deskcam"));
 
   step("Finding the camera");
   await expectFound(undefined, "The DeskCam camera is not installed. Run "
@@ -89,6 +89,17 @@ try {
   await desktop("tray", "--tray");
   step("Using DeskCam on a desktop without a tray");
   await desktop("alone");
+  step("Using an installed camera");
+  // One of the kernel's own test driver, with the formats of a webcam. Like every camera of a desktop, it belongs to the
+  // user who is logged in, also when it is plugged in again.
+  await run(inside("mkdir -p ~/.config/systemd/user/pipewire.service.d && "
+    + "printf '%s\\n' '[Service]' \"Environment=LD_PRELOAD=$HOME/build/libusual_controls.so\" "
+    + "> ~/.config/systemd/user/pipewire.service.d/deskcam-test.conf && systemctl --user daemon-reload && "
+    + "systemctl --user restart pipewire.service wireplumber.service"));
+  await run(inside("echo \"SUBSYSTEM==\\\"video4linux\\\", ATTR{name}==\\\"vivid*\\\", OWNER=\\\"$USER\\\"\" | "
+    + "sudo tee /etc/udev/rules.d/90-deskcam-test.rules > /dev/null && sudo udevadm control --reload && "
+    + "sudo modprobe vivid n_devs=1 node_types=0x1 num_inputs=1 input_types=0 && sudo udevadm settle && build/webcam_tests"));
+  await desktop("webcam", "--tray");
   step("Using DeskCam on X11, by its own list");
   await run(inside("source/linux/tests/x11.sh on build/desktop_tests source/linux/tests/gnome build/deskcam x11"));
   step("DeskCam beside its test copy, and without the camera module");

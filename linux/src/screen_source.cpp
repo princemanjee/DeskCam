@@ -102,6 +102,12 @@ void ScreenSource::Drop(std::unique_ptr<Source>& source)
     if (source) source.release()->deleteLater();
 }
 
+void ScreenSource::Stop()
+{
+    Drop(next_);
+    Drop(now_);
+}
+
 void ScreenSource::SetNeeded(bool needed)
 {
     needed_ = needed;

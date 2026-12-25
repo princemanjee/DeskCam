@@ -2,6 +2,7 @@
 // manager, and a made-up camera. Needs linux/tests/x11.sh.
 #include "../../tests/check.h"
 #include "made_up_camera.h"
+#include "made_up_webcam.h"
 #include "menu.h"
 #include "x11_window.h"
 
@@ -117,6 +118,27 @@ struct Test {
     MadeUpCamera camera;
     std::unique_ptr<App> app;
 };
+}
+
+TEST(a_window_and_an_installed_camera_take_the_place_of_each_other)
+{
+    MadeUpWebcam webcam;
+    webcam.SetGrey(100);
+    XWindow window = White();
+    Test t;
+    t.Pick(QStringLiteral("White window"));
+    CHECK(t.Says(kWindow));
+    CHECK(Within(3s, [&] { return t.camera.Middle() == kWhite; }));
+
+    QMenu* const cameras = t.Item(QStringLiteral("Choose camera"))->menu();
+    CHECK(Within(3s, [&] { return cameras->actions().size() == 1 && cameras->actions().first()->isEnabled(); }));
+    cameras->actions().first()->trigger();
+    CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
+    CHECK(Within(3s, [&] { return std::abs(t.camera.Middle() - 100) <= 2; }));
+
+    t.Pick(QStringLiteral("White window"));
+    CHECK(t.Says(kWindow));
+    CHECK(Within(3s, [&] { return t.camera.Middle() == kWhite && !webcam.On(); }));
 }
 
 TEST(a_window_picked_in_the_list_is_in_the_camera_without_its_bar)

@@ -1,7 +1,8 @@
 // Builds DeskCam for Linux, which is build/deskcam, and its tests.
 //   bun run build   build only, in build/
 //   bun run check   build, then the tests; they need no screen and no camera
-// Needs CMake, Ninja, libyuv, PipeWire, Qt 6 and a C++20 compiler, and for the tests also WirePlumber and D-Bus:
+// Needs CMake, Ninja, libyuv, PipeWire, Qt 6 and a C++20 compiler, and for the tests also WirePlumber, D-Bus
+// and libjpeg:
 // linux/Dockerfile has the names of the packages. On a Mac, `bun run linux:check` runs the check in a container, and
 // `bun run linux:e2e` tests the app with its real camera on a real desktop in a virtual machine.
 import { join, resolve } from "node:path";
@@ -27,12 +28,12 @@ run("cmake", "-S", join(root, "linux"), "-B", out, "-G", "Ninja", "-DCMAKE_BUILD
 run("cmake", "--build", out);
 
 if (process.argv.includes("--test")) {
-  for (const name of ["core_tests", "protocol_tests", "composer_tests", "device_tests", "shadow_tests", "engine_tests"]) {
+  for (const name of ["core_tests", "protocol_tests", "composer_tests", "device_tests", "shadow_tests", "camera_picture_tests", "engine_tests"]) {
     console.log(name);
     run(join(out, name));
   }
   // With a message bus and a PipeWire of their own, never those of the desktop.
-  for (const name of ["pw_stream_tests", "portal_tests", "app_tests"]) {
+  for (const name of ["pw_stream_tests", "portal_tests", "camera_source_tests", "app_tests"]) {
     console.log(name);
     run(join(root, "linux/tests/session.sh"), join(out, name));
   }

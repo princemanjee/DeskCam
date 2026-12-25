@@ -174,10 +174,13 @@ private:
 App::App(const Instance& instance, Engine::OpenCamera open)
     : settings_(QStringLiteral("DeskCam"), QLatin1String(instance.settings)),
       size_(settings_.value(kHeight).toUInt() == k1080p.height ? k1080p : k720p),
-      screen_(ScreenOfThisDesktop()), source_(*screen_)
+      screen_(ScreenOfThisDesktop()), source_(*screen_), installed_(size_)
 {
     LoadResources();
-    engine_ = std::make_unique<Engine>(std::move(open), [this] { return source_.Newest(); }, size_, [this] {
+    engine_ = std::make_unique<Engine>(std::move(open), [this] {
+        const auto camera = installed_.Newest();
+        return camera ? camera : source_.Newest();
+    }, size_, [this] {
         QMetaObject::invokeMethod(this, [this] { Follow(); }, Qt::QueuedConnection);
     });
 
@@ -231,14 +234,21 @@ App::App(const Instance& instance, Engine::OpenCamera open)
         if (how == QSystemTrayIcon::Trigger || how == QSystemTrayIcon::DoubleClick) Show({});
     });
 
-    connect(&source_, &ScreenSource::shown, this, [this] {
+    connect(&cameras_, &CameraMenu::chosen, this, &App::ChooseCamera);
+    connect(&installed_, &CameraSource::changed, this, &App::Follow);
+    connect(&installed_, &CameraSource::failed, this,
+            [this](const QString& why) { Notify(QStringLiteral("No picture from the camera"), why); });
+    connect(&installed_, &CameraSource::unplugged, this,
+            [this](const QString& why) { SourceEnded(QStringLiteral("The source is gone"), why); });
+    connect(&source_, &Screen::shown, this, [this] {
+        installed_.Stop();
         sourceProblem_.clear();
         if (!engine_->Now().camera) engine_->StartCamera(); // As on Windows: who picks something wants it seen.
         Follow();
     });
-    connect(&source_, &ScreenSource::failed, this,
+    connect(&source_, &Screen::failed, this,
             [this](const QString& why) { SourceEnded(QStringLiteral("The source was not changed"), why); });
-    connect(&source_, &ScreenSource::ended, this,
+    connect(&source_, &Screen::ended, this,
             [this](const QString& why) { SourceEnded(QStringLiteral("The source is gone"), why); });
 
     // From the start, black until something is picked, so that a call app has it in its list already.
@@ -259,7 +269,9 @@ void App::Fill(QMenu& menu)
 {
     menu.addActions(lines_);
     menu.addSeparator();
-    menu.addActions({ choose_, preview_, toggle_ });
+    menu.addAction(choose_);
+    cameras_.AddTo(menu);
+    menu.addActions({ preview_, toggle_ });
     menu.addMenu(QStringLiteral("Resolution"))->addActions(sizes_->actions());
     menu.addAction(hideBar_);
     menu.addSeparator();
@@ -282,9 +294,23 @@ void App::Choose()
     source_.Choose();
 }
 
+// It is known at once what is shown, so unlike with a window nothing has to come first. The picture of before stays until
+// the camera has one.
+void App::ChooseCamera(quint64 serial)
+{
+    if (!engine_) return;
+    sourceProblem_.clear();
+    installed_.Choose(serial, source_.Newest());
+    source_.Stop();
+    if (!engine_->Now().camera) engine_->StartCamera();
+    Show({}); // As on the Mac: whoever chooses a camera sees it.
+}
+
 void App::ToggleCamera()
 {
-    engine_->Now().camera ? engine_->StopCamera() : engine_->StartCamera();
+    if (engine_->Now().camera) return engine_->StopCamera();
+    engine_->StartCamera();
+    installed_.Retry();
 }
 
 void App::SetSize(Size size)
@@ -345,6 +371,7 @@ void App::Quit()
     delete aboutDialog_;
     window_->Connect(nullptr);
     engine_ = nullptr; // Black, and no camera.
+    installed_.Stop();
     window_->hide();
     tray_->hide();
     emit quit();
@@ -354,8 +381,9 @@ QStringList App::Lines() const
 {
     const auto kind = source_.Now();
     QStringList lines{ !sourceProblem_.isEmpty()              ? sourceProblem_
-                       : kind == ScreenSource::Kind::Window  ? QStringLiteral("Showing a window")
-                       : kind == ScreenSource::Kind::Monitor ? QStringLiteral("Showing a monitor")
+                       : installed_.Chosen()                 ? installed_.Line()
+                       : kind == Screen::Kind::Window  ? QStringLiteral("Showing a window")
+                       : kind == Screen::Kind::Monitor ? QStringLiteral("Showing a monitor")
                                                              : QStringLiteral("No source. Choose a window or monitor.") };
     const auto state = engine_->Now();
     if (!state.problem.empty()) {
@@ -374,6 +402,8 @@ void App::Follow()
     if (!engine_) return;
     const auto state = engine_->Now();
     source_.SetNeeded(state.needed);
+    installed_.SetSize(state.size);
+    installed_.SetNeeded(state.needed);
     const QStringList lines = Lines();
     for (qsizetype i = 0; i < lines_.size(); ++i) {
         lines_[i]->setText(lines.value(i));

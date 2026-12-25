@@ -16,7 +16,7 @@ constexpr std::chrono::milliseconds kIdle{ 100 }; // How soon a wish is seen whi
 Engine::Engine(OpenCamera open, Source source, Size size, std::function<void()> changed)
     : open_(std::move(open)), source_(std::move(source)), changed_(std::move(changed))
 {
-    wanted_.size = size;
+    wanted_.size = state_.size = size;
     thread_ = std::thread([this] { Run(); });
 }
 
@@ -126,6 +126,7 @@ void Engine::Run()
         Change([&] {
             state_.read = read;
             state_.needed = needed;
+            state_.size = size;
             state_.waits = camera && !(size == wanted.size);
             if (!wanted.window) preview_ = nullptr;
         });

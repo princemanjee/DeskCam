@@ -232,6 +232,8 @@ void X11Screen::Ended(const X11Capture* capture)
     emit ended(QString::fromStdString(X11Gone(target_.window)));
 }
 
+void X11Screen::Stop() { Replace(nullptr); }
+
 // The one of before goes later, because this is also called from inside of it.
 void X11Screen::Replace(std::unique_ptr<X11Capture> capture)
 {

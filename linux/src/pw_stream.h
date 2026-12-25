@@ -1,5 +1,6 @@
-// The pictures of one PipeWire node: the window or monitor that the user picked.
+// The pictures of one PipeWire node: the window or monitor that the user picked, or an installed camera.
 #pragma once
+#include "camera_picture.h"
 #include "composer.h"
 
 #include <cstdint>
@@ -23,6 +24,7 @@ public:
         int remote = -1;                // An open connection to PipeWire, which is then ours. -1: the user's own.
         uint32_t node = 0;
         std::optional<uint64_t> serial; // Better than the number of the node, which can be given out again.
+        std::optional<CameraMode> camera; // The node is a camera, and this is the format to take from it.
     };
 
     // Both are called on PipeWire's thread, where this must not be deleted.
