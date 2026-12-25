@@ -1,4 +1,5 @@
-# DeskCam for Linux: so far the shared code and its tests. Started by scripts/build-linux.ts.
+# DeskCam for Linux: so far the shared code, the picture, the camera device and their tests. Started by
+# scripts/build-linux.ts.
 cmake_minimum_required(VERSION 3.25)
 project(DeskCam VERSION 1.0.0 LANGUAGES CXX)
 
@@ -11,6 +12,9 @@ add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-missing-field-initiali
 cmake_path(GET CMAKE_SOURCE_DIR PARENT_PATH root)
 add_subdirectory(${root}/src/core core)
 
+# Ubuntu's libyuv comes without a file for pkg-config.
+find_library(YUV yuv REQUIRED)
+
 add_executable(core_tests ${root}/tests/core_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
 target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\"")
@@ -18,3 +22,26 @@ target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/abou
 add_executable(protocol_tests ${root}/tests/protocol_tests.cpp)
 target_link_libraries(protocol_tests PRIVATE core)
 target_compile_definitions(protocol_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\"")
+
+# With the sanitizers, so that a read or write outside of a picture ends the test.
+add_executable(composer_tests tests/composer_tests.cpp src/composer.cpp)
+target_include_directories(composer_tests PRIVATE src)
+target_link_libraries(composer_tests PRIVATE core ${YUV})
+target_compile_options(composer_tests PRIVATE -fsanitize=address,undefined)
+target_link_options(composer_tests PRIVATE -fsanitize=address,undefined)
+
+add_library(camera STATIC src/composer.cpp src/loopback.cpp)
+target_include_directories(camera PUBLIC src)
+target_link_libraries(camera PUBLIC core ${YUV})
+
+add_executable(device_tests tests/device_tests.cpp)
+target_link_libraries(device_tests PRIVATE camera)
+
+# These two need the camera device, so `bun run linux:e2e` runs them, in a virtual machine.
+add_executable(camera_tool tests/camera_tool.cpp)
+target_link_libraries(camera_tool PRIVATE camera)
+
+add_executable(loopback_tests tests/loopback_tests.cpp)
+target_link_libraries(loopback_tests PRIVATE camera)
+target_compile_definitions(loopback_tests PRIVATE "CAMERA_TOOL=\"$<TARGET_FILE:camera_tool>\"")
+add_dependencies(loopback_tests camera_tool)

@@ -1,0 +1,91 @@
+// `bun run linux:e2e`, on the Mac: tests the Linux camera device in a virtual machine with Ubuntu's own kernel,
+// because a container has no camera devices. It makes the machine (linux/vm.yaml), copies this folder into it,
+// builds and tests there, and deletes the machine, also after a failure or Ctrl+C. No window opens, and nothing in
+// this folder changes. Only Lima's download of Ubuntu stays, which makes the next run quicker.
+import { resolve } from "node:path";
+
+if (process.platform !== "darwin") {
+  console.error("linux:e2e is for the Mac: it makes a virtual machine with Lima.");
+  process.exit(1);
+}
+if (!Bun.which("limactl")) {
+  console.error("Lima is needed: brew install lima");
+  process.exit(1);
+}
+
+const root = resolve(import.meta.dir, "..");
+const machine = `deskcam-linux-e2e-${process.pid}`;
+const started = performance.now();
+
+let running: Bun.Subprocess | undefined;
+let stopped = false;
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.on(signal, () => {
+    stopped = true;
+    running?.kill("SIGINT");
+  });
+
+function step(text: string) {
+  console.log(`\n[${((performance.now() - started) / 1000).toFixed(0)} s] ${text}`);
+}
+
+async function run(cmd: string[], stdin: "ignore" | ReadableStream = "ignore") {
+  if (stopped) throw new Error("stopped");
+  const p = Bun.spawn(cmd, { cwd: root, stdin, stdout: "inherit", stderr: "inherit" });
+  running = p;
+  if (await p.exited) throw new Error(`failed (${p.exitCode ?? p.signalCode}): ${cmd.join(" ")}`);
+}
+
+const inside = (command: string) => ["limactl", "shell", "--workdir", "/", machine, "bash", "-c", `cd && ${command}`];
+
+/** What the program that looks for the camera says when the module is loaded with these options, or not at all. */
+async function expectFound(options: string | undefined, want: string) {
+  if (stopped) throw new Error("stopped");
+  const load = options === undefined ? "true" : `sudo modprobe v4l2loopback ${options} && sudo udevadm settle`;
+  const p = Bun.spawn(inside(`sudo modprobe -r v4l2loopback && ${load} && (sg video -c 'build/camera_tool find' || true)`), {
+    stdin: "ignore", stdout: "pipe", stderr: "inherit",
+  });
+  running = p;
+  const got = (await new Response(p.stdout).text()).trim();
+  if ((await p.exited) || got !== want) throw new Error(`module options ${options ?? "(not loaded)"}: got "${got}", want "${want}"`);
+  console.log(`ok    ${options === undefined ? "module not loaded" : options || "the options of the package"}: ${got}`);
+}
+
+let code = 0;
+try {
+  step("Making the virtual machine, with the camera module");
+  await run(["limactl", "--log-level=warn", "start", "--tty=false", `--name=${machine}`, "linux/vm.yaml"]);
+
+  step("Building in it");
+  const files = Bun.spawn(["tar", "--no-xattrs", "-cf", "-", "linux", "src/core", "tests", "docs/about.md"], {
+    cwd: root, stdout: "pipe", stderr: "inherit", env: { ...process.env, COPYFILE_DISABLE: "1" },
+  });
+  await run(inside("mkdir source && tar -xf - -C source"), files.stdout);
+  if (await files.exited) throw new Error("the folder could not be copied");
+  await run(inside("cmake -S source/linux -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null && "
+    + "cmake --build build --target loopback_tests camera_tool"));
+
+  step("Finding the camera");
+  await expectFound(undefined, "The DeskCam camera is not installed. Run "
+    + "sudo apt install linux-main-modules-v4l2loopback-$(uname -r), then restart.");
+  await expectFound("card_label=Other",
+    "Another program uses the camera module of this computer, so there is no DeskCam camera.");
+  await expectFound("devices=2 video_nr=50,51 exclusive_caps=1,1 card_label=Other,DeskCam", "/dev/video51");
+  await expectFound("", "/dev/video60");
+
+  step("Testing the camera");
+  await run(inside("sg video -c build/loopback_tests"));
+} catch (error) {
+  console.error(stopped ? "Stopped." : `${error instanceof Error ? error.message : error}`);
+  code = 1;
+} finally {
+  step("Deleting the virtual machine");
+  const removed = Bun.spawnSync(["limactl", "--log-level=warn", "delete", "--force", machine], { stdout: "inherit", stderr: "inherit" });
+  const left = Bun.spawnSync(["limactl", "list", "--quiet"]).stdout.toString().split("\n").includes(machine);
+  if (removed.exitCode !== 0 || left) {
+    console.error(`It is still there. Delete it with: limactl delete --force ${machine}`);
+    code = 1;
+  }
+}
+step(code ? "Failed" : "Passed");
+process.exit(code);

@@ -3,7 +3,7 @@ FROM oven/bun:1.5.0 AS bun
 
 FROM ubuntu:26.04
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends cmake g++ git ninja-build \
+  && apt-get install -y --no-install-recommends cmake g++ git libyuv-dev ninja-build \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
