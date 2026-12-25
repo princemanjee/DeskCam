@@ -44,6 +44,12 @@ import DeskCamCore
                                others: [CGRect(x: 6, y: 4, width: 66, height: 20), CGRect(x: 0, y: 30, width: 1920, height: 32)]) == 0)
     }
 
+    @Test func inFullScreenThePointerAtTheTopBringsTheTitleBarIntoTheWindow() {
+        // macOS draws it over the content, also in the picture, so it is left out as in any window.
+        #expect(titleBarHeight(window: CGRect(x: 0, y: 30, width: 1920, height: 1050),
+                               others: [CGRect(x: 12, y: 34, width: 66, height: 20), CGRect(x: 0, y: 30, width: 1920, height: 44)]) == 28)
+    }
+
     @Test func withoutTheSharingButtonNothingIsKnown() {
         #expect(titleBarHeight(window: own, others: []) == nil)
         #expect(titleBarHeight(window: own, others: [CGRect(x: 0, y: 0, width: 0, height: 0)]) == nil) // just made, not placed yet

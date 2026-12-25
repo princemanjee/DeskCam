@@ -1,6 +1,6 @@
 # What is unfinished or untested
 
-As of commit `78ed455`, the last change to the apps. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
+Written at commit `78ed455`; the Mac's part of N5, N9 and N12 was shown later, on 2026-12-24, and is no longer listed. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
 
 - **Needed:** [spec.md](spec.md) promises it, and it does not work or no record shows it working. A stand-in counts as proof, unless it replaces the very thing that is promised.
 - **Optional:** everything else.
@@ -15,14 +15,13 @@ As of commit `78ed455`, the last change to the apps. Taken from [verification.md
 | N2 | Windows: a window that blocks capture is black | Never tried | No record, no test |
 | N3 | Windows: a second app that opens the camera is normally refused | Never tried. The camera also tells Windows that its stream may be shared (`MF_DEVICESTREAM_FRAMESERVER_SHARED`), so the answer is not obvious. | `src/source/media_stream.cpp`; no record, no test |
 | N4 | Windows: a tray notification when the source closes, and when the sending machine ends | Black and the menu text are tested. That the notification appears is not. | `tests/e2e_tests.cpp` never looks for one |
-| N5 | Both: the resolution is remembered. Mac: Hide title bar is remembered. | Stored in the code, but no test or record starts the app again to see it. Hide title bar on Windows is tested. | `src/app/main.cpp`, `mac/Sources/DeskCamApp/Engine.swift` |
+| N5 | Windows: the resolution is remembered | Stored in the code, but no test or record starts the app again to see it. Hide title bar on Windows is tested. | `src/app/main.cpp` |
 | N6 | Windows: `--uninstall` undoes the setup | No record that it was ever run | `src/app/setup.cpp`; no test |
 | N7 | Windows: without Tailscale nothing listens, the menu says so, and DeskCam looks again every 3 seconds | Tested only for a connection that is already there. The tests listen on 127.0.0.1 and skip the search for Tailscale's address. | `Receiver::Listen` in `src/app/receiver.cpp`; `tests/receiver_tests.cpp` |
 | N8 | Windows: Hide title bar, for any window | Never on a real display with a scale other than 100 %. A test window imitated 125, 150 and 200 %. | verification.md, *Hide title bar* |
-| N9 | Mac: follow the window and hide its title bar | Never on a Retina monitor, with more than one monitor, or with a full-screen window in the app. For Retina and full screen there are only unit tests of the arithmetic. | verification.md, *DeskCam for the Mac* |
+| N9 | Mac: follow the window and hide its title bar | Never on a Retina monitor or with more than one monitor: the Mac Studio has one ordinary 1920x1080 monitor. For Retina there are only unit tests of the arithmetic. | verification.md, *DeskCam for the Mac* |
 | N10 | Both: black, or trying again, when a machine sleeps | No computer slept. The apps only got the message that the system sends. | verification.md, *A busy picture* |
 | N11 | Both: only machines of the same owner | No machine of another user, shared or tagged was on the network. Refusing them is tested with made-up answers from Tailscale, for which the names of two fields come from its source. | verification.md, *Protocol* and *Receive* |
-| N12 | Mac: *Stop Sharing* does the same as Stop, and opening DeskCam twice opens the picker | No record, no test | `mac/Sources/DeskCamApp/Engine.swift`, `mac/Sources/DeskCamApp/AppDelegate.swift` |
 | N13 | Windows 11 from build 22000 | Which build it was tried on is not recorded | verification.md names none |
 
 ## Optional
@@ -42,5 +41,6 @@ As of commit `78ed455`, the last change to the apps. Taken from [verification.md
 | O11 | The site was never published, and `site:publish --yes` only ran against a repository made by its test. | `scripts/pages.test.ts`; the owner: "private for now" |
 | O12 | The design of the Mac app and the feed is not in the repository, although its Task asked for it in `docs/`. ADR 3 to 5 now hold its reasons. | Task P1.SS1.SH1.T3; no commit has the file |
 | O13 | That the title bar was gone on the PC in the second real run is written only in the plan, not in verification.md | acceptance of P1.SS1.SH1.T9 in `.fleet-plan/plan.json` |
+| O14 | Mac: where a user finds *Stop Sharing* for DeskCam. The button works, but the panel behind macOS's purple menu bar icon named only RustDesk, which was recording the screen at the same time, and not DeskCam. Not tried without another app recording. | verification.md, *Promises on the Mac* |
 
 Limits that are known and accepted, such as the lower part of some title bars that stays, are in the README and in [history.md](history.md).

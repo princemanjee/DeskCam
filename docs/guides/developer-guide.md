@@ -37,7 +37,7 @@ bun run build
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen | Nothing more |
-| `bun run e2e` | Builds, then drives the real app and reads the pictures it makes. Coloured windows open and close by themselves. | Windows: the setup, done once. Mac: Screen Recording for your terminal. |
+| `bun run e2e` | Builds, then drives the real app and reads the pictures it makes. Coloured windows open and close by themselves; on the Mac one of them fills the monitor for a few seconds. | Windows: the setup, done once. Mac: Screen Recording and Accessibility for your terminal. |
 
 Run `check` before each commit. Run `e2e` too when you change capture, the camera, a menu or the connection.
 

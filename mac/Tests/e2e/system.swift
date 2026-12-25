@@ -236,25 +236,36 @@ func nameToSystem() -> String? {
     engine.choose(try await filter(for: w))
     check(await until { isWhole(seen.last) }, "a window is shown")
 
-    /// Blue from its first row, green to its last, and nothing else: black only around it.
+    /// Blue from its first row, green to its last, and nothing else: black only around it. A pointer at the top of the
+    /// monitor brings the title bar over the content; it is cut off there, and the 20 blue points under it with it.
+    var barIsOut: Bool { NSEvent.mouseLocation.y > NSScreen.main!.frame.maxY - 80 }
     func isContent(_ c: [Colour]) -> Bool {
         let rows = c.drop { $0.isBlack }.reversed().drop { $0.isBlack }.reversed()
-        return rows.count > 600 && rows.first!.isBlue && rows.last!.isGreen && !c.contains { $0.isTitleBar }
+        return rows.count > 600 && (rows.first!.isBlue || barIsOut) && rows.last!.isGreen && !c.contains { $0.isTitleBar }
+    }
+    /// What the middle of the picture is made of, from top to bottom, to read a failure by.
+    func parts(_ c: [Colour]) -> String {
+        var runs: [(name: String, rows: Int)] = []
+        for p in c {
+            let name = p.isBlack ? "black" : p.isBlue ? "blue" : p.isGreen ? "green" : p.isTitleBar ? "grey" : "other(\(p.y),\(p.cb),\(p.cr))"
+            if runs.last?.name == name { runs[runs.count - 1].rows += 1 } else { runs.append((name, 1)) }
+        }
+        return runs.map { "\($0.rows) \($0.name)" }.joined(separator: ", ")
     }
     var from = seen.count
     w.toggleFullScreen(nil)
     check(await until(6) { w.styleMask.contains(.fullScreen) && w.frame.width == w.screen?.frame.width }, "it fills the monitor: \(w.frame)")
     await pause(1.5)
-    check(isContent(seen.last), "all of its content, and no title bar")
+    check(isContent(seen.last), "all of its content, and no title bar: \(parts(seen.last))")
     var way = seen.since(from)
     check(!way.joined().contains { $0.isTitleBar }, "no title bar in the \(way.count) frames on the way")
 
     engine.stop()
     from = seen.count
     engine.choose(try await filter(for: w))
-    check(await until { seen.count > from && isContent(seen.last) }, "chosen while it is in full screen: the same")
+    check(await until { seen.count > from && isContent(seen.last) }, "chosen while it is in full screen: the same: \(parts(seen.last))")
     await pause(1.2)
-    check(isContent(seen.last), "and it stays so")
+    check(isContent(seen.last), "and it stays so: \(parts(seen.last))")
 
     from = seen.count
     w.toggleFullScreen(nil)

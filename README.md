@@ -130,6 +130,7 @@ Good to know:
 
 - **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it (Safari, Finder, Notes). Apps that place their own window buttons, such as Claude and Antigravity, lose only the standard 32 points; the lower 12 to 16 points of their bar stay. A window that has a title bar but no close, minimise and zoom buttons, as some dialogs, keeps its bar.
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
+- When the pointer brings out the title bar of a full-screen window, that bar covers the top of the content. It is cut off, except for a strip that is seen for about a tenth of a second while it slides in.
 - Sheets and pop-ups of the window are not in the picture.
 
 ### Send to another computer
@@ -154,7 +155,7 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 | --- | --- |
 | `bun run build` | Builds `build/DeskCam.app`. |
 | `bun run check` | Builds, and runs the tests that need no permission and show nothing on screen. |
-| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, and sends one to a test receiver through the real menu. Takes about 35 seconds. The terminal needs Screen Recording. |
+| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, and sends one to a test receiver through the real menu. Then it restarts and opens a test copy of the app, presses macOS's *Stop Sharing*, and puts a test window in full screen for a few seconds. Takes about a minute. The terminal needs Screen Recording and Accessibility. A DeskCam in use is not touched. |
 | `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. |
 
 - `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second; who is on the other side (`Tailnet`), H.264 and the connection (`FeedSender`, `FeedLink`). `FrameSink` is where the preview and the sender plug in, and a camera could.
