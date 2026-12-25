@@ -13,6 +13,7 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 - **Switch live.** Choosing another source changes the picture inside a running call. The call does not have to reselect the camera.
 - **Start / stop.** *Stop camera* removes the camera from Windows; *Start camera* brings it back with the same source.
 - **Resolution.** 1280x720 (default) or 1920x1080, both at 30 fps. The choice is remembered.
+- **About DeskCam** (after v1) says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
 - **Quit.** The camera disappears, and no DeskCam process is left. The same is true if DeskCam crashes.
 - **Idle cost.** DeskCam captures only while an app is reading the camera or the picker is open.
 - **Receive from my machines** (after v1). Off at every start. While on, the camera shows the picture of another machine of the same owner in place of a source on this PC. A new machine is allowed once. Rules: [protocol.md](protocol.md).

@@ -51,6 +51,7 @@ You can switch during a call. The call keeps its camera and shows the new source
 | **Hide title bar** | Leaves the title bar out of the picture: [see below](#hide-title-bar) |
 | **Receive from my machines** | Shows the picture that your Mac sends: [see below](#send-from-a-mac-to-a-pc) |
 | **Allowed machines** | The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one. |
+| **About DeskCam** | Says what DeskCam is and which version you have, with a link to its page |
 | **Quit** | Ends DeskCam. The camera is gone. |
 
 **Change the resolution before a call, not during it.** The camera is taken away and added again, so a running call has to select DeskCam once more.
@@ -106,6 +107,7 @@ If you cancel, DeskCam goes on with the source it had.
 | **Send to** | Sends the picture to another computer of yours. While it is on, **Stop sending** is here instead. |
 | **Hide title bar** | Leaves the title bar out of the picture |
 | **1280 x 720**, **1920 x 1080** | The size of the picture. While you send, the PC decides. |
+| **About DeskCam** | Says what DeskCam is and which version you have, with a link to its page |
 | **Quit DeskCam** | Ends DeskCam |
 
 ### Good to know on the Mac
