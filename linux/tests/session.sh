@@ -11,22 +11,34 @@ if [ -z "$DESKCAM_TEST_SESSION" ]; then
   exit $code
 fi
 
+pipewire=
+manager=
+finish() {
+  kill $manager $pipewire 2> /dev/null
+  wait
+  exit "$1"
+}
+
+# Each must be ready before the next one starts, or it gives up.
+wait_for() {
+  tries=0
+  until pw-dump 2> /dev/null | grep -q "$1"; do
+    tries=$((tries + 1))
+    if [ $tries = 100 ]; then
+      echo "PipeWire does not start:"
+      cat "$HOME/log"
+      finish 1
+    fi
+    sleep 0.1
+  done
+}
+
 pipewire > "$HOME/log" 2>&1 & pipewire=$!
+wait_for '"core.name"'
 wireplumber >> "$HOME/log" 2>&1 & manager=$!
-tries=0
-until wpctl status > /dev/null 2>&1; do
-  tries=$((tries + 1))
-  if [ $tries = 50 ]; then
-    echo "PipeWire does not start:"
-    cat "$HOME/log"
-    kill $manager $pipewire
-    exit 1
-  fi
-  sleep 0.1
-done
+wait_for '"session.services"' # It says so when it is done with starting.
+
 "$@"
 code=$?
 [ $code = 0 ] || tail -n 20 "$HOME/log"
-kill $manager $pipewire
-wait
-exit $code
+finish $code

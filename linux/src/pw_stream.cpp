@@ -54,9 +54,12 @@ struct PwStream::Impl {
     pw_context* context = nullptr;
     pw_core* core = nullptr;
     pw_stream* stream = nullptr;
-    spa_hook coreHook{}, streamHook{};
+    pw_registry* registry = nullptr;
+    spa_hook coreHook{}, registryHook{}, streamHook{};
 
     // Of PipeWire's thread.
+    uint32_t node = PW_ID_ANY;
+    std::optional<uint64_t> serial;
     Size size;
     bool seeThrough = false; // Whether the fourth byte says something.
     bool connected = false, first = false, over = false;
@@ -69,6 +72,7 @@ struct PwStream::Impl {
     {
         if (loop) pw_thread_loop_stop(loop);
         if (stream) pw_stream_destroy(stream);
+        if (registry) pw_proxy_destroy(reinterpret_cast<pw_proxy*>(registry));
         if (core) pw_core_disconnect(core);
         if (context) pw_context_destroy(context);
         if (loop) pw_thread_loop_destroy(loop);
@@ -83,6 +87,19 @@ struct PwStream::Impl {
             newest.reset();
         }
         if (events.ended) events.ended();
+    }
+
+    // The stream itself says nothing when its node goes away: it only pauses.
+    void Appeared(uint32_t id, const char* type, const spa_dict* about)
+    {
+        if (!serial || std::strcmp(type, PW_TYPE_INTERFACE_Node)) return;
+        const char* text = about ? spa_dict_lookup(about, PW_KEY_OBJECT_SERIAL) : nullptr;
+        if (text && text == std::to_string(*serial)) node = id;
+    }
+
+    void Vanished(uint32_t id)
+    {
+        if (id == node) End();
     }
 
     void StateChanged(pw_stream_state state)
@@ -210,6 +227,21 @@ std::unique_ptr<PwStream> PwStream::Open(const Target& target, Events events, st
         return e;
     }();
     pw_core_add_listener(own.core, &own.coreHook, &coreEvents, &own);
+
+    own.serial = target.serial;
+    if (!target.serial) own.node = target.node;
+    own.registry = pw_core_get_registry(own.core, PW_VERSION_REGISTRY, 0);
+    if (!own.registry) return fail();
+    static const pw_registry_events registryEvents = [] {
+        pw_registry_events e{};
+        e.version = PW_VERSION_REGISTRY_EVENTS;
+        e.global = [](void* self, uint32_t id, uint32_t, const char* type, uint32_t, const spa_dict* about) {
+            static_cast<Impl*>(self)->Appeared(id, type, about);
+        };
+        e.global_remove = [](void* self, uint32_t id) { static_cast<Impl*>(self)->Vanished(id); };
+        return e;
+    }();
+    pw_registry_add_listener(own.registry, &own.registryHook, &registryEvents, &own);
 
     const std::string object = std::to_string(target.serial.value_or(0));
     pw_properties* const about = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture",

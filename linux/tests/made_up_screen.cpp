@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 
 namespace deskcam {
 
@@ -61,22 +62,35 @@ struct MadeUpScreen::Impl {
 
     bool Send(const std::function<void(spa_buffer&)>& fill)
     {
+        bool asked = false;
         for (const auto end = std::chrono::steady_clock::now() + 3s; std::chrono::steady_clock::now() < end;
              std::this_thread::sleep_for(2ms)) {
             pw_thread_loop_lock(loop);
-            pw_buffer* buffer = ready && pw_stream_get_state(stream, nullptr) == PW_STREAM_STATE_STREAMING
-                ? pw_stream_dequeue_buffer(stream)
-                : nullptr;
-            if (buffer) {
-                fill(*buffer->buffer);
-                pw_stream_queue_buffer(stream, buffer);
-                pw_stream_trigger_process(stream);
+            const bool sent = asked && !waiting;
+            if (!asked && ready && pw_stream_get_state(stream, nullptr) == PW_STREAM_STATE_STREAMING
+                && pw_stream_is_driving(stream)) {
+                asked = true;
+                waiting = &fill;
+                pw_stream_trigger_process(stream); // Process comes next.
             }
             pw_thread_loop_unlock(loop);
-            if (buffer) return true;
+            if (sent) return true;
         }
+        pw_thread_loop_lock(loop);
+        waiting = nullptr;
+        pw_thread_loop_unlock(loop);
         return false;
     }
+
+    void Process()
+    {
+        pw_buffer* const buffer = waiting ? pw_stream_dequeue_buffer(stream) : nullptr;
+        if (!buffer) return;
+        (*std::exchange(waiting, nullptr))(*buffer->buffer);
+        pw_stream_queue_buffer(stream, buffer);
+    }
+
+    const std::function<void(spa_buffer&)>* waiting = nullptr;
 };
 
 MadeUpScreen::MadeUpScreen(Size size, bool seeThrough) : impl_(std::make_unique<Impl>())
@@ -98,6 +112,7 @@ MadeUpScreen::MadeUpScreen(Size size, bool seeThrough) : impl_(std::make_unique<
         e.param_changed = [](void* self, uint32_t id, const spa_pod* param) {
             if (id == SPA_PARAM_Format) static_cast<Impl*>(self)->FormatChanged(param);
         };
+        e.process = [](void* self) { static_cast<Impl*>(self)->Process(); };
         return e;
     }();
     pw_stream_add_listener(own.stream, &own.hook, &events, &own);
