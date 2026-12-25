@@ -309,26 +309,90 @@ const Bytes kUse = Join({ WelcomeMessage(), CameraMessage(k720, true) });
 
 // Encoder
 
-TEST(probe_qp)
+// Every 30 pictures all of the picture is another page of small text. By itself the encoder then makes a frame of
+// 400 to 700 KB. Told how large a frame may be, it makes the picture coarser, as a key frame, and what it sends can
+// still be decoded and gets fine again.
+TEST(no_frame_is_larger_than_it_may_be_and_the_picture_gets_fine_again)
+{
+    constexpr size_t kMost = 150'000;
+    const auto pages = TextPages(k1080);
+    for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software }) {
+        H264Encoder encoder(k1080, 10'000'000, kind);
+        CHECK(encoder.SaysHowCoarse());
+        H264Decoder decoder(k1080);
+        std::vector<uint8_t> nv12;
+        size_t largest = 0, all = 0;
+        int keys = 0;
+        double off = 0;
+        for (uint64_t frame = 0; frame < 120; ++frame) {
+            const auto& drawn = pages[frame / 30];
+            bool key = frame == 0;
+            const Bytes data = encoder.Encode(drawn, 1'000'000'000'000 + frame * 33'333, key, kMost);
+            largest = std::max(largest, data.size());
+            all += data.size();
+            keys += key;
+            CHECK(decoder.Decode(data, frame * 33'333, nv12) || WaitFor([&] { return decoder.TakeLate(nv12); }));
+            if (frame % 30 != 29) continue;
+            // How far a pixel is from what was drawn, on average, after a second of the same page.
+            double sum = 0;
+            const size_t count = size_t(k1080.width) * k1080.height;
+            for (size_t i = 0; i < count; i += 7) sum += std::abs(drawn[i] - nv12[i]);
+            off = std::max(off, sum / double(count / 7));
+        }
+        std::printf("      %s: the largest frame %zu KB, %d key frames, %.1f Mbit/s, a pixel is off by %.1f after a second\n",
+            winrt::to_string(encoder.Name()).c_str(), largest / 1024, keys, double(all) * 8 / 4e6, off);
+        CHECK(largest <= kMost);
+        CHECK(keys >= 2 && keys <= 6); // The first, and one for a new page, unless it fits as it is.
+        CHECK(off < 12);
+    }
+}
+
+// Small text that scrolls up 6 lines of pixels with every picture. The encoder of Windows looks for what moved only
+// close by: after 5 pictures that were skipped its frame costs what a whole new picture does. The sender counts on
+// that, and does not skip with it: a picture that is as coarse as it gets is a small frame instead. What the encoder
+// of the GPU does is only printed: they differ.
+TEST(the_encoder_of_windows_does_not_find_again_what_moved_while_pictures_were_skipped)
 {
     const auto pages = TextPages(k1080);
-    for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software })
-        for (const int mode : { -1, 3 }) {
-            H264Encoder encoder(k1080, 10'000'000, kind);
-            std::printf("  %s mode %d\n  %s\n", winrt::to_string(encoder.Name()).c_str(), mode, encoder.Probe(-1, -1).c_str());
-            uint64_t n = 0;
-            for (const int qp : { 20, 30, 40, 46, 48, 51, 26 }) {
-                std::printf("   qp %d:%s", qp, encoder.Probe(qp, n ? -1 : mode).c_str());
-                for (int i = 0; i < 6; ++i, ++n) {
-                    bool key = i == 3;
-                    auto picture = pages[i < 3 ? 0 : 1];
-                    std::rotate(picture.begin(), picture.begin() + ptrdiff_t(1920 * 6 * (n % 50)), picture.begin() + 1920 * 1080);
-                    const Bytes data = encoder.Encode(picture, 1'000'000 + n * 33'333, key);
-                    std::printf(" %s%zu", key ? "K" : "", data.size() / 1024);
-                }
-                std::printf("\n");
-            }
-        }
+    for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software }) {
+        H264Encoder encoder(k1080, 2'400'000, kind);
+        uint64_t n = 0;
+        const auto frame = [&](int skipped, bool coarsest) {
+            n += uint64_t(skipped) + 1;
+            const auto& page = pages[0];
+            auto nv12 = page;
+            const size_t width = k1080.width, rows = k1080.height, up = size_t(n * 6 % rows);
+            for (size_t y = 0; y < rows; ++y) std::copy_n(page.begin() + ptrdiff_t((y + up) % rows * width), width, nv12.begin() + ptrdiff_t(y * width));
+            bool key = n == 1;
+            return encoder.Encode(nv12, 1'000'000 + n * 33'333, key, 100'000, coarsest).size();
+        };
+        const size_t whole = frame(0, false);
+        for (int i = 0; i < 20; ++i) frame(0, false);
+        const size_t coarsest = frame(0, true), afterSkipped = std::max(frame(5, false), frame(5, false));
+        std::printf("      %s: a whole picture %zu KB, one that is as coarse as it gets %zu KB, one after 5 that were skipped %zu KB\n",
+            winrt::to_string(encoder.Name()).c_str(), whole / 1024, coarsest / 1024, afterSkipped / 1024);
+        if (encoder.OnGpu()) continue;
+        CHECK(afterSkipped > whole / 2);
+        CHECK(coarsest < whole / 5);
+        CHECK(encoder.SkippingGainsNothing());
+    }
+}
+
+// The encoder of Windows as all of them were before: it keeps to the bit rate by itself, and a frame is as large as
+// it likes.
+TEST(the_encoder_of_before_is_still_there)
+{
+    const auto pages = TextPages(k1080);
+    H264Encoder encoder(k1080, 10'000'000, H264Encoder::Kind::SoftwareAsBefore);
+    CHECK(!encoder.SaysHowCoarse());
+    CHECK(encoder.IsAsFineAsItGets());
+    size_t largest = 0;
+    for (uint64_t frame = 0; frame < 60; ++frame) {
+        bool key = frame == 0;
+        largest = std::max(largest, encoder.Encode(pages[frame / 30], 1'000'000 + frame * 33'333, key, 100'000).size());
+    }
+    std::printf("      the largest frame %zu KB\n", largest / 1024);
+    CHECK(largest > 200'000);
 }
 
 TEST(the_encoder_gives_every_picture_at_once_and_as_it_was_drawn)
@@ -366,21 +430,22 @@ TEST(the_encoder_keeps_to_its_bit_rate_and_follows_a_new_one)
     for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software }) {
         H264Encoder encoder(k720, 6'000'000, kind);
         uint64_t frame = 0;
-        const auto bits = [&](int seconds) {
+        // most: bytes that a frame may have, as the sender says it: what the link carries in a fifth of a second. All
+        // of the picture is another twice a second, and such a picture is then a key frame that nobody asked for.
+        const auto bits = [&](int seconds, size_t most) {
             size_t bytes = 0;
             for (int i = 0; i < seconds * 30; ++i, ++frame) {
                 bool key = frame == 0;
-                const bool may = !i && !encoder.OnGpu(); // It was opened again.
-                bytes += encoder.Encode(pages[frame / 15 % pages.size()], frame * 33'333, key).size();
-                CHECK(key == (frame == 0) || may);
+                bytes += encoder.Encode(pages[frame / 15 % pages.size()], frame * 33'333, key, most).size();
+                CHECK(key || frame);
             }
             return double(bytes) * 8 / seconds;
         };
-        bits(1);
-        const double fast = bits(2);
+        bits(1, 100'000);
+        const double fast = bits(2, 100'000);
         encoder.SetBitRate(1'500'000);
-        bits(1);
-        const double slow = bits(2);
+        bits(1, 62'500);
+        const double slow = bits(2, 62'500);
         std::printf("      %s: %.1f Mbit/s of 6, then %.1f of 1.5\n", winrt::to_string(encoder.Name()).c_str(), fast / 1e6, slow / 1e6);
         CHECK(fast < 9'000'000);
         CHECK(slow < 3'500'000 && slow < fast);
@@ -682,6 +747,7 @@ TEST(when_the_network_falls_behind_pictures_are_skipped_and_not_queued)
 TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
 {
     Script script(kUse, 16 * 1024);
+    script.pings = true; // It takes longer than the 6 seconds of silence after which the sender ends the connection.
     script.bytesPerSecond = 2'500'000 / 8;
     const auto pages = TextPages(k720);
     // Another page every 60 pictures, and a bar that moves.
@@ -719,17 +785,17 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_has
 {
     constexpr int kFast = 16'000'000 / 8, kSlow = 4'000'000 / 8; // Bytes a second.
     constexpr size_t kEach = 10; // Seconds before, in and after the slow time.
-    // Not in `bun run check`: the sender for Windows fails it. Tried on a Windows PC by the reviewer of Task
-    // P7.SS6.SH1.T4, it was 1563 ms late and lost the connection 4 times. `bun run slow` runs it; making it pass is Task
-    // P7.SS6.SH1.T6.
+    // It measures time, so it never runs beside other tests: `bun run check` runs it alone after them, and `bun run
+    // slow` only it. Run with the others it says so and passes.
     if (!GetEnvironmentVariableW(L"DESKCAM_SLOW_WAY", nullptr, 0)) {
-        std::printf("      NOT RUN: only with bun run slow\n");
+        std::printf("      NOT RUN: only alone, at the end of bun run check and with bun run slow\n");
         return;
     }
     const auto pages = TextPages(k1080);
+    int failed = 0;
     for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software }) {
         Script script(Join({ WelcomeMessage(), CameraMessage(k1080, true) }), 16 * 1024);
-        script.pings = true;
+        script.pings = true; // Or the sender ends the connection every 6 seconds, as it did in this test at first.
         script.mostAtOnce = kFast / 100;
         script.bytesPerSecond = kFast;
         const uint64_t begin = Us();
@@ -753,7 +819,7 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_has
         script.bytesPerSecond = kFast;
         Sleep(DWORD(kEach * 1000));
         const auto frames = script.Frames();
-        const int lost = script.Count("ended");
+        const bool lost = script.Count("ended") != 0;
         std::string events;
         for (const auto& e : script.Events())
             if (e != "ping") events += " " + e;
@@ -792,13 +858,13 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_has
         for (size_t i = 2 * kEach; i < 2 * kEach + 5; ++i) again = std::max(again, seconds[i].bytes);
         std::printf("      %d pictures; never more than %d ms late; the picture shown never older than %d ms\n", int(frames.size()), int(late / 1000), int(old / 1000));
         std::printf("      usually %.1f Mbit/s in a second before the slow time, and %.1f within 5 seconds after it\n", double(usual) * 8 / 1e6, double(again) * 8 / 1e6);
-        std::printf("      the connection:%s\n", events.c_str());
-        CHECK_EQ(lost, 0);
-        CHECK(frames.size() > 30);
-        CHECK(late < 500'000);
-        CHECK(old < 500'000);
-        CHECK(again * 3 >= usual * 2);
+        std::printf("      the connection, without its pings:%s\n", events.c_str());
+        // Both encoders are measured before the test fails for one of them.
+        const bool good = !lost && frames.size() > 30 && late < 500'000 && old < 500'000 && again * 3 >= usual * 2;
+        std::printf("      %s\n", good ? "as promised" : "NOT as promised");
+        failed += !good;
     }
+    CHECK_EQ(failed, 0);
 }
 
 // The app's own receiver

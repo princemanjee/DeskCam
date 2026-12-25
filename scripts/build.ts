@@ -86,8 +86,9 @@ if (process.argv.includes("--test")) {
   }
   if (failed) process.exit(1);
 }
-if (process.argv.includes("--slow")) {
-  process.env.DESKCAM_SLOW_WAY = "1"; // Without it the test says that it was not run: it is not in `bun run check`.
+// The sender on a way that gets slow. After the other tests and never beside them: it measures time.
+if (process.argv.includes("--test") || process.argv.includes("--slow")) {
+  process.env.DESKCAM_SLOW_WAY = "1"; // Without it the test says that it was not run.
   run([join(out, "sender_tests.exe"), "on_a_way_that_gets_slow"]);
 }
 if (process.argv.includes("--e2e")) {

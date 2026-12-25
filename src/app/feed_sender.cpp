@@ -393,7 +393,15 @@ FeedSender::Load FeedSender::LoadOf()
         // Whether BytesOut counts what was sent twice is not documented. If it is ever more than there was, it does.
         if (info.BytesOut > c.handedOver) c.countsTwice = true;
         const uint64_t notYet = uint64_t(info.BytesInFlight) + (c.countsTwice ? info.BytesRetrans : 0);
-        load.delivered = std::min(c.handedOver, info.BytesOut > notYet ? info.BytesOut - notYet : 0);
+        // BytesOut also runs ahead with nothing sent again. In the tests, against a receiver on this PC that takes
+        // 16 KB at a time, it counted 324 bytes or a multiple of that more with most frames, and was 100 KB ahead of
+        // what the sender had given it after 15 seconds. From then on nothing ever seemed to wait, and no picture was
+        // skipped. It cannot have delivered more than it was given, so by as much as it ever said so, it is ahead.
+        // That is all of it only at a moment when nothing waits: while something does, it may be further ahead than
+        // is known, and then less seems to wait than does.
+        const uint64_t said = info.BytesOut > notYet ? info.BytesOut - notYet : 0;
+        if (said > c.handedOver + c.ahead) c.ahead = said - c.handedOver;
+        load.delivered = said > c.ahead ? said - c.ahead : 0;
         if (info.MinRttUs < 10'000'000) load.roundTrip = info.MinRttUs / 1e6;
     }
     load.waiting = c.handedOver - load.delivered;
@@ -412,8 +420,14 @@ void FeedSender::Prepare(Size size)
     try {
         encoder_ = std::make_unique<H264Encoder>(size, bits, kind_);
     } catch (const winrt::hresult_error&) {
-        // Picture() finds out.
+        return; // Picture() finds out.
     }
+    // An encoder that keeps to the bit rate by itself makes frames of any size, and with those the rules of before
+    // do better: with the new ones the picture was a second old on a slow link.
+    if (encoder_->SaysHowCoarse() || rulesOfBefore_) return;
+    rulesOfBefore_ = true;
+    rate_ = BitRate(BitRate::Rules::AsBefore);
+    encoder_->SetBitRate(rate_.Bits(MostBits(size)));
 }
 
 // Sends the newest picture when it is time, unless too much is still on its way: then it is skipped, and never
@@ -426,14 +440,25 @@ void FeedSender::Picture()
     dueAt_ = std::max(dueAt_ + kFrameUs, now - kFrameUs); // Late ones are not made up for.
 
     const Load load = LoadOf();
-    const bool behind = load.waiting >= rate_.MayWait(load.roundTrip);
-    rate_.Look(now / 1e6, load.delivered, behind);
-    if (behind) return;
+    // With an encoder that does not find again what moved while pictures were skipped, the frame after them is as
+    // large as a whole new picture, and that one makes pictures wait again: with the encoder of Windows and text that
+    // scrolls, 4 pictures a second came on a slow link, each a whole one. With such an encoder the picture is not
+    // skipped but made as coarse as it gets: its frame is small then, because the picture before it is still near.
+    // Not on a link that stands still: there every frame only waits. And when two large frames wait beside what may
+    // wait anyway, it did not help, and pictures are skipped.
+    const uint64_t mayWait = rate_.MayWait(load.roundTrip);
+    const bool behind = load.waiting >= mayWait;
+    rate_.Look(now / 1e6, load.delivered, behind, load.waiting >= rate_.MuchWaits(load.roundTrip));
+    const bool moves = load.delivered > c.delivered;
+    c.delivered = load.delivered;
+    const bool coarsest = behind && moves && encoder_ && encoder_->SkippingGainsNothing() && load.waiting < mayWait + 2 * rate_.LargestFrame();
+    if (behind && !coarsest) return;
 
     const Size size = *c.wanted;
     if (pictures_->Next(size, nv12_)) repeats_ = 0;
-    // Again for a second, because the first one after a change is coarse. Then a still picture costs nothing.
-    else if (!c.needsKey && ++repeats_ > int(kFramesPerSecond)) return;
+    // Again for a second, because the first one after a change is coarse, and after that until it is as fine as it
+    // gets on this link, however long that takes. Then a still picture costs nothing.
+    else if (!c.needsKey && ++repeats_ > int(kFramesPerSecond) && (!encoder_ || encoder_->IsAsFineAsItGets())) return;
 
     Prepare(size);
     if (!encoder_) return EncoderFailed();
@@ -441,7 +466,9 @@ void FeedSender::Picture()
     bool key = c.needsKey;
     Bytes data;
     try {
-        data = encoder_->Encode(nv12_, lastTime_, key);
+        // No frame is larger than the link carries in a fifth of a second: a larger one makes the picture late by
+        // itself, however empty the link is.
+        data = encoder_->Encode(nv12_, lastTime_, key, encoder_->SaysHowCoarse() ? size_t(rate_.LargestFrame()) : SIZE_MAX, coarsest);
     } catch (const winrt::hresult_error&) {
         return EncoderFailed();
     }
@@ -459,7 +486,7 @@ void FeedSender::Picture()
 void FeedSender::EncoderFailed()
 {
     encoder_ = nullptr;
-    kind_ = H264Encoder::Kind::Software;
+    if (kind_ == H264Encoder::Kind::Any) kind_ = H264Encoder::Kind::Software;
     link_->needsKey = true;
     if (++encoderFailures_ < kMaxEncoderFailures) return;
     Goodbye(CloseReason::Codec);

@@ -12,6 +12,8 @@ constexpr double kAfterSkipped = 0.6; // Of the largest frame there may be.
 constexpr double kForgetting = 0.98;  // Of what is known, with every frame.
 constexpr double kWorthIt = 0.8;      // Of a frame: what it may cost at most when it is made again.
 constexpr double kStill = 1.5;        // Of the largest frame: what one may be that makes a still picture finer.
+constexpr double kNotFound = 0.6;     // Of a whole picture: a frame after skipped pictures that costs more found nothing again,
+constexpr double kFound = 0.3;        // and one that costs less found it.
 
 // So many steps make a frame smaller by so many times.
 int Steps(double times) { return int(std::ceil(std::log(times) / -std::log(kSmallerByStep))); }
@@ -31,14 +33,16 @@ double Coarseness::Room(bool still) const
 // What a picture in which everything is new would cost at this step. 0: not known.
 double Coarseness::Whole(int step) const { return whole_ * std::pow(kSmallerByStep, step - wholeAt_); }
 
-void Coarseness::Next(uint64_t microseconds, size_t most)
+void Coarseness::Next(uint64_t microseconds, size_t most, bool coarsest)
 {
     most_ = most;
+    if (coarsest) step_ = kCoarsest, finer_ = 0;
     passed_ = last_ && microseconds > last_ ? std::min(double(microseconds - last_) / 1e6, 1.0) : 0;
     last_ = microseconds;
     // After pictures that were skipped so much has moved that the encoder finds little of it again, and the frame
     // costs nearly what a new picture does. One like that would be the next to make pictures wait.
     const int skipped = int(passed_ * 30 + 0.5) - 1;
+    skipped_ = std::max(skipped, 0);
     if (skipped <= 0) return;
     finer_ = 0;
     if (skipped == 1 || !whole_) step_ += 2 * std::min(skipped, 4);
@@ -72,6 +76,14 @@ void Coarseness::Made(size_t bytes, bool isKey)
 {
     const double size = double(bytes);
     const int used = step_;
+    // Whether the encoder found again what moved while pictures were skipped. A key frame says nothing about that,
+    // and after one picture little has moved.
+    if (!isKey && skipped_ >= 2 && keyFrame_ > 0) {
+        const double whole = keyFrame_ * std::pow(kSmallerByStep, used - keyFrameAt_);
+        if (size > whole * kNotFound) gainsNothing_ = true;
+        else if (size < whole * kFound) gainsNothing_ = false;
+    }
+    skipped_ = 0;
     // What is known of a whole new picture: a key frame is one, a frame after a finer step is the tenth of one for
     // each step, and no frame is more than one. It is forgotten bit by bit, because the picture may be another by now,
     // but not while nothing moves: it is the same picture then, and forgetting what it costs would make a step finer

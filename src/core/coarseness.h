@@ -17,7 +17,8 @@ public:
     // 100 KB: at 46, where Linux and the Mac stop, it is 140 to 190 KB.
     static constexpr int kFinest = 13, kCoarsest = 51, kFirst = 34;
 
-    explicit Coarseness(uint32_t bitRate) : bitRate_(bitRate) {}
+    // skippingGainsNothing: what is known of the encoder before it has made a frame; see SkippingGainsNothing().
+    explicit Coarseness(uint32_t bitRate, bool skippingGainsNothing = false) : bitRate_(bitRate), gainsNothing_(skippingGainsNothing) {}
 
     // Bits a second. May change at any time.
     void SetBitRate(uint32_t bits) { bitRate_ = bits; }
@@ -26,9 +27,13 @@ public:
     // Nothing is gained by sending a picture that stands still once more: it is at the finest step, or the next step
     // would be a frame larger than one may be on this link.
     bool IsAsFineAsItGets() const;
+    // After pictures that were skipped, the last frame cost what a whole new picture does: the encoder did not find
+    // again what had moved. Then skipping makes the next frame large, and that one makes pictures wait again.
+    bool SkippingGainsNothing() const { return gainsNothing_; }
 
-    // Call before a picture is encoded; Step() is then for it. most: bytes that its frame may have.
-    void Next(uint64_t microseconds, size_t most);
+    // Call before a picture is encoded; Step() is then for it. most: bytes that its frame may have. coarsest: too
+    // much waits on the link, and this picture is as coarse as it gets.
+    void Next(uint64_t microseconds, size_t most, bool coarsest = false);
     // The frame is larger than it may be. True: the same picture is to be encoded again, as a key frame, at what
     // Step() is now. tries: how often this picture was encoded again already.
     bool Again(size_t size, bool isKey, size_t most, int tries);
@@ -50,6 +55,8 @@ private:
     int wholeAt_ = 0;        // at this step.
     double keyFrame_ = 0;    // Bytes of the last key frame,
     int keyFrameAt_ = 0;     // at this step. Not forgotten.
+    int skipped_ = 0;        // Pictures that were skipped before this one.
+    bool gainsNothing_;
 };
 
 }

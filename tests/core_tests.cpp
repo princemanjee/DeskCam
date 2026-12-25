@@ -522,6 +522,48 @@ TEST(with_fewer_bits_it_gets_coarser_and_with_more_finer_again)
     CHECK(s.how.Step() <= fine + 2);
 }
 
+// Some encoders find a picture again that has moved while pictures were skipped, and their next frame is small. The
+// one of Windows does not: its frame then costs what a whole new picture does, which makes the next pictures wait, so
+// skipping feeds itself. The sender has to know which kind it has.
+TEST(it_is_seen_when_a_frame_after_skipped_pictures_costs_a_whole_picture)
+{
+    Coarseness how(2'400'000);
+    uint64_t time = 1000;
+    const auto send = [&](int skipped, double share) {
+        time += MadeUpSender::kEach * uint64_t(skipped + 1);
+        how.Next(time, 100'000);
+        how.Made(size_t(double(MadeUpSender::Whole(how.Step())) * share), false);
+    };
+    how.Next(time, SIZE_MAX);
+    how.Made(MadeUpSender::Whole(how.Step()), true); // What a whole picture costs is known from a key frame.
+    CHECK(!how.SkippingGainsNothing());
+    for (int i = 0; i < 30; ++i) send(0, 0.03);
+    send(5, 0.05); // Found again.
+    CHECK(!how.SkippingGainsNothing());
+    send(5, 0.95);
+    CHECK(how.SkippingGainsNothing());
+    for (int i = 0; i < 30; ++i) send(0, 0.03);
+    send(1, 0.03); // One picture is too few to say.
+    CHECK(how.SkippingGainsNothing());
+    send(5, 0.05);
+    CHECK(!how.SkippingGainsNothing());
+}
+
+// For an encoder like that: a picture that is not skipped while too much waits costs as little as it can.
+TEST(a_picture_is_as_coarse_as_it_gets_when_it_is_told_so_and_finer_again_afterwards)
+{
+    MadeUpSender s(6'000'000);
+    s.Send(150);
+    const int fine = s.how.Step();
+    CHECK(fine < Coarseness::kCoarsest - 8);
+    s.time += MadeUpSender::kEach;
+    s.how.Next(s.time, 100'000, true);
+    CHECK_EQ(s.how.Step(), Coarseness::kCoarsest);
+    s.how.Made(2'000, false);
+    s.Send(150);
+    CHECK(s.how.Step() <= fine + 2);
+}
+
 TEST(the_time_in_the_squares_is_read_back_and_a_wrong_square_is_seen)
 {
     constexpr uint64_t time = 1'766'600'000'123;
