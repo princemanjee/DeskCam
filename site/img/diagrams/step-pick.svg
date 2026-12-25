@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" width="280" height="150">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<rect x="2" y="2" width="276" height="146" rx="14" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<rect x="20" y="24" width="84" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="20" y="48" width="66" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="12" y="68" width="112" height="30" rx="8" style="fill:var(--orange)"/>
+<rect x="20" y="80" width="60" height="7" rx="3.5" style="fill:var(--on-orange)"/>
+<rect x="20" y="112" width="90" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="20" y="130" width="58" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="138" y="18" width="124" height="114" rx="10" style="fill:var(--well)"/>
+<rect x="210" y="18" width="52" height="34" rx="1" style="fill:var(--yellow)"/>
+<circle cx="180" cy="86" r="19" style="fill:var(--teal)"/>
+<circle cx="210" cy="94" r="25" style="fill:var(--orange)"/>
+<path d="M100 84v25l6 -5l4 10l5 -2l-4 -10h8z" style="fill:var(--ink);stroke:var(--glass-solid);stroke-width:2;stroke-linejoin:round"/>
+</svg>

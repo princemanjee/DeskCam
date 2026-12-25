@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" width="280" height="150">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<rect x="2" y="8" width="104" height="60" rx="10" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<rect x="12" y="19" width="44" height="7" rx="3.5" style="fill:var(--rule)"/>
+<circle cx="54" cy="47" r="13" style="fill:var(--teal)"/>
+<rect x="2" y="82" width="104" height="60" rx="10" style="fill:var(--glass-solid);stroke:var(--orange);stroke-width:1.5"/>
+<rect x="12" y="93" width="44" height="7" rx="3.5" style="fill:var(--rule)"/>
+<circle cx="54" cy="121" r="13" style="fill:var(--orange)"/>
+<path d="M112 38H122Q134 38 134 50V62" style="fill:none;stroke:var(--rule);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M112 112H122Q134 112 134 100V75" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M134 75L158 75M158 75L151.4 79.5M158 75L151.4 70.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="166" y="27" width="112" height="84" rx="14" style="fill:var(--glass-solid);stroke:var(--ink);stroke-width:1.5"/>
+<circle cx="222" cy="69" r="31" style="fill:var(--well)"/>
+<circle cx="222" cy="69" r="20" style="fill:var(--orange)"/>
+<path d="M200 124H244" style="fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

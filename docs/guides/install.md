@@ -2,6 +2,8 @@
 
 [Quick Start](quick-start.md) | **Install** | [User Guide](user-guide.md) | [Developer Guide](developer-guide.md)
 
+![Artwork: an open box of frosted glass with a teal disc above it.](../../site/img/guide-install.webp)
+
 How to install, update and remove DeskCam, and what the security warnings mean.
 
 | | Windows 11 | Mac |
