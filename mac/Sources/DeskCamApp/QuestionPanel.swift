@@ -21,14 +21,13 @@ final class QuestionPanel: NSObject, NSWindowDelegate {
         let allow = button("Allow", #selector(allow))
         let refuse = button("Refuse", #selector(refuse))
         refuse.keyEquivalent = "\r"
-        let buttons = NSStackView(views: [allow, refuse])
+        let buttons = NSStackView(views: [NSView(), allow, refuse]) // the empty one pushes them to the right
         let all = NSStackView(views: [question, more, buttons])
         all.orientation = .vertical
         all.alignment = .leading
         all.spacing = 12
         all.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-        for text in [question, more] { text.widthAnchor.constraint(equalToConstant: 360).isActive = true }
-        buttons.trailingAnchor.constraint(equalTo: all.trailingAnchor, constant: -20).isActive = true
+        for part in [question, more, buttons] { part.widthAnchor.constraint(equalToConstant: 360).isActive = true }
 
         window.title = "DeskCam"
         window.contentView = all

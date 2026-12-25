@@ -49,16 +49,23 @@ import Testing
         }
     }
 
+    /// Settings that leave no file behind. That the real ones last is shown by `bun run e2e`.
+    final class Memory: UserDefaults, @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [String: Any] = [:]
+        override func dictionary(forKey key: String) -> [String: Any]? { lock.withLock { values[key] as? [String: Any] } }
+        override func set(_ value: Any?, forKey key: String) { lock.withLock { values[key] = value } }
+    }
+
     final class Setup: @unchecked Sendable {
         let answers = Answers()
         let screen = Screen()
         let allowed: AllowedMachines
         let receiver: FeedReceiver
         let port = Setup.freePort()
-        private let suite = "deskcam-test-\(UUID().uuidString)"
 
         init(allow: Bool = true, inUse: Bool = true, limits change: (inout FeedReceiver.Limits) -> Void = { _ in }) {
-            allowed = AllowedMachines(settings: UserDefaults(suiteName: suite)!)
+            allowed = AllowedMachines(settings: Memory())
             if allow { allowed.add(.init(id: "nMAC", user: 7, name: "example-mac")) }
             var limits = FeedReceiver.Limits()
             change(&limits)
@@ -103,10 +110,7 @@ import Testing
 
         var why: String? { receiver.current.why }
 
-        func finish() {
-            receiver.stopAndWait()
-            UserDefaults.standard.removePersistentDomain(forName: suite)
-        }
+        func finish() { receiver.stopAndWait() }
     }
 
     static func pause(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }

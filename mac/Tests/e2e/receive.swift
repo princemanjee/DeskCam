@@ -157,6 +157,21 @@ func answers(_ port: UInt16) -> Bool {
     check(gap < 0.12 && seen.allSatisfy { $0.bar != nil || $0.isBlack }, "never still for more than \(Int(gap * 1000)) ms")
     if let at = CommandLine.arguments.firstIndex(of: "--pictures") { try await save(preview, CommandLine.arguments[at + 1] + "/preview.png") }
 
+    // Not in `bun run e2e`, because it takes the whole monitor for some seconds.
+    if CommandLine.arguments.contains("--full-screen") {
+        print("full screen")
+        preview.standardWindowButton(.zoomButton)?.performClick(nil)
+        check(await until(5) { preview.styleMask.contains(.fullScreen) && preview.frame == preview.screen?.frame }, "the green button: \(preview.frame)")
+        await pause(1)
+        from = receiver.received.frames
+        await pause(1)
+        check(receiver.received.frames - from > 25, "\(receiver.received.frames - from) pictures in a second")
+        if let at = CommandLine.arguments.firstIndex(of: "--pictures") { try await save(preview, CommandLine.arguments[at + 1] + "/full-screen.png") }
+        preview.toggleFullScreen(nil)
+        check(await until(5) { !preview.styleMask.contains(.fullScreen) }, "and back")
+        await pause(1)
+    }
+
     print("1920x1080")
     _ = titles(app)
     check(press(app.menu, "1920 x 1080"), "chosen in the menu")
