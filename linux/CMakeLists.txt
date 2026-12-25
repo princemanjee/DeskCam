@@ -29,3 +29,19 @@ target_include_directories(composer_tests PRIVATE src)
 target_link_libraries(composer_tests PRIVATE core ${YUV})
 target_compile_options(composer_tests PRIVATE -fsanitize=address,undefined)
 target_link_options(composer_tests PRIVATE -fsanitize=address,undefined)
+
+add_library(camera STATIC src/composer.cpp src/loopback.cpp)
+target_include_directories(camera PUBLIC src)
+target_link_libraries(camera PUBLIC core ${YUV})
+
+add_executable(device_tests tests/device_tests.cpp)
+target_link_libraries(device_tests PRIVATE camera)
+
+# These two need the camera device, so `bun run linux:e2e` runs them, in a virtual machine.
+add_executable(camera_tool tests/camera_tool.cpp)
+target_link_libraries(camera_tool PRIVATE camera)
+
+add_executable(loopback_tests tests/loopback_tests.cpp)
+target_link_libraries(loopback_tests PRIVATE camera)
+target_compile_definitions(loopback_tests PRIVATE "CAMERA_TOOL=\"$<TARGET_FILE:camera_tool>\"")
+add_dependencies(loopback_tests camera_tool)
