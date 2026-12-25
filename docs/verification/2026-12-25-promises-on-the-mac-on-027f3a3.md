@@ -1,5 +1,7 @@
 # Promises on the Mac, on 027f3a3: Try it results, 2026-12-25
 
+**Later the same day:** N12 passed twice on `ca03520`, with the screen unlocked. See [P1.SS2.SH1.T6](P1.SS2.SH1.T6.md).
+
 Mac Studio, macOS 27.2.1, one 1920x1080 monitor, not Retina. Head `027f3a3`, with `main` merged in. `bun run check`: 87 Swift and 104 other tests pass. `bun run e2e` was run twice. The test copy did all the pressing, and no test app or window is left open. The owner's running DeskCam was not touched.
 
 | Promise | Result | How it was shown |

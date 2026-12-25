@@ -2,7 +2,7 @@
 
 Mac Studio, macOS 27.2.1. The merge of `origin/main` into `fleet/cmd/P1.SS2.SH1.T2`, on top of `027f3a3`. `origin/main` was merged twice: at `e3d350d`, and then at `a89f33f`, which changed the Linux section and the Windows DLL check. `bun run check` on the final merge: 98 Swift and 104 other tests pass. `bun run e2e` on the final merge, 72 seconds (86 on the first merge): 168 checks pass and 2 fail. Both failures are the N12 picker checks (*the second time the picker opens*, and *macOS shows its panel for this app*), the same as before the merge. The receive, camera, send, N5 and full-screen checks all pass, and the receive check that flaked earlier passed again (62 of its own, 0 others).
 
-The N12 failure is still open; see *Promises on the Mac, on 027f3a3* above.
+The N12 failure is still open; see *Promises on the Mac, on 027f3a3* above. (Later the same day it passed: see [P1.SS2.SH1.T6](P1.SS2.SH1.T6.md).)
 
 Then `replayd` (macOS's capture service) was restarted with `killall replayd`, as the owner approved, and macOS started it again at once (new process). `bun run e2e` was run again, 72 seconds: the same 168 checks pass and the same two N12 checks fail. The restart did not change the picker's behaviour.
 
