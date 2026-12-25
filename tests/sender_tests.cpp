@@ -777,6 +777,29 @@ TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
     }));
 }
 
+// If the encoder of Windows cannot be told how coarse a picture is, the sender is as it was before: the encoder keeps
+// to the bit rate by itself, and the bit rate has the rules of before. No PC is known where that is so; a test can ask
+// for it.
+TEST(with_an_encoder_that_keeps_to_the_bit_rate_by_itself_the_sender_is_as_before)
+{
+    Script script(kUse, 16 * 1024);
+    script.pings = true;
+    script.bytesPerSecond = 2'500'000 / 8;
+    const auto pages = TextPages(k720);
+    Pc pc(script.port, [&, n = 0](Size, std::vector<uint8_t>& nv12) mutable { nv12 = pages[size_t(++n / 60) % pages.size()]; return true; },
+        [](SenderOptions& o) { o.encoder = H264Encoder::Kind::SoftwareAsBefore; });
+    CHECK(script.WaitForMoreThan(5));
+    const auto from = script.Frames().size();
+    Sleep(3000);
+    const auto frames = script.Frames();
+    size_t largest = 0;
+    uint64_t late = 0;
+    for (size_t i = from; i < frames.size(); ++i) largest = std::max(largest, frames[i].bytes), late = std::max<uint64_t>(late, frames[i].arrived - frames[i].time);
+    std::printf("      %zu pictures in 3 seconds, the largest frame %zu KB, at most %llu ms old\n", frames.size() - from, largest / 1024, late / 1000);
+    CHECK(frames.size() - from > 30);
+    CHECK_EQ(script.Count("ended"), 0);
+}
+
 // The same way as in linux/tests/slow_way_tests.cpp and in SlowWayTests.swift on the Mac: 16 Mbit/s, then 4 for 10
 // seconds, then 16 again, at 1920x1080, with all of the picture another every 5 seconds. Here the way is slow where
 // it is read, nothing on it takes 32 ms, and the frames are not decoded: a frame is late from when it was made to

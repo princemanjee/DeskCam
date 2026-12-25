@@ -1,7 +1,8 @@
 // Builds DeskCam. On a Mac this is scripts/build-mac.ts, on Linux scripts/build-linux.ts;
 // on Windows, with the Visual Studio C++ tools:
 //   bun run build   build only
-//   bun run check   build, then the tests that need no setup and show nothing on screen
+//   bun run check   build, then the tests that need no setup and show nothing on screen; the last of them alone,
+//                   for a minute: the sender on a way that gets slow
 //   bun run slow    build, then only the test of the sender on a way that gets slow, with its table
 //   bun run e2e     build, capture test windows, then drive a test copy of the app and its camera
 //                   (needs DeskCam.exe --install once; a running DeskCam is left alone)

@@ -193,7 +193,8 @@ void H264Encoder::OpenSoftware(bool saysHowCoarse)
     Shutdown();
     name_ = L"Windows";
     // It looks for what moved only close by: text that scrolled 18 lines of pixels up, which is 3 pictures, it does
-    // not find again, and the frame costs what a whole new picture does. Those of GPUs found it after 12 pictures.
+    // not find again, and the frame costs what a whole new picture does. The encoder of the one GPU that was tried
+    // found it after 6 pictures.
     searchesNear_ = true;
     Open(winrt::create_instance<IMFTransform>(CLSID_MSH264EncoderMFT, CLSCTX_INPROC_SERVER), saysHowCoarse);
     if (!saysHowCoarse) {

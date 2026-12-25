@@ -221,7 +221,7 @@ TEST(a_link_that_keeps_up_gets_more_bit_by_bit)
     CHECK(steps > 3);
 }
 
-// From here on, the rules that the sender for Linux chooses.
+// From here on, the rules that the senders for Linux and Windows choose.
 
 // The link was full at 2 Mbit/s, kept up, and was empty for two seconds. Then it falls behind while it carries 8.
 // Only that counts: what it carried before the empty time is from another moment, and would make it look slow.
