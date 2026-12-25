@@ -3,11 +3,12 @@
 //   desktop_tests <folder of app.js and the others> <deskcam> <way>
 // The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
 // `copies` (two cameras, for DeskCam and its test copy), `receive` (the same with the tray, and with a system that only
-// pretends to sleep) or `missing` (no camera module).
+// pretends to sleep) or `missing` (no camera module). `x11` is another desktop: inside of x11.sh, with our own list.
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "desktop.h"
 #include "instance.h"
+#include "x11_window.h"
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -17,6 +18,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSettings>
 #include <QStandardPaths>
 #include <cmath>
 #include <set>
@@ -582,6 +584,55 @@ TEST(missing_camera_says_what_to_run_and_the_window_goes_on)
     CHECK(Within(5s, [] { return Stream() == "running"; }));
     Click(kQuit);
     CHECK(deskcam.Ends());
+}
+
+// The brightness of the camera's picture in the middle of a row: so many percent down from the top.
+int Row(Reader& reader, uint32_t percent)
+{
+    std::vector<uint8_t> picture;
+    CHECK(reader.Next(&picture));
+    const size_t width = reader.Format().width;
+    return picture[reader.Format().height * percent / 100 * width + width / 2];
+}
+
+TEST(x11_a_window_picked_in_our_list_is_in_the_camera_with_and_without_its_bar)
+{
+    WaitForManager();
+    XWindow window({ .size = { 640, 360 }, .title = kTitle.toStdString(), .plain = 0xffffff });
+    constexpr Yuv white{ 235, 128, 128 };
+    {
+        Ready deskcam;
+        User(QStringLiteral("list.js"), { kTitle });
+        ExpectLines(kShown, __LINE__);
+        XWindow cover({ .x = 0, .y = 0, .size = { 1600, 1000 }, .above = true, .plain = 0xff0000 });
+        Reader app;
+        ExpectMiddle(app, white, __LINE__);
+        CHECK_EQ(Row(app, 0), 235);
+        window.Close();
+        ExpectMiddle(app, kBlackYuv, __LINE__);
+        ExpectLines("The window was closed. Choose another source.", __LINE__);
+    }
+    XWindow again({ .size = { 640, 360 }, .title = kTitle.toStdString(), .plain = 0xffffff });
+    QSettings(QStringLiteral("DeskCam"), QLatin1String(kNormalInstance.settings)).setValue(QStringLiteral("HideTitleBar"), false);
+    Ready deskcam(true);
+    User(QStringLiteral("list.js"), { kTitle });
+    Reader app;
+    ExpectMiddle(app, white, __LINE__);
+    CHECK(Row(app, 2) != 235);
+}
+
+// A real program that draws its own bar, which is red, and its own shadow.
+TEST(x11_a_bar_that_the_app_draws_stays_without_the_shadow)
+{
+    WaitForManager();
+    TestWindow window({ 640, 360 });
+    Ready deskcam;
+    User(QStringLiteral("list.js"), { kTitle });
+    ExpectLines(kShown, __LINE__);
+    Reader app;
+    ExpectMiddle(app, kBlueYuv, __LINE__);
+    CHECK_EQ(Row(app, 1), 63); // Red.
+    CHECK_EQ(Row(app, 99), kBlueYuv.y);
 }
 
 int main(int argc, char** argv)

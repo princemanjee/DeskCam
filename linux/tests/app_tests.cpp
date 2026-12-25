@@ -480,7 +480,7 @@ TEST(receive_shows_the_picture_in_the_camera_and_in_the_window)
 TEST(receive_works_into_the_window_without_the_camera)
 {
     ReceiveTest t(true, false, false);
-    t.Click(kReceive);
+    t.SwitchOn(); // And it listens.
     OtherMachine other;
     CHECK(t.Says(kReceiving + QStringLiteral("\nThe camera is not installed.\nRun this, then restart.")));
     CHECK(t.WindowIsRed());

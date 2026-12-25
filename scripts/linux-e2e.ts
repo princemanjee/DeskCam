@@ -89,6 +89,8 @@ try {
   await desktop("tray", "--tray");
   step("Using DeskCam on a desktop without a tray");
   await desktop("alone");
+  step("Using DeskCam on X11, by its own list");
+  await run(inside("source/linux/tests/x11.sh on build/desktop_tests source/linux/tests/gnome build/deskcam x11"));
   step("DeskCam beside its test copy, and without the camera module");
   await run(inside("sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback devices=2 video_nr=50,51 exclusive_caps=1,1 "
     + "card_label='DeskCam,DeskCam test copy' && sudo udevadm settle && sudo chown \"$USER\" /dev/video50 /dev/video51"));

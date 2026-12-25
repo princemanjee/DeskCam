@@ -36,4 +36,20 @@ if (process.argv.includes("--test")) {
     console.log(name);
     run(join(root, "linux/tests/session.sh"), join(out, name));
   }
+  // On an X server of their own that shows nothing, with the window manager of Xfce: with its compositor and without,
+  // side by side, because they mostly wait.
+  const runs = ["x11_tests", "x11_app_tests"].flatMap((name) => ["on", "off"].map((compositor) => {
+    const cmd = [join(root, "linux/tests/session.sh"), join(root, "linux/tests/x11.sh"), compositor, join(out, name)];
+    const p = Bun.spawn(cmd, { cwd: root, stdout: "pipe", stderr: "pipe" });
+    return { name, compositor, said: Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]) };
+  }));
+  let failed = false;
+  for (const { name, compositor, said } of runs) {
+    const [text, errors, code] = await said;
+    console.log(`${name}, compositor ${compositor}\n${text}`);
+    if (code === 0) continue;
+    console.error(`${errors}\nfailed (${code}): ${name}`);
+    failed = true;
+  }
+  if (failed) process.exit(1);
 }
