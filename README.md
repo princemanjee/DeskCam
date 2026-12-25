@@ -6,6 +6,8 @@ The owner has seen the camera working in a call app, but which one is not record
 
 Windows 11. There is also a [Mac app](#mac), which shows the picture in a preview but is not a camera yet. What it does and does not do: [docs/spec.md](docs/spec.md). Why it is built this way: [docs/adr](docs/adr).
 
+To rebuild it or fork from a certain feature: [docs/history.md](docs/history.md). Every Task and commit: [docs/breakdown.md](docs/breakdown.md). What is unfinished or untested: [docs/unfinished.md](docs/unfinished.md).
+
 ## Use
 
 1. Start `build\DeskCam.exe`. The first time, it asks to add its camera to Windows (one step, as administrator).

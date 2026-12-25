@@ -1,5 +1,7 @@
 # DeskCam v1 spec
 
+How it came about: [history.md](history.md). What is promised here but was never shown to work: [unfinished.md](unfinished.md). Every Task and commit: [breakdown.md](breakdown.md).
+
 DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a tray app for Windows 11 (build 22000 or later).
 
 ## What v1 does
@@ -19,9 +21,9 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 
 | Case | Result |
 | --- | --- |
-| The source window closes | The camera stays and turns black; a tray notification asks for another source. |
-| The source window is minimised | Windows stops drawing it, so the last picture stays until it is restored. |
-| The resolution changes | The camera is removed and added again, so a running call must select DeskCam again. |
+| The source window closes | The camera stays and turns black; a tray notification asks for another source. While Receive is on, the camera shows the other machine, and there is no notification. |
+| The source window is minimised | Windows stops drawing it, so the last picture stays until it is restored. If it was already minimised when it was chosen, or when an app opened the camera, the picture is black until then. |
+| The resolution changes | A running camera is removed and added again, so a running call must select DeskCam again. |
 | DeskCam is started twice | The running copy opens its picker. |
 | Receive is on and no machine sends | Black. The menu says that it waits, or why the last picture ended. |
 | The sending machine stops, dies, sleeps or breaks a rule | Black at once, or after 6 seconds when it only fell silent. The menu says why, and a tray notification too. |
@@ -32,7 +34,7 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 
 ## Setup
 
-Windows loads the camera's media source inside its own camera service, so the source DLL must be registered for the whole machine **once**, as administrator. DeskCam offers this at first start (`DeskCam.exe --install`); `DeskCam.exe --uninstall` undoes it. Normal use needs no administrator rights.
+Windows loads the camera's media source inside its own camera service, so the source DLL must be registered for the whole machine **once**, as administrator. DeskCam offers this at first start (`DeskCam.exe --install`), and again when its DLL is not the same as the installed one. Without it DeskCam does not start. `DeskCam.exe --uninstall` removes the DLL and its registration; the settings and the list of allowed machines stay. Normal use needs no administrator rights.
 
 ## What v1 does not do
 
@@ -43,10 +45,10 @@ Audio, effects, overlays, scenes, more than one source at a time, recording, str
 The same picture as on Windows, without the camera: a menu bar app with a live preview.
 
 - **Pick a source** with Apple's picker, also while another source is shown. Cancelling keeps the source.
-- **Follow the window**, hide its title bar (on by default, remembered), black bars, 1280x720 (default) or 1920x1080 at 30 fps.
+- **Follow the window**, hide its title bar (on by default, remembered; limits: see the README), black bars, 1280x720 (default) or 1920x1080 at 30 fps. While the other machine asks for pictures, it decides the size.
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
 - **Quit** leaves no process.
-- **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*.
+- **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs and Macs, but only the Windows app can receive.
 - **One way out for the frames** (`FrameSink`): the preview and the sender use it, a camera extension could later.
 
 | Case | Result |
@@ -57,8 +59,10 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 | DeskCam is opened twice | The running copy opens its picker. |
 | Sending, but the other machine's camera is not in use | Nothing is sent, and nothing is captured unless the preview is open. |
 | Sending, and the source stops or is gone | The other machine sees black. |
-| Sending, and the network is too slow | Pictures are skipped, so that the rest is not late. |
+| Not sending, and the preview is closed | The source is still captured, until *Stop*. |
+| Sending, and the network is too slow | Pictures are skipped and the rest get coarser, so that they are not late. |
+| Sending, and pictures start again after a pause | Black until there is a new one, never the picture of before. |
 | Sending, and the connection is lost, or a machine slept | It tries again by itself until *Stop sending*. |
-| The other machine refuses, is busy or does not answer the first time | Sending is switched off, and the menu says why. |
+| The other machine refuses, is busy, switches Receive off or does not answer the first time | Sending is switched off, and the menu says why. |
 
 Not in this version: a camera for call apps, receiving, start at login.
