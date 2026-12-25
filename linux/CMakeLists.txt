@@ -110,6 +110,10 @@ add_executable(sender_tests tests/sender_tests.cpp)
 target_link_libraries(sender_tests PRIVATE feed sender)
 target_compile_definitions(sender_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\"")
 
+# This one makes a part of the network slow, which needs root: `bun run linux:check` runs it, in its container.
+add_executable(slow_way_tests tests/slow_way_tests.cpp)
+target_link_libraries(slow_way_tests PRIVATE feed Qt6::Gui)
+
 # The app itself. Its version is written in package.json only, as for the other two.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${root}/package.json)
 file(READ ${root}/package.json package)

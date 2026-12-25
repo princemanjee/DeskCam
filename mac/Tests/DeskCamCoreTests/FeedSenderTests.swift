@@ -301,6 +301,44 @@ import TestReceiver
         #expect(await Self.until(Self.busy) { s.receiver.frames.last.map { abs(Int($0.luma) - 180) <= 3 } ?? false })
     }
 
+    /// On a link of 4 Mbit/s a frame may be 100 KB, and a page of small text at 1920x1080 needs many such frames
+    /// until it is fine: more than fit in the first seconds. The sender goes on until it is, and only then stops.
+    @Test func onASlowLinkAStillPictureIsSentUntilItIsFineAndThenNoMore() async throws {
+        final class Shown: @unchecked Sendable {
+            private let lock = NSLock()
+            private var blurs: [Double] = []
+            func add(_ blur: Double) { lock.withLock { blurs.append(blur) } }
+            var all: [Double] { lock.withLock { blurs } }
+        }
+        let page = BusyPicture(.hd1080, seed: 47653).picture(at: 1_800_000_000_000)
+        let drawn = BusyPicture.sample(page)
+        let receiver = try TestReceiver(size: .hd1080)
+        let shown = Shown()
+        receiver.onPicture { shown.add(BusyPicture.blur(drawn, BusyPicture.sample($0))) }
+        let slow = try Detour(to: "127.0.0.1", port: receiver.port, kbits: 4000, wait: 0.016)
+        let s = Setup(receiver, over: slow, picture: nil)
+        defer { s.finish() }
+        s.show { page }
+        s.sender.send(to: Self.machine)
+        #expect(await Self.until(Self.busy) { receiver.frames.count > 5 })
+
+        // It has stopped when a second and a half bring nothing more.
+        var counts = [receiver.frames.count]
+        for _ in 0..<40 where counts.count < 4 || counts[counts.count - 4] != counts.last! {
+            try await Task.sleep(for: .milliseconds(500))
+            counts.append(receiver.frames.count)
+        }
+        let frames = receiver.frames, blurs = shown.all
+        print(String(format: "      %d frames in %.1f seconds; blur %.1f at first, %.1f after a second, %.1f in the end", frames.count,
+                     Double(counts.count - 4) / 2, blurs.first ?? -1, blurs.count > 30 ? blurs[30] : -1, blurs.last ?? -1))
+        #expect(counts.count >= 4 && counts[counts.count - 4] == counts.last!, "it is still sending after 20 seconds")
+        #expect(frames.count { $0.isKey } == 1, "it was made coarse again, as a key frame")
+        #expect(frames.allSatisfy { $0.bytes <= 200_000 }, "the largest frame has \(frames.map(\.bytes).max() ?? 0) bytes")
+        // On a fast link this picture ends at 0.4 to 0.5. After its first second on this link it is at 2.4 to 4, and
+        // after three seconds, where the sender used to stop, at 0.9 or more.
+        #expect((blurs.last ?? 99) <= 0.6, "blur \(blurs.last ?? 99) in the end")
+    }
+
     @Test func withoutASourceItSendsBlack() async throws {
         let s = Setup(try TestReceiver(), picture: nil)
         defer { s.finish() }

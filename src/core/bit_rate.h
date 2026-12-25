@@ -1,7 +1,11 @@
 // How many bits a second a sent picture may have: all that is asked for, until the link falls behind. Then what
 // it carried meanwhile is its speed, and the picture gets well under that, because the encoder spends most of a
-// second on one frame when all of the picture changes. A link that keeps up again gets more, bit by bit.
-// The same rules as BitRate.swift on the Mac.
+// second on one frame when all of the picture changes. A link that keeps up again gets more, step by step: a slow
+// time of ten seconds must not leave the picture coarse for a minute.
+// There are two sets of rules. The sender for Linux chooses the new ones, which are also those of BitRate.swift on the
+// Mac: they give the bits back sooner, measure a link that is full before a picture is skipped, and say how large one
+// frame may be. The sender for Windows has the rules of before, unchanged, until it is tried with the new ones on a
+// Windows PC: with them its tests failed there.
 #pragma once
 #include <cstdint>
 #include <limits>
@@ -11,6 +15,9 @@ namespace deskcam {
 
 class BitRate {
 public:
+    enum class Rules { AsBefore, BackSoon };
+    explicit BitRate(Rules rules = Rules::AsBefore) : rules_(rules) {}
+
     // most: for this size of picture, on a good link.
     uint32_t Bits(uint32_t most) const;
 
@@ -18,9 +25,21 @@ public:
     // wire for so long is no delay of ours.
     uint64_t MayWait(double roundTrip) const;
 
+    // With so many bytes on their way the link has had something to carry all the time, though no picture is
+    // skipped yet. Less than MayWait.
+    uint64_t MuchWaits(double roundTrip) const;
+
+    // Bytes that one frame may have: what the link carries in a fifth of a second, and a link of which nothing is
+    // known is taken for one of 4 Mbit/s, so 100 KB at most. A larger one makes the picture
+    // late by itself, however empty the link is.
+    uint64_t LargestFrame() const;
+
     // Call at every tick. seconds: on any clock that never goes back. delivered: bytes that arrived since the
-    // start of the connection. behind: a picture has to be skipped now.
-    void Look(double seconds, uint64_t delivered, bool behind);
+    // start of the connection. behind: MayWait or more are on their way, so a picture has to be skipped now.
+    // muchWaits: MuchWaits or more are; the rules of before take no notice of it. A sender that cannot tell leaves it
+    // out, and its link is then measured
+    // only while pictures are skipped.
+    void Look(double seconds, uint64_t delivered, bool behind, bool muchWaits = false);
 
     // A frame was larger than a message may be.
     void HalveFrom(uint32_t bits);
@@ -33,11 +52,19 @@ private:
         double seconds;
         uint64_t delivered;
     };
+    void LookAsBefore(double seconds, uint64_t delivered, bool behind);
+    double Speed() const;
+    double Room() const;
+    void Forget();
+
+    Rules rules_;
     double limit_ = std::numeric_limits<double>::infinity();
-    std::optional<Seen> last_; // While the link is behind.
+    std::optional<Seen> last_; // While the link is full.
     double busySeconds_ = 0, busyBytes_ = 0;
+    bool skipped_ = false; // In that time a picture was skipped.
     double quiet_ = 0; // Seconds since the last byte, not yet in busySeconds_.
-    std::optional<double> calmSince_;
+    std::optional<double> calmSince_, emptySince_;
+    bool rising_ = false; // It got more, and has kept up since.
 };
 
 }

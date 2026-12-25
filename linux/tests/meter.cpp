@@ -10,12 +10,10 @@
 //       "cpu <time, us> <seconds used so far>" for this process.
 //   deskcam_meter clock
 //       The time in ms, for every line read.
-#include "../../tests/time_squares.h"
+#include "busy.h"
 
 #include <QApplication>
 #include <QFile>
-#include <QPainter>
-#include <QRandomGenerator>
 #include <QTimer>
 #include <QWidget>
 #include <algorithm>
@@ -44,14 +42,11 @@ int64_t Now() // Microseconds since 1970, as the other two count them.
 
 class Busy : public QWidget {
 public:
-    explicit Busy(int width)
+    explicit Busy(int width) : picture_(width)
     {
         setWindowTitle(QStringLiteral("DeskCam test, busy"));
-        setFixedSize(width, width * 9 / 16);
+        setFixedSize(picture_.Width(), picture_.Height());
         setAttribute(Qt::WA_OpaquePaintEvent);
-        const int left = int(std::lround(width * 0.62));
-        words_ = Words(left, height());
-        cloth_ = Cloth(width - left, height());
         timer_.setTimerType(Qt::PreciseTimer);
         connect(&timer_, &QTimer::timeout, this, qOverload<>(&QWidget::update));
         timer_.start(16);
@@ -61,63 +56,11 @@ protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter painter(this);
-        const double time = double(Now()) / 1e6, now = std::fmod(time, 1e6) + std::floor(time / 5) * 1.7;
-        const int up = int(std::fmod(now * 180, words_.height())), aside = int(std::fmod(now * 120, cloth_.width()));
-        painter.setClipRect(0, 0, words_.width(), height());
-        painter.drawImage(0, -up, words_);
-        painter.drawImage(0, words_.height() - up, words_);
-        painter.setClipRect(words_.width(), 0, cloth_.width(), height());
-        painter.drawImage(words_.width() - aside, 0, cloth_);
-        painter.drawImage(words_.width() - aside + cloth_.width(), 0, cloth_);
-        painter.setClipping(false);
-        const int cell = width() / kSquaresInARow;
-        const uint64_t code = SquaresOf(uint64_t(Now() / 1000));
-        for (int i = 0; i < kSquares; ++i)
-            painter.fillRect(i * cell, 0, cell, cell, code >> (kSquares - 1 - i) & 1 ? Qt::white : Qt::black);
+        picture_.Paint(painter, Now() / 1000);
     }
 
 private:
-    static QImage Words(int width, int height)
-    {
-        const QStringList some{ "let", "frame", "if", "return", "decoder", "=", "size.width", "+", "func", "0x47653", "queue", "{", "}",
-                                "await", "// why", "\"text\"", "guard", "->", "picture", "[i]" };
-        const QList<QColor> colours{ Qt::white, "#5ac8fa", "#ff2d55", "#ffcc00", "#34c759", Qt::lightGray };
-        QImage image(width, height, QImage::Format_RGB32);
-        image.fill(QColor(28, 31, 38));
-        QPainter painter(&image);
-        QFont font(QStringLiteral("monospace"));
-        font.setPixelSize(12);
-        painter.setFont(font);
-        auto& random = *QRandomGenerator::global();
-        for (int y = 13; y < height; y += 16)
-            for (int x = 8 + 24 * random.bounded(5); x < width;) {
-                const QString word = some[random.bounded(int(some.size()))] + ' ';
-                painter.setPen(colours[random.bounded(int(colours.size()))]);
-                painter.drawText(x, y, word);
-                x += painter.fontMetrics().horizontalAdvance(word);
-            }
-        return image;
-    }
-    static QImage Cloth(int width, int height)
-    {
-        QImage image(width, height, QImage::Format_RGB32);
-        auto& random = *QRandomGenerator::global();
-        for (int y = 0; y < height; ++y) {
-            auto* const line = reinterpret_cast<QRgb*>(image.scanLine(y));
-            for (int x = 0; x < width; ++x) {
-                const double a = double(x) / width * 2 * M_PI, b = double(y) / height * 2 * M_PI, grain = random.bounded(28.0) - 14;
-                int part[3];
-                for (int i = 0; i < 3; ++i) {
-                    const double phase = i * 2.1;
-                    part[i] = int(std::clamp(128 + 60 * std::sin(3 * a + phase + 2 * std::sin(2 * b)) + 30 * std::sin(11 * a + 7 * b + phase) + grain, 0.0, 255.0));
-                }
-                line[x] = qRgb(part[0], part[1], part[2]);
-            }
-        }
-        return image;
-    }
-
-    QImage words_, cloth_;
+    const BusyPicture picture_;
     QTimer timer_;
 };
 
