@@ -1,0 +1,82 @@
+# ADR 7: A camera is a third kind of source, open only while its picture is needed
+
+Status: accepted, 2026-12-24. Not built yet. What it does: [spec](../spec.md).
+
+## Decision
+
+1. **The same path as a window.** A camera delivers a picture; the scaling, black bars and outputs that exist do the rest. The camera DLL and the protocol do not change.
+2. **Windows: Media Foundation's Source Reader. Mac: AVFoundation.**
+3. **The Mac asks for the camera permission when a camera is chosen.** ADR 2 stays true for windows and monitors.
+4. **Our own camera is left out by its name.**
+
+## Why
+
+| Choice | Reason |
+| --- | --- |
+| Cameras last in the Windows list, a submenu on the Mac | The Windows list is ours. On the Mac, Apple's picker shows windows and monitors, and DeskCam has no list of its own. |
+| Left out by name | DeskCam showing itself is a loop. Windows adds a suffix to the name, and our tests already find the test copy by how its name begins. |
+| Unplugged clears the source on Windows | A closed window does the same. A camera must not go on air again by itself. |
+| Retry on Windows | The engine already retries a failed capture. The other app may let go during the call. |
+| "Another app *may* be using it" | No source was found that ties one error code to a busy camera. |
+| 30 a second before size | DeskCam makes 30 frames a second, and a call shows movement. |
+| Bars, not cropping | Windows and monitors are shown whole too. |
+| Not mirrored | Others would read text backwards. The preview shows what they get. |
+| Stricter on the Mac than for a window | A window is captured until *Stop*, also with the preview closed. A camera light that stays on for nobody is not acceptable. |
+| No shared camera mode on Windows | It needs build 26100, and DeskCam supports 22000. It also cannot choose the format. |
+
+## For the builder: Windows
+
+- `Source` gets a third identity, the symbolic link. `SameAs` compares it, and `ListSources` adds the cameras.
+- A camera capture offers `Poll`, `Texture` and `Picture` like `Capture`, so `Tick` and the picker stay nearly as they are. `Picture` is the whole texture.
+- Ask the Source Reader for RGB32 at the camera's own size, with advanced video processing on. Copy it to a BGRA texture for `Renderer`. Respect the sign of the stride, and set alpha to 255.
+- Open, read and close on a thread of its own. Call `Shutdown` on the media source when done.
+- A failed open is a state, not an exception: an exception in `Tick` drops the writer, and the old picture can stay for up to 2 seconds.
+- `Exists` runs at every tick, so for a camera it only reads a flag. After a device removal message or a read error, list the cameras again; the camera is gone if its link is missing.
+- The app must link `mfreadwrite` and `mf`. `capture_tests` compiles `sources.cpp` too and links no Media Foundation library yet, so it needs those for the camera list. It also calls `ListSources` without `MFStartup`: a failed camera list must be an empty one.
+
+## For the builder: Mac
+
+- `Info.plist` needs `NSCameraUsageDescription`: *DeskCam shows the camera you choose as its picture.*
+- Find cameras with a `DiscoverySession` for video: built-in wide angle, external and Continuity Camera.
+- Check `authorizationStatus` at every choice. Call `requestAccess` only for `notDetermined`.
+- Deliver 32BGRA as a `SourcePicture` whose content is the whole buffer, both scales 1, title bar 0.
+- `startRunning` blocks: keep the session on its own queue. Set the format there, and keep the device locked until the session runs, or macOS may change the format.
+- Switch `automaticallyAdjustsVideoMirroring` off, then `isVideoMirrored` off, where mirroring is supported.
+- `follow()`: for a camera, wanted means that the preview is shown and not minimised, or `status.wanted` is set. `PreviewWindow.isShown` stays true while the window is minimised, and `onChange` is not called then: add both for a camera, and leave windows and monitors as they are. Show the preview before `engine.choose`, so the camera starts once. `pause()` does nothing for a camera.
+- Lost: watch `isConnected` and `runtimeErrorNotification`.
+
+## Tests without a real camera
+
+- Mac: give `Engine` its list of cameras, permission and capture from outside, with a made-up camera in tests. No test may call AVFoundation's camera functions: macOS may count the request as the terminal's.
+- Windows: a virtual camera from our own installed DLL, with a name that does not begin with `DeskCam` and a SID of its own, fed through `FrameWriter`. The group `S-1-5-4` (interactive users) should fit. This was not tried.
+
+## Consequences
+
+- An ad hoc signature changes with every build, so macOS may ask again after an update.
+- If the app is ever notarised, it needs the hardened runtime and with it the camera entitlement.
+- A camera picture is never still, so sending one costs more than a still window. The limits for slow links already apply.
+- Another program's virtual camera is offered. If it shows DeskCam, there is a loop that DeskCam cannot see.
+
+## Sources
+
+What the sources say:
+
+- [Listing cameras, name and symbolic link, `Shutdown`](https://learn.microsoft.com/en-us/windows/win32/medfound/audio-video-capture-in-media-foundation)
+- [Device removal messages](https://learn.microsoft.com/en-us/windows/win32/medfound/handling-video-device-loss)
+- [One controlling user of a camera at a time; sharing from build 26100, without choosing the format](https://learn.microsoft.com/en-us/windows/win32/medfound/mf-devsource-attribute-frameserver-share-mode)
+- [`E_ACCESSDENIED` when the privacy setting is off](https://learn.microsoft.com/en-us/windows/apps/develop/camera/camera-privacy-setting)
+- [Conversion to RGB32 in the Source Reader](https://learn.microsoft.com/en-us/windows/win32/medfound/mf-source-reader-enable-advanced-video-processing)
+- [`requestAccess`: the usage text is required; creating a device input also asks](https://developer.apple.com/documentation/avfoundation/avcapturedevice/requestaccess(for:completionhandler:))
+- [macOS can change the format after it was set](https://developer.apple.com/documentation/avfoundation/capture-device-formats)
+- [`startRunning` blocks](https://developer.apple.com/documentation/avfoundation/avcapturesession/startrunning())
+- [Mirroring can be automatic](https://developer.apple.com/documentation/avfoundation/avcaptureconnection/automaticallyadjustsvideomirroring)
+- [`isConnected` never becomes true again](https://developer.apple.com/documentation/avfoundation/avcapturedevice/isconnected)
+- [Camera entitlement under the hardened runtime](https://developer.apple.com/documentation/security/hardened-runtime)
+
+Not confirmed, so try these first:
+
+- That listing cameras asks for no permission and lights nothing, on either system.
+- Which error Windows gives for a busy camera, and whether macOS refuses one at all.
+- That keeping the device locked until the session runs holds the format. Apple points to the lock but does not spell this out.
+- Whether a phone used as a camera needs another `Info.plist` key to be listed. No source was found.
+- That macOS asks again after each build. This comes from developer forum posts, not from a promise by Apple.
