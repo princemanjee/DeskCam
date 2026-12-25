@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--head: scripts/pages.ts uses the marked parts of this file for the guides too-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="mode.js"></script>
+<!--/head-->
+<title>DeskCam: put one window on camera</title>
+<meta name="description" content="DeskCam turns a window or a monitor into a webcam for your calls. Public beta for Windows 11, with a Mac app that sends its picture to your PC.">
+<meta property="og:title" content="DeskCam: put one window on camera">
+<meta property="og:description" content="Turn a window or a monitor into a webcam for your calls. Public beta.">
+<meta property="og:image" content="https://cv.princerehman.com/DeskCam/img/title-bar-hidden.png">
+<meta property="og:url" content="https://cv.princerehman.com/DeskCam/">
+</head>
+<body>
+<!--top-->
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top wrap">
+  <div class="bar glass">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 4h30v20H1zM16 8.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM9 27h14v3H9z"/></svg>
+      DeskCam
+    </a>
+    <nav aria-label="Guides">
+      <ul class="guides">
+        <li><a href="quick-start.html">Quick Start</a></li>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="user-guide.html">User Guide</a></li>
+        <li><a href="developer-guide.html">Developer Guide</a></li>
+      </ul>
+    </nav>
+    <fieldset class="choice modes">
+      <legend class="unseen">Colour mode</legend>
+      <label><input type="radio" name="mode" value="light">Light</label>
+      <label><input type="radio" name="mode" value="dark">Dark</label>
+      <label><input type="radio" name="mode" value="hybrid">Hybrid</label>
+      <label><input type="radio" name="mode" value="system" checked>System</label>
+    </fieldset>
+  </div>
+</header>
+<!--/top-->
+
+<main id="main" class="page">
+
+<div class="wrap open">
+  <div>
+    <h1>Put one window on camera.</h1>
+    <p class="lead">You want to show your work on a call, not your whole desktop. DeskCam turns the window you pick into a webcam. Choose it in your call app like any other camera.</p>
+    <p class="does">
+      <a class="button main" href="https://github.com/princemanjee/DeskCam/releases">Download the beta</a>
+      <a class="button other glass" href="quick-start.html">Read the Quick Start</a>
+    </p>
+    <p class="note quiet">For Windows 11. There is a Mac app too: it shows a preview and sends its picture to your PC, but it is not a camera on the Mac itself.</p>
+  </div>
+  <div class="stage">
+    <span class="shape yellow"></span><span class="shape round teal"></span><span class="shape round orange"></span>
+    <figure class="show glass">
+      <div class="screen">
+        <img class="p-hidden" src="img/title-bar-hidden.png" width="1280" height="720" alt="DeskCam's picture of a test window, filling the frame. The title bar is not in it.">
+        <img class="p-shown" src="img/title-bar-shown.png" width="1280" height="720" alt="The same window with its title bar in the picture, and thin black bars at the sides.">
+        <img class="p-narrow" src="img/narrow-window.png" width="1280" height="720" alt="The same window made narrow. All of it is in the picture, with black bars on both sides.">
+      </div>
+      <fieldset class="choice">
+        <legend class="unseen">Picture to show</legend>
+        <label><input type="radio" name="picture" id="pic-hidden" checked>Title bar hidden</label>
+        <label><input type="radio" name="picture" id="pic-shown">Title bar shown</label>
+        <label><input type="radio" name="picture" id="pic-narrow">Narrow window</label>
+      </fieldset>
+      <figcaption class="quiet">Real frames from DeskCam, taken on a Mac with a test window.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section class="wrap" aria-labelledby="how">
+  <div class="head"><h2 id="how">On camera in three steps</h2></div>
+  <div class="stage steps-stage">
+    <span class="shape yellow"></span><span class="shape round orange"></span>
+    <ol class="steps glass">
+      <li><h3>Pick a window or a monitor</h3><p>DeskCam opens with a list of what is on your desktop and a live preview of your choice.</p></li>
+      <li><h3>Choose DeskCam as the camera</h3><p>It is in your call app's camera list. If it is not, reopen the list or restart the app.</p></li>
+      <li><h3>Switch whenever you like</h3><p>Pick another window during the call. The picture changes and the camera stays connected.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="what">
+  <div class="head">
+    <h2 id="what">It does one job</h2>
+    <p class="quiet">No scenes, no effects, no studio to learn. DeskCam lives in the tray and shows what you picked.</p>
+  </div>
+  <div class="stage does-grid">
+    <span class="shape round teal"></span><span class="shape round orange"></span><span class="shape yellow"></span>
+    <div class="panel wide glass">
+      <div><h3>The picture follows the window</h3><p>Move it or resize it, and all of its content stays in the frame. Where the window does not fill the frame, you get black bars, never a stretched picture.</p></div>
+      <img src="img/narrow-window.png" width="1280" height="720" loading="lazy" alt="A narrow test window in DeskCam's wide picture, whole, with black bars on both sides.">
+    </div>
+    <div class="panel slim glass"><h3>The title bar stays out</h3><p>Your viewers see the content, not the window around it. The window on your desktop does not change. Want the whole window back? Turn off <strong>Hide title bar</strong> in the menu.</p></div>
+    <div class="panel slim glass"><h3>Quit means gone</h3><p>When you quit DeskCam, the camera goes with it. Nothing keeps running.</p></div>
+    <div class="panel third glass"><h3>Idle until it is needed</h3><p>With no app using the camera, DeskCam measured 0.00 % of one processor core on the test PC.</p></div>
+    <div class="panel third glass"><h3>Two sizes</h3><p>1280 x 720 or 1920 x 1080, both at 30 frames a second.</p></div>
+    <div class="panel third glass"><h3>One administrator step</h3><p>Windows needs it once, to add the camera. After that, DeskCam runs as you.</p></div>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="mac">
+  <div class="head">
+    <h2 id="mac">Work on the Mac, take the call on the PC</h2>
+    <p class="quiet">DeskCam on your Mac sends its picture to DeskCam on your PC, and the PC's camera shows it.</p>
+  </div>
+  <div class="stage link-up">
+    <span class="shape yellow"></span><span class="shape round teal"></span>
+    <figure class="shot glass"><img src="img/mac-preview.png" width="960" height="568" loading="lazy" alt="The preview window of DeskCam for the Mac, showing the test window."></figure>
+    <div class="panel glass">
+      <p>The two connect over Tailscale, your own private network, with both computers signed in as you. The PC asks before it accepts a computer for the first time.</p>
+      <dl class="numbers">
+        <div><dt>new pictures a second on the PC's camera</dt><dd>29.7</dd></div>
+        <div><dt>from the Mac's window to the PC's camera</dt><dd>51 ms</dd></div>
+      </dl>
+      <p class="quiet">The average and the median of one 40-second run at 1280 x 720, between one Mac and one PC on a direct connection.</p>
+      <p>Sending and receiving are off every time DeskCam starts. You turn them on.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="which">
+  <div class="head"><h2 id="which">Which app does what</h2></div>
+  <div class="stage compare-stage">
+    <span class="shape round orange"></span><span class="shape round teal"></span>
+    <div class="glass"><div class="scroll" tabindex="0" role="region" aria-labelledby="which">
+      <table class="compare">
+        <thead><tr><td></td><th scope="col">Windows 11</th><th scope="col">Mac</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Shows a window or a monitor</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Hides the title bar</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Is a camera in your call app</th><td>Yes</td><td>No, it shows a preview</td></tr>
+          <tr><th scope="row">Sends to your other computer</th><td>No</td><td>Yes, to your PC</td></tr>
+          <tr><th scope="row">Receives from your other computer</th><td>Yes, from your Mac</td><td>No</td></tr>
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="know">
+  <div class="head">
+    <h2 id="know">Before you install it</h2>
+    <p class="quiet">This is a beta. Here is what I would want to know first.</p>
+  </div>
+  <div class="know glass">
+    <div><h3>Picture only</h3><p>DeskCam has no sound, recording or effects. Your microphone works as it always did.</p></div>
+    <div><h3>Do not minimise the window</h3><p>A minimised window keeps its last picture until you restore it. If you close it, the picture turns black.</p></div>
+    <div><h3>Some title bars leave a strip</h3><p>A few apps draw their own bar and do not say how tall it is. The lower part of it can stay in the picture.</p></div>
+    <div><h3>Your computer will warn you</h3><p>The beta is not signed, so Windows and macOS question it the first time. The <a href="install.html">Install guide</a> shows what to expect.</p></div>
+    <div><h3>Changing the size drops the camera</h3><p>Windows adds the camera again, so select DeskCam once more in your call app.</p></div>
+    <div><h3>Tested on few machines</h3><p>So far that is one PC, with its displays at 100 % scale, and one Mac on macOS 27.2.1. If yours behaves differently, I would like to know.</p></div>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="guides">
+  <div class="head"><h2 id="guides">Guides</h2></div>
+  <div class="stage guide-stage">
+    <span class="shape round teal"></span><span class="shape yellow"></span>
+    <ul class="guide-list">
+      <li><a class="panel glass" href="quick-start.html"><h3>Quick Start</h3><p>From the download to your first picture.</p></a></li>
+      <li><a class="panel glass" href="install.html"><h3>Install</h3><p>Setup, the warnings you will see, and how to remove it.</p></a></li>
+      <li><a class="panel glass" href="user-guide.html"><h3>User Guide</h3><p>Everything in the menu, and what to do when something looks wrong.</p></a></li>
+      <li><a class="panel glass" href="developer-guide.html"><h3>Developer Guide</h3><p>Build it, test it, and fork it from the feature you need.</p></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="get">
+  <div class="stage last-stage">
+    <span class="shape round orange"></span>
+    <div class="last glass">
+      <div>
+        <h2 id="get">Try it on your next call</h2>
+        <p>Download the beta, pick a window, and check the picture before you join. Something not right? <a href="https://github.com/princemanjee/DeskCam/issues">Report it</a> and tell me what you saw.</p>
+      </div>
+      <p class="does">
+        <a class="button main" href="https://github.com/princemanjee/DeskCam/releases">Download the beta</a>
+        <a class="button other glass" href="https://github.com/princemanjee/DeskCam">See the source code</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+</main>
+<!--foot-->
+<footer class="foot">
+  <div class="wrap">
+    <p>Made by <a href="https://cv.princerehman.com/">Prince Rehman Manjee</a>. This page has no trackers.</p>
+    <ul>
+      <li><a href="https://github.com/princemanjee/DeskCam/releases">Download</a></li>
+      <li><a href="https://github.com/princemanjee/DeskCam">Source code</a></li>
+      <li><a href="https://github.com/princemanjee/DeskCam/issues">Report a problem</a></li>
+    </ul>
+  </div>
+</footer>
+<!--/foot-->
+</body>
+</html>

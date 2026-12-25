@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="mode.js"></script>
+<title>Install - DeskCam</title>
+<meta name="description" content="How to install, update and remove DeskCam, and what the security warnings mean.">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top wrap">
+  <div class="bar glass">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 4h30v20H1zM16 8.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM9 27h14v3H9z"/></svg>
+      DeskCam
+    </a>
+    <nav aria-label="Guides">
+      <ul class="guides">
+        <li><a href="quick-start.html">Quick Start</a></li>
+        <li><a href="install.html" aria-current="page">Install</a></li>
+        <li><a href="user-guide.html">User Guide</a></li>
+        <li><a href="developer-guide.html">Developer Guide</a></li>
+      </ul>
+    </nav>
+    <fieldset class="choice modes">
+      <legend class="unseen">Colour mode</legend>
+      <label><input type="radio" name="mode" value="light">Light</label>
+      <label><input type="radio" name="mode" value="dark">Dark</label>
+      <label><input type="radio" name="mode" value="hybrid">Hybrid</label>
+      <label><input type="radio" name="mode" value="system" checked>System</label>
+    </fieldset>
+  </div>
+</header>
+
+<div class="page"><div class="wrap">
+<div class="stage guide">
+<span class="shape yellow"></span><span class="shape round teal"></span><span class="shape round orange"></span>
+<nav class="inside glass" aria-labelledby="inside">
+<h2 id="inside">On this page</h2>
+<ul>
+<li><a href="#before-you-start">Before you start</a></li>
+<li><a href="#windows-11">Windows 11</a></li>
+<li><a href="#mac">Mac</a></li>
+<li><a href="#next">Next</a></li>
+</ul>
+</nav>
+<main class="prose glass" id="main">
+<h1 id="install">Install</h1>
+<p>How to install, update and remove DeskCam, and what the security warnings mean.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th></th><th>Windows 11</th><th>Mac</th></tr>
+</thead>
+<tbody>
+<tr><td>What you get</td><td>A camera named <strong>DeskCam</strong> for your call apps</td><td>A preview, and a way to send the picture to your PC. <strong>It is not a camera.</strong></td></tr>
+<tr><td>Needs</td><td>Windows 11 on an x64 processor</td><td>macOS 15.2 or later, Apple silicon</td></tr>
+<tr><td>Administrator</td><td>Once, to add the camera</td><td>No</td></tr>
+<tr><td>Permissions</td><td>Camera access for desktop apps must be on</td><td>None. Picking a window is the permission.</td></tr>
+</tbody>
+</table></div>
+<p>To send from the Mac to the PC, both also need <a href="https://tailscale.com/download">Tailscale</a>, signed in as the same user. For the camera alone you do not need it.</p>
+<p>The Mac app has been tried on macOS 27.2.1 only.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>DeskCam has no signing certificate for Windows and is not notarised by Apple. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.</p>
+<p>You have two ways to be sure of what you run:</p>
+<ul>
+<li>
+<p><strong>Check the download.</strong> Compare the file's SHA-256 with the one on the releases page. Put the name of your file in place of <code>DeskCam.zip</code>.</p>
+<p>Windows, in PowerShell:</p>
+<pre tabindex="0"><code class="language-powershell">Get-FileHash .\DeskCam.zip
+</code></pre>
+<p>Mac, in Terminal:</p>
+<pre tabindex="0"><code class="language-sh">shasum -a 256 DeskCam.zip
+</code></pre>
+</li>
+<li>
+<p><strong>Build it yourself</strong> from the source: see the <a href="developer-guide.html#build">Developer Guide</a>.</p>
+</li>
+</ul>
+<h2 id="windows-11">Windows 11</h2>
+<h3 id="install-1">Install</h3>
+<ol>
+<li>Download the Windows zip from the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a>.</li>
+<li>Right-click it and choose <strong>Extract All...</strong>. Extract it to a folder you will keep. Do not start DeskCam from inside the zip.</li>
+<li>Keep <code>DeskCam.exe</code> and <code>deskcam_source.dll</code> together in that folder. DeskCam needs both.</li>
+<li>Start <code>DeskCam.exe</code>.</li>
+</ol>
+<p>There is no installer and no entry under <em>Installed apps</em>. DeskCam does not start with Windows; start it when you need it.</p>
+<h3 id="the-warning-windows-shows">The warning Windows shows</h3>
+<p>Windows can show <strong>Windows protected your PC</strong> for an unsigned program that it does not know yet. If you trust the file:</p>
+<ol>
+<li>Click <strong>More info</strong>.</li>
+<li>Click <strong>Run anyway</strong>.</li>
+</ol>
+<p>On a computer that an organisation manages, <strong>Run anyway</strong> may be missing. Then its administrator decides.</p>
+<p><strong>Smart App Control</strong> is stricter. When it is on, it can block an unsigned program, and <a href="https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003">there is no exception for a single app</a>. You find it in <strong>Windows Security</strong>, under <strong>App &amp; browser control</strong>. If it blocks DeskCam, DeskCam cannot run while it is on. Turning it off lowers the protection of the whole computer, so weigh that before you do it for one tool.</p>
+<h3 id="the-one-administrator-step">The one administrator step</h3>
+<p>The first time, DeskCam says that it <em>needs a one-time setup to add its camera to Windows</em>.</p>
+<ol>
+<li>Press <strong>OK</strong>.</li>
+<li>Windows asks whether you want to allow this app to make changes to your device. Press <strong>Yes</strong>. If you are not an administrator, somebody who is has to enter their password.</li>
+</ol>
+<p>Why it is needed: Windows loads a camera inside its own camera service, not inside DeskCam. That service has to find DeskCam's camera file, so the file is registered once for the whole computer.</p>
+<p>What it does:</p>
+<ul>
+<li>copies <code>deskcam_source.dll</code> to <code>C:\Program Files\DeskCam</code></li>
+<li>registers that file in the registry, under <code>HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID</code></li>
+</ul>
+<p>From then on DeskCam runs without administrator rights. If you press <strong>Cancel</strong> instead of <strong>OK</strong>, DeskCam closes and nothing has changed.</p>
+<h3 id="update">Update</h3>
+<ol>
+<li>Choose <strong>Quit</strong> in the DeskCam menu.</li>
+<li>Replace both files with those from the new zip.</li>
+<li>Start <code>DeskCam.exe</code>. It asks for the setup again only when the camera file has changed.</li>
+</ol>
+<p>Your settings stay.</p>
+<h3 id="uninstall">Uninstall</h3>
+<ol>
+<li>
+<p>Choose <strong>Quit</strong> in the DeskCam menu.</p>
+</li>
+<li>
+<p>Open the folder with <code>DeskCam.exe</code>, right-click an empty spot and choose <strong>Open in Terminal</strong>. Then run:</p>
+<pre tabindex="0"><code class="language-powershell">.\DeskCam.exe --uninstall
+</code></pre>
+<p>Press <strong>Yes</strong> when Windows asks for administrator rights. DeskCam shows no message when it is done.</p>
+</li>
+<li>
+<p>Check that <code>C:\Program Files\DeskCam</code> is gone. If the camera service was still using the file, Windows removes it at the next restart.</p>
+</li>
+<li>
+<p>Delete the folder with <code>DeskCam.exe</code>.</p>
+</li>
+</ol>
+<p>The command is written to undo the whole setup, but there is no recorded test of it yet. That is why step 3 asks you to check.</p>
+<p>Your settings and the list of allowed machines stay in the registry. To remove those too, run this in the same window:</p>
+<pre tabindex="0"><code class="language-powershell">Remove-Item HKCU:\Software\DeskCam -Recurse
+</code></pre>
+<p>If it says that the path does not exist, there were no settings to remove.</p>
+<h2 id="mac">Mac</h2>
+<p><strong>DeskCam on the Mac is not a camera.</strong> Call apps on the Mac will not list it. It shows a window or monitor in a preview, and it sends that picture to DeskCam on your Windows PC.</p>
+<h3 id="install-2">Install</h3>
+<ol>
+<li>Download the Mac zip from the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a> and open it.</li>
+<li>Drag <strong>DeskCam</strong> to your Applications folder.</li>
+<li>Open it, and allow it as described below.</li>
+</ol>
+<h3 id="what-macos-says">What macOS says</h3>
+<p>macOS checks whether Apple has notarised an app that you downloaded. DeskCam is not notarised, so the first time macOS does not open it, and says that it cannot verify the app. If you trust the file:</p>
+<ol>
+<li>Open DeskCam once and close the warning. Do not move the app to the Trash.</li>
+<li>Open <strong>System Settings &gt; Privacy &amp; Security</strong> and scroll down to <strong>Security</strong>.</li>
+<li>Click <strong>Open Anyway</strong> for DeskCam. The button is there for about an hour after you tried to open the app.</li>
+<li>Confirm, and enter your login password.</li>
+</ol>
+<p>macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. Apple describes the same steps in <a href="https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac">Open a Mac app from an unknown developer</a>.</p>
+<p>After that, macOS asks for no permission. You pick a window in Apple's own picker, and that pick is the permission. While DeskCam records, macOS shows its purple sharing button in the menu bar and on the window.</p>
+<h3 id="update-1">Update</h3>
+<ol>
+<li>Choose <strong>Quit DeskCam</strong> in its menu.</li>
+<li>Replace DeskCam in Applications with the new one, and allow it again if macOS asks.</li>
+</ol>
+<h3 id="uninstall-1">Uninstall</h3>
+<ol>
+<li>
+<p>Choose <strong>Quit DeskCam</strong> in its menu.</p>
+</li>
+<li>
+<p>Drag DeskCam from Applications to the Trash.</p>
+</li>
+<li>
+<p>To remove its settings too, run this in Terminal:</p>
+<pre tabindex="0"><code class="language-sh">defaults delete io.github.princemanjee.deskcam
+</code></pre>
+<p>If it says that the domain was not found, there were no settings to remove.</p>
+</li>
+</ol>
+<h2 id="next">Next</h2>
+<p>The <a href="quick-start.html">Quick Start</a> gets your first picture into a call. The <a href="user-guide.html">User Guide</a> covers the rest.</p>
+<nav class="onward" aria-label="More guides">
+<a href="quick-start.html">Back to Quick Start</a>
+<a href="user-guide.html">Next: User Guide</a>
+</nav>
+</main>
+</div>
+</div></div>
+<footer class="foot">
+  <div class="wrap">
+    <p>Made by <a href="https://cv.princerehman.com/">Prince Rehman Manjee</a>. This page has no trackers.</p>
+    <ul>
+      <li><a href="https://github.com/princemanjee/DeskCam/releases">Download</a></li>
+      <li><a href="https://github.com/princemanjee/DeskCam">Source code</a></li>
+      <li><a href="https://github.com/princemanjee/DeskCam/issues">Report a problem</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

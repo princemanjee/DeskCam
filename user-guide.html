@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="mode.js"></script>
+<title>User Guide - DeskCam</title>
+<meta name="description" content="What DeskCam does, how to use it, and where it stops. If you have not started it yet, begin with the Quick Start.">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top wrap">
+  <div class="bar glass">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 4h30v20H1zM16 8.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM9 27h14v3H9z"/></svg>
+      DeskCam
+    </a>
+    <nav aria-label="Guides">
+      <ul class="guides">
+        <li><a href="quick-start.html">Quick Start</a></li>
+        <li><a href="install.html">Install</a></li>
+        <li><a href="user-guide.html" aria-current="page">User Guide</a></li>
+        <li><a href="developer-guide.html">Developer Guide</a></li>
+      </ul>
+    </nav>
+    <fieldset class="choice modes">
+      <legend class="unseen">Colour mode</legend>
+      <label><input type="radio" name="mode" value="light">Light</label>
+      <label><input type="radio" name="mode" value="dark">Dark</label>
+      <label><input type="radio" name="mode" value="hybrid">Hybrid</label>
+      <label><input type="radio" name="mode" value="system" checked>System</label>
+    </fieldset>
+  </div>
+</header>
+
+<div class="page"><div class="wrap">
+<div class="stage guide">
+<span class="shape yellow"></span><span class="shape round teal"></span><span class="shape round orange"></span>
+<nav class="inside glass" aria-labelledby="inside">
+<h2 id="inside">On this page</h2>
+<ul>
+<li><a href="#what-deskcam-is">What DeskCam is</a></li>
+<li><a href="#on-windows">On Windows</a></li>
+<li><a href="#on-the-mac">On the Mac</a></li>
+<li><a href="#send-from-a-mac-to-a-pc">Send from a Mac to a PC</a></li>
+<li><a href="#when-something-is-wrong">When something is wrong</a></li>
+<li><a href="#what-has-not-been-tried-yet">What has not been tried yet</a></li>
+</ul>
+</nav>
+<main class="prose glass" id="main">
+<h1 id="user-guide">User Guide</h1>
+<p>What DeskCam does, how to use it, and where it stops. If you have not started it yet, begin with the <a href="quick-start.html">Quick Start</a>.</p>
+<h2 id="what-deskcam-is">What DeskCam is</h2>
+<p>DeskCam shows <strong>one window or one monitor</strong> as a webcam, so that a call app which only takes a camera can show your window.</p>
+<p>It has no sound, effects, overlays, scenes, recording or streaming, and it shows one source at a time. Choose your microphone in the call app, as you always do.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th></th><th>Windows 11</th><th>Mac</th></tr>
+</thead>
+<tbody>
+<tr><td>Pick a window or monitor</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Camera for call apps</td><td>Yes</td><td><strong>No</strong></td></tr>
+<tr><td>Hide title bar</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>1280 x 720 or 1920 x 1080, 30 pictures a second</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Send to another computer of yours</td><td>No</td><td>Yes</td></tr>
+<tr><td>Receive from another computer of yours</td><td>Yes</td><td>No</td></tr>
+</tbody>
+</table></div>
+<h2 id="on-windows">On Windows</h2>
+<p>DeskCam lives in the notification area beside the clock. Click its icon to open the menu. If the icon is not there, click the <strong>^</strong> arrow.</p>
+<h3 id="pick-a-source">Pick a source</h3>
+<p>The window <em>DeskCam - choose a source</em> opens when DeskCam starts, and whenever you choose <strong>Choose source...</strong>.</p>
+<ul>
+<li>Monitors are listed first, then the open windows.</li>
+<li>The picture on the right is what the camera will show.</li>
+<li>Press <strong>Use this source</strong>, double-click the line, or press Enter.</li>
+</ul>
+<p>You can switch during a call. The call keeps its camera and shows the new source.</p>
+<h3 id="the-menu">The menu</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th>Item</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td>The grey line at the top</td><td>What is chosen now</td></tr>
+<tr><td><strong>Choose source...</strong></td><td>Picks another window or monitor</td></tr>
+<tr><td><strong>Stop camera</strong> / <strong>Start camera</strong></td><td>Takes the camera away from Windows, or brings it back with the same source</td></tr>
+<tr><td><strong>Resolution</strong></td><td>1280 x 720 (the default) or 1920 x 1080</td></tr>
+<tr><td><strong>Hide title bar</strong></td><td>Leaves the title bar out of the picture: <a href="#hide-title-bar">see below</a></td></tr>
+<tr><td><strong>Receive from my machines</strong></td><td>Shows the picture that your Mac sends: <a href="#send-from-a-mac-to-a-pc">see below</a></td></tr>
+<tr><td><strong>Allowed machines</strong></td><td>The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
+<tr><td><strong>Quit</strong></td><td>Ends DeskCam. The camera is gone.</td></tr>
+</tbody>
+</table></div>
+<p><strong>Change the resolution before a call, not during it.</strong> The camera is taken away and added again, so a running call has to select DeskCam once more.</p>
+<h3 id="what-the-picture-shows">What the picture shows</h3>
+<ul>
+<li>You see the whole content of the window, in its own proportions. Where it does not fill the picture, there are black bars.</li>
+<li>The picture follows the window when you move or resize it.</li>
+<li><strong>A minimised window</strong> is not drawn by Windows, so the last picture stays. If it was minimised already when you chose it, or when the call app opened the camera, the picture is black. Restore the window.</li>
+<li><strong>A closed window</strong> turns the picture black, and the camera stays. Choose another source.</li>
+<li><strong>A monitor</strong> is always shown whole, with everything that appears on it. Pick a window when you want to show only that window.</li>
+</ul>
+<h3 id="hide-title-bar">Hide title bar</h3>
+<p>This is on when you first start DeskCam, and DeskCam remembers your choice. It leaves the title bar and the frame out of the picture. The window on your desktop does not change.</p>
+<ul>
+<li><strong>Ordinary windows</strong> are cut to their content exactly. A menu bar goes with the title bar.</li>
+<li><strong>Windows that draw their own title bar,</strong> as browsers and many modern apps do, are asked which part of them is the title bar. Tabs in the title bar go with it.</li>
+</ul>
+<p>Its limits:</p>
+<ul>
+<li>Some windows do not say how high their title bar is. DeskCam then cuts a standard height, and the lower part of a taller bar stays. A program that runs as administrator is one example.</li>
+<li>A window without a visible title bar, which does not say so either, loses that same height from the top of its content.</li>
+<li>Some apps name a little more than you see, so a maximised window can lose a few pixels at the top.</li>
+<li>For less than half a second after you maximise, restore or move a window to a monitor with another scale, a few lines of content may be missing.</li>
+</ul>
+<p>If something you need is cut off, turn <strong>Hide title bar</strong> off. The whole window is back at once.</p>
+<h3 id="when-it-captures">When it captures</h3>
+<p>DeskCam captures your window or monitor only while an app is using the camera, or while the window for choosing a source is open.</p>
+<h2 id="on-the-mac">On the Mac</h2>
+<p><strong>This is not a camera.</strong> Call apps on the Mac do not list DeskCam. You use it to see the picture in a preview and to <a href="#send-from-a-mac-to-a-pc">send it to your PC</a>.</p>
+<p>DeskCam is a camera icon in the menu bar. It has no icon in the Dock.</p>
+<h3 id="pick-a-source-on-the-mac">Pick a source on the Mac</h3>
+<p>Choose <strong>Choose window or monitor...</strong>. Apple's own picker opens. Press <strong>Share This Window</strong> on a window, or <strong>Share Entire Screen</strong>. The preview opens.</p>
+<p>If you cancel, DeskCam goes on with the source it had.</p>
+<h3 id="the-mac-menu">The Mac menu</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th>Item</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td>The grey line at the top</td><td>What DeskCam shows now</td></tr>
+<tr><td><strong>Choose window or monitor...</strong></td><td>Picks another source</td></tr>
+<tr><td><strong>Show preview</strong></td><td>Opens the preview again after you closed it</td></tr>
+<tr><td><strong>Stop</strong> / <strong>Start</strong></td><td>Ends the recording, or starts it again with the same source</td></tr>
+<tr><td><strong>Send to</strong></td><td>Sends the picture to another computer of yours. While it is on, <strong>Stop sending</strong> is here instead.</td></tr>
+<tr><td><strong>Hide title bar</strong></td><td>Leaves the title bar out of the picture</td></tr>
+<tr><td><strong>1280 x 720</strong>, <strong>1920 x 1080</strong></td><td>The size of the picture. While you send, the PC decides.</td></tr>
+<tr><td><strong>Quit DeskCam</strong></td><td>Ends DeskCam</td></tr>
+</tbody>
+</table></div>
+<h3 id="good-to-know-on-the-mac">Good to know on the Mac</h3>
+<ul>
+<li><strong>Closing the preview does not stop the recording.</strong> While you are not sending, DeskCam goes on recording the source until you choose <strong>Stop</strong>. macOS shows its purple sharing button while it records.</li>
+<li><strong>Hide title bar</strong> leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard height, and the lower part of their bar stays. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.</li>
+<li><strong>A minimised window keeps its last picture.</strong> So does a window that its app only hides when you close it. When the window is really gone, the picture turns black and the menu says so.</li>
+<li>Sheets and pop-ups that belong to the window are not in the picture.</li>
+</ul>
+<h2 id="send-from-a-mac-to-a-pc">Send from a Mac to a PC</h2>
+<p>This puts a window of your Mac into a call on your Windows PC.</p>
+<p>You need:</p>
+<ul>
+<li>DeskCam on both, <a href="install.html">installed</a> and started</li>
+<li><a href="https://tailscale.com/download">Tailscale</a> on both, signed in as the same user. It connects your own computers and encrypts what goes between them.</li>
+</ul>
+<h3 id="do-it">Do it</h3>
+<ol>
+<li><strong>On the PC,</strong> turn on <strong>Receive from my machines</strong> in the DeskCam menu. The camera is black, and the menu says <em>Waiting for one of your machines</em>.</li>
+<li><strong>On the Mac,</strong> pick a window or monitor.</li>
+<li><strong>On the Mac,</strong> open <strong>Send to</strong> in the DeskCam menu and choose your PC. A computer that is offline is grey.</li>
+<li><strong>On the PC,</strong> the first time only, DeskCam asks whether the Mac may send its picture. Press <strong>Allow</strong>.</li>
+<li><strong>On the PC,</strong> choose the camera <strong>DeskCam</strong> in the call app, as always.</li>
+</ol>
+<p>To end it, choose <strong>Stop sending</strong> on the Mac, or turn off <strong>Receive from my machines</strong> on the PC. When you turn it off, the camera goes back to the source you had chosen on the PC, if there was one.</p>
+<p><strong>Send to</strong> lists your other Macs too, but DeskCam on a Mac cannot receive. Choose a Windows PC.</p>
+<h3 id="who-can-send-to-you">Who can send to you</h3>
+<ul>
+<li><strong>Both switches are off every time DeskCam starts.</strong> While Receive is off, nothing listens.</li>
+<li>DeskCam asks Tailscale who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.</li>
+<li>A new machine of yours needs your <strong>Allow</strong> once. If you refuse it, you are not asked again until you next turn Receive on.</li>
+<li>To take a machine off the list, open <strong>Allowed machines</strong> and choose it.</li>
+</ul>
+<p>DeskCam trusts the machine, not the person at it. Do not allow a computer that other people use, or one that passes on other people's network traffic.</p>
+<h3 id="what-to-expect">What to expect</h3>
+<ul>
+<li><strong>The PC sets the size</strong> of the picture. While sending is on, the Mac records only while an app on the PC uses the camera, or while the preview on the Mac is open.</li>
+<li><strong>The delay is short on a direct connection.</strong> Between my Mac and my PC, a busy window took about 51 ms from the Mac's window to the PC's camera at 1280 x 720, and about 56 ms at 1920 x 1080. Your network will differ.</li>
+<li><strong>Direct or relayed:</strong> the menu says which one you have. Relayed is slower.</li>
+<li><strong>On a slow connection</strong> the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.</li>
+<li><strong>When the connection is lost,</strong> the last picture stays for about 6 seconds, then the camera is black. The Mac tries again until you stop it, and the picture comes back by itself.</li>
+</ul>
+<p>The camera shows one thing at a time: choosing a source on the PC turns Receive off.</p>
+<h2 id="when-something-is-wrong">When something is wrong</h2>
+<h3 id="on-the-pc">On the PC</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th>What you see</th><th>What to do</th></tr>
+</thead>
+<tbody>
+<tr><td>The call app does not list DeskCam</td><td>Open the DeskCam menu. If it says <strong>Start camera</strong>, the camera is off: choose it. Then reopen the camera menu of the call app, or restart the app.</td></tr>
+<tr><td><em>Windows could not start the DeskCam camera</em></td><td>Open <strong>Settings &gt; Privacy &amp; security &gt; Camera</strong>. Camera access and <strong>Let desktop apps access your camera</strong> must be on.</td></tr>
+<tr><td>The picture is black</td><td>Restore the window if it is minimised. If it was closed, choose another source. Windows also lets an app block capture of its windows, as some do for protected video.</td></tr>
+<tr><td>The call lost its camera after a change of resolution</td><td>Select DeskCam in the call app again.</td></tr>
+<tr><td>The call app cannot open the camera</td><td>Another app may be using it. Close that one and try again.</td></tr>
+<tr><td>DeskCam asks for the setup again</td><td>Its camera file has changed, normally after an update. Allow it.</td></tr>
+<tr><td>A strip of title bar stays, or content is missing at the top</td><td>Read the limits of <a href="#hide-title-bar">Hide title bar</a>, or turn it off.</td></tr>
+</tbody>
+</table></div>
+<h3 id="between-the-mac-and-the-pc">Between the Mac and the PC</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th>What you see</th><th>What to do</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Send to</strong> says <em>Tailscale is not running</em></td><td>Start Tailscale on the Mac and sign in.</td></tr>
+<tr><td><strong>Send to</strong> says <em>No other computer of yours in Tailscale</em></td><td>Sign in to Tailscale on the PC as the same user.</td></tr>
+<tr><td>The PC says <em>Cannot receive now</em></td><td>Read the line below it. Tailscale may not be running on the PC, or another program uses the port, such as a second DeskCam.</td></tr>
+<tr><td>The Mac says that the PC refused, is off or does not have Receive on</td><td>Turn on <strong>Receive from my machines</strong> on the PC and choose the PC under <strong>Send to</strong> again. If it is on already, Windows Firewall may be blocking DeskCam: check whether you once declined when it asked.</td></tr>
+<tr><td><em>Waiting until ... allows this Mac</em></td><td>Press <strong>Allow</strong> on the PC. The question waits for two minutes.</td></tr>
+<tr><td><em>Connected to ..., its camera is not in use</em></td><td>Nothing is wrong. Open the camera in an app on the PC.</td></tr>
+</tbody>
+</table></div>
+<p>Still stuck? <a href="https://github.com/princemanjee/DeskCam/issues">Open an issue</a>. Tell me your version of Windows or macOS, what you did, and what the DeskCam menu says.</p>
+<h2 id="what-has-not-been-tried-yet">What has not been tried yet</h2>
+<p>I would rather tell you here than have you find out in a call:</p>
+<ul>
+<li><strong>Call apps:</strong> the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.</li>
+<li><strong>Windows:</strong> a real monitor with a display scale other than 100 %, and two apps that open the camera at once.</li>
+<li><strong>Mac:</strong> a Retina monitor, more than one monitor, and any macOS other than 27.2.1.</li>
+<li><strong>Between machines:</strong> a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.</li>
+</ul>
+<p>What was tested, and how, is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/verification.md">verification.md</a>. Every open point is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/unfinished.md">unfinished.md</a>.</p>
+<nav class="onward" aria-label="More guides">
+<a href="install.html">Back to Install</a>
+<a href="developer-guide.html">Next: Developer Guide</a>
+</nav>
+</main>
+</div>
+</div></div>
+<footer class="foot">
+  <div class="wrap">
+    <p>Made by <a href="https://cv.princerehman.com/">Prince Rehman Manjee</a>. This page has no trackers.</p>
+    <ul>
+      <li><a href="https://github.com/princemanjee/DeskCam/releases">Download</a></li>
+      <li><a href="https://github.com/princemanjee/DeskCam">Source code</a></li>
+      <li><a href="https://github.com/princemanjee/DeskCam/issues">Report a problem</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
