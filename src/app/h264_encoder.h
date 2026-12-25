@@ -32,7 +32,7 @@ public:
     // one. Throws when the encoder gives none, breaks a rule, or gives no key frame when one was wanted.
     Bytes Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key);
 
-    // May change at any time, without a new key frame.
+    // May change at any time. The next frame may then be a key frame.
     void SetBitRate(uint32_t bits);
     uint32_t BitRate() const { return bitRate_; }
     Size PictureSize() const { return size_; }
@@ -43,6 +43,7 @@ private:
     struct Events;
 
     void Open(winrt::com_ptr<IMFTransform> transform);
+    void OpenSoftware();
     void Shutdown() noexcept;
     void Try();
     Bytes Take(bool& key);

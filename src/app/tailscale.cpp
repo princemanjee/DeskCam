@@ -79,6 +79,41 @@ Tailscale TailscaleCommand(std::wstring program)
     return [program = std::move(program)](const std::wstring& arguments, HANDLE cancel) { return Run(program, arguments, cancel); };
 }
 
+Json AskTailscale(const Tailscale& tailscale, const std::wstring& arguments, HANDLE cancel)
+{
+    const auto answer = tailscale(arguments, cancel);
+    return answer ? Json::Parse(*answer).value_or(Json{}) : Json{};
+}
+
+Checked CheckOtherEnd(const Tailscale& tailscale, const std::string& address, uint16_t port, HANDLE cancel) noexcept
+{
+    Checked checked;
+    try {
+        const Json status = AskTailscale(tailscale, L"status --json", cancel);
+        const Json whois = AskTailscale(tailscale, L"whois --json --proto tcp " + std::wstring(address.begin(), address.end()) + L":"
+            + std::to_wstring(port), cancel);
+        checked.who = Identify(address, status, whois);
+        if (checked.who) checked.link = LinkTo(checked.who.id, status);
+    } catch (...) {
+        checked = {};
+        checked.who.refusal = "unknown";
+    }
+    return checked;
+}
+
+std::wstring ShownName(const std::string& utf8)
+{
+    std::wstring out;
+    for (wchar_t c : winrt::to_hstring(utf8)) {
+        // Control characters, and those that turn the direction of the text around.
+        const bool plain = c >= 0x20 && !(c >= 0x7F && c < 0xA0) && !(c >= 0x200B && c <= 0x200F)
+            && !(c >= 0x2028 && c <= 0x202E) && !(c >= 0x2060 && c <= 0x206F) && c != 0xFEFF;
+        if (plain) out += c;
+    }
+    if (out.size() > 40) out = out.substr(0, 39) + L"\u2026";
+    return out.empty() ? L"A machine without a name" : out;
+}
+
 std::wstring TailscalePath()
 {
     PWSTR folder = nullptr;

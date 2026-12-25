@@ -2,6 +2,7 @@
 #pragma once
 
 #define IDI_DESKCAM 1
+#define IDI_SENDING 2 // The same with an arrow, while DeskCam sends.
 
 #define IDM_CHOOSE 101
 #define IDM_TOGGLE 102
@@ -10,6 +11,7 @@
 #define IDM_QUIT   105
 #define IDM_HIDE_TITLE_BAR 106
 #define IDM_RECEIVE 107
+#define IDM_STOP_SENDING 108
 
 // The question whether another machine may send its picture.
 #define IDC_ALLOW   301
@@ -17,6 +19,8 @@
 
 #define IDM_FORGET_FIRST 1000 // One for each approved machine, in the order of the menu.
 #define IDM_FORGET_LAST  1999
+#define IDM_SEND_FIRST   2000 // One for each machine under "Send to", in the order of the menu.
+#define IDM_SEND_LAST    2999
 
 #define IDC_LIST    201
 #define IDC_USE     202

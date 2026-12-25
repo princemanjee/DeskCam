@@ -175,12 +175,21 @@ H264Encoder::H264Encoder(Size size, uint32_t bitRate, Kind kind) : size_(size), 
             }
         }
     }
-    name_ = L"Windows";
-    Open(winrt::create_instance<IMFTransform>(CLSID_MSH264EncoderMFT, CLSCTX_INPROC_SERVER));
-    Try();
+    OpenSoftware();
 }
 
 H264Encoder::~H264Encoder() { Shutdown(); }
+
+void H264Encoder::OpenSoftware()
+{
+    Shutdown();
+    name_ = L"Windows";
+    Open(winrt::create_instance<IMFTransform>(CLSID_MSH264EncoderMFT, CLSCTX_INPROC_SERVER));
+    // So that it recovers from one hard picture in a third of a second. Those of GPUs do better without.
+    VARIANT buffer = Number(bitRate_ / 10 * 3);
+    codec_->SetValue(&CODECAPI_AVEncCommonBufferSize, &buffer);
+    Try();
+}
 
 com_ptr<IMFMediaType> H264Encoder::Type(const GUID& subtype) const
 {
@@ -238,6 +247,8 @@ void H264Encoder::Shutdown() noexcept
     codec_ = nullptr;
     transform_ = nullptr;
     parameters_.clear();
+    firstTime_ = -1;
+    startAt_ = 0;
 }
 
 // Two pictures that are thrown away. They make it ready, and show that it gives each frame at once, by the rules
@@ -255,15 +266,17 @@ void H264Encoder::Try()
 
 void H264Encoder::SetBitRate(uint32_t bits)
 {
+    const bool less = bits < bitRate_;
     if (bits == bitRate_) return;
     bitRate_ = bits;
+    if (less && !onGpu_) return OpenSoftware(); // It would take 4 seconds to get there. Opening takes 10 ms.
     VARIANT value = Number(bits);
     codec_->SetValue(&CODECAPI_AVEncCommonMeanBitRate, &value);
 }
 
 Bytes H264Encoder::Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key)
 {
-    const bool wanted = key;
+    const bool wanted = key || firstTime_ < 0; // Whoever decodes it has seen nothing of this encoder yet.
     if (nv12.size() != Nv12Bytes(size_)) winrt::throw_hresult(E_INVALIDARG);
     if (wanted) {
         VARIANT value = Number(1);

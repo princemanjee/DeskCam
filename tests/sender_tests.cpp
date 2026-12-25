@@ -3,19 +3,29 @@
 #include "sender.h"
 
 #include "app/feed.h"
+#include "app/feed_sender.h"
 #include "app/h264_decoder.h"
 #include "app/h264_encoder.h"
+#include "app/receiver.h"
 #include "check.h"
 
+#include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <functional>
+#include <iterator>
+#include <mutex>
 #include <thread>
 
+namespace fs = std::filesystem;
 using namespace deskcam;
 using namespace deskcam::testing;
 
 namespace {
+const fs::path kSamples = DESKCAM_SAMPLES;
 constexpr Size k720{ 1280, 720 };
 constexpr Size k1080{ 1920, 1080 };
 
@@ -49,6 +59,225 @@ double Ms()
 {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+uint64_t Us()
+{
+    LARGE_INTEGER unit, t;
+    QueryPerformanceFrequency(&unit);
+    QueryPerformanceCounter(&t);
+    return uint64_t(double(t.QuadPart) * 1e6 / double(unit.QuadPart));
+}
+
+std::string Load(const fs::path& file)
+{
+    std::ifstream in(file, std::ios::binary);
+    CHECK(in);
+    return { std::istreambuf_iterator<char>(in), {} };
+}
+
+Bytes Join(std::initializer_list<Bytes> parts)
+{
+    Bytes all;
+    for (const auto& p : parts) all.insert(all.end(), p.begin(), p.end());
+    return all;
+}
+
+// A receiver that does as it is told. It checks what comes with the app's reader.
+class Script {
+public:
+    // `answer` is written when HELLO came. A small receiveBuffer keeps the network from hiding what waits.
+    explicit Script(Bytes answer, int receiveBuffer = 0) : answer_(std::move(answer))
+    {
+        WSADATA data;
+        CHECK(!WSAStartup(MAKEWORD(2, 2), &data));
+        listener_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        if (receiveBuffer) setsockopt(listener_, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&receiveBuffer), sizeof(receiveBuffer));
+        sockaddr_in at{};
+        at.sin_family = AF_INET;
+        at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        CHECK(!bind(listener_, reinterpret_cast<const sockaddr*>(&at), sizeof(at)));
+        int size = sizeof(at);
+        CHECK(!getsockname(listener_, reinterpret_cast<sockaddr*>(&at), &size));
+        port = ntohs(at.sin_port);
+        CHECK(!listen(listener_, 4));
+        thread_ = std::jthread([this](std::stop_token stop) { Run(stop); });
+    }
+    ~Script()
+    {
+        thread_.request_stop();
+        thread_.join();
+        closesocket(listener_);
+    }
+
+    struct Got {
+        uint64_t time = 0, arrived = 0; // Microseconds, the same clock.
+        Size size;
+        bool key = false;
+        size_t bytes = 0;
+    };
+    std::vector<Got> Frames() const { return With([&] { return frames_; }); }
+    // One word for each message or event, in order.
+    std::vector<std::string> Events() const { return With([&] { return events_; }); }
+    bool Saw(const std::string& event) const
+    {
+        const auto all = Events();
+        return std::find(all.begin(), all.end(), event) != all.end();
+    }
+    int Count(const std::string& event) const
+    {
+        const auto all = Events();
+        return int(std::count(all.begin(), all.end(), event));
+    }
+    void Send(const Bytes& bytes) { With([&] { toSend_.insert(toSend_.end(), bytes.begin(), bytes.end()); return 0; }); }
+    void Drop() { drop_ = true; } // Without a word, as when a machine dies.
+
+    std::atomic<bool> reads = true;
+    std::atomic<int> bytesPerSecond = 0; // 0: as fast as it goes.
+    uint16_t port = 0;
+
+private:
+    template <class F>
+    auto With(F&& f) const
+    {
+        std::lock_guard hold(lock_);
+        return f();
+    }
+    void Event(std::string what) { With([&] { events_.push_back(std::move(what)); return 0; }); }
+
+    void Run(std::stop_token stop)
+    {
+        while (!stop.stop_requested()) {
+            WSAPOLLFD poll{ listener_, POLLRDNORM, 0 };
+            if (WSAPoll(&poll, 1, 10) <= 0) continue;
+            const SOCKET s = accept(listener_, nullptr, nullptr);
+            Event("connected");
+            Serve(s, stop);
+            closesocket(s);
+            Event("ended");
+        }
+    }
+    void Serve(SOCKET s, std::stop_token stop)
+    {
+        FeedReader reader(FeedReader::Side::Receiver);
+        reader.AllowFrames();
+        std::vector<uint8_t> buffer(16 * 1024);
+        double allowance = 0, last = Ms();
+        for (drop_ = false; !stop.stop_requested() && !drop_;) {
+            Bytes out;
+            With([&] { out.swap(toSend_); return 0; });
+            if (!out.empty()) send(s, reinterpret_cast<const char*>(out.data()), int(out.size()), 0);
+            if (!reads) {
+                Sleep(2);
+                continue;
+            }
+            int most = int(buffer.size());
+            if (bytesPerSecond) {
+                const double now = Ms();
+                allowance = std::min(allowance + (now - last) * bytesPerSecond / 1000, 4096.0);
+                last = now;
+                most = std::min(most, int(allowance));
+                if (most < 512) {
+                    Sleep(1);
+                    continue;
+                }
+            }
+            WSAPOLLFD poll{ s, POLLRDNORM, 0 };
+            if (WSAPoll(&poll, 1, 2) <= 0) continue;
+            const int got = recv(s, reinterpret_cast<char*>(buffer.data()), most, 0);
+            if (got <= 0) return;
+            allowance -= got;
+            try {
+                reader.Append({ buffer.data(), size_t(got) });
+                while (const auto m = reader.Next()) {
+                    if (m->type == MessageType::Hello) {
+                        Event("hello");
+                        send(s, reinterpret_cast<const char*>(answer_.data()), int(answer_.size()), 0);
+                    }
+                    if (m->type == MessageType::Ping) Event("ping");
+                    if (m->type == MessageType::Close) Event("close " + std::to_string(m->reason));
+                    if (m->type == MessageType::Frame) With([&] { frames_.push_back({ m->time, Us(), m->size, m->flag, m->data.size() }); return 0; });
+                }
+            } catch (const ProtocolError& e) {
+                Event(std::string("error ") + e.what());
+                return;
+            }
+        }
+    }
+
+    const Bytes answer_;
+    SOCKET listener_ = INVALID_SOCKET;
+    std::atomic<bool> drop_ = false;
+    mutable std::mutex lock_;
+    std::vector<Got> frames_;
+    std::vector<std::string> events_;
+    Bytes toSend_;
+    std::jthread thread_;
+};
+
+// What the tailscale command says. A test can change it while the sender runs.
+struct Tailnet {
+    std::string id = "nOTHER", user = "7", state = "Running", curAddr = "10.0.0.2:41641";
+    std::mutex lock;
+
+    std::optional<std::string> Answer(const std::wstring& arguments)
+    {
+        std::lock_guard hold(lock);
+        if (arguments == L"status --json")
+            return R"({"BackendState":")" + state + R"(","Self":{"ID":"nPC","UserID":7},"Peer":{"k":{"ID":"nOTHER","CurAddr":")" + curAddr
+                + R"(","Relay":"fra"}}})";
+        if (!arguments.starts_with(L"whois --json --proto tcp 127.0.0.1:")) return std::nullopt;
+        return R"({"Node":{"StableID":")" + id + R"(","User":)" + user
+            + R"(,"Addresses":["127.0.0.1/32"],"ComputedName":"other"},"UserProfile":{"ID":)" + user + "}}";
+    }
+};
+
+using Draw = std::function<bool(Size, std::vector<uint8_t>&)>;
+
+// A sender as the app has it, with a picture that a test draws.
+struct Pc {
+    explicit Pc(uint16_t port, Draw draw = {}, std::function<void(SenderOptions&)> change = {})
+    {
+        struct Drawn : Pictures {
+            Pc& pc;
+            Draw draw;
+            Drawn(Pc& p, Draw d) : pc(p), draw(std::move(d)) {}
+            bool Next(Size size, std::vector<uint8_t>& nv12) override
+            {
+                ++pc.asked;
+                return draw(size, nv12);
+            }
+            void Rest() override { ++pc.rests; }
+        };
+        if (!draw) draw = [n = 0](Size size, std::vector<uint8_t>& nv12) mutable { nv12 = Drawing(size, uint64_t(n++)); return true; };
+        SenderOptions options;
+        options.tailscale = [this](const std::wstring& arguments, HANDLE) { return tailnet.Answer(arguments); };
+        options.address = "127.0.0.1";
+        options.port = port;
+        options.retry = { 50 };
+        options.encoder = H264Encoder::Kind::Software; // It is there at once.
+        if (change) change(options);
+        sender = std::make_unique<FeedSender>(std::move(options), Peer{ "nOTHER", "other", "100.64.0.2", true },
+            std::make_unique<Drawn>(*this, std::move(draw)), [this] { ++changes; });
+    }
+    bool Is(SenderStatus::State s) const { return sender->Status().state == s; }
+    std::string Reason() const { return winrt::to_string(sender->Status().reason); }
+    std::string Line() const { return winrt::to_string(StatusLine(sender->Status())); }
+    // Waits until it gave up, or tries again, and says why.
+    std::string End(SenderStatus::State state = State::Off)
+    {
+        if (!WaitFor([&] { return Is(state); })) return "still: " + Line();
+        return Reason();
+    }
+
+    using State = SenderStatus::State;
+    Tailnet tailnet;
+    std::atomic<int> asked = 0, rests = 0, changes = 0;
+    std::unique_ptr<FeedSender> sender; // Last: it uses the rest.
+};
+using State = SenderStatus::State;
+void OnGpu(SenderOptions& o) { o.encoder = H264Encoder::Kind::Any; } // As the app does it.
+
+const Bytes kWelcome = WelcomeMessage();
+const Bytes kUse = Join({ WelcomeMessage(), CameraMessage(k720, true) });
 }
 
 // Encoder
@@ -92,8 +321,9 @@ TEST(the_encoder_keeps_to_its_bit_rate_and_follows_a_new_one)
             size_t bytes = 0;
             for (int i = 0; i < seconds * 30; ++i, ++frame) {
                 bool key = frame == 0;
-                bytes += encoder.Encode(pages[frame / 15 % pages.size()],frame * 33'333, key).size();
-                CHECK_EQ(key, frame == 0);
+                const bool may = !i && !encoder.OnGpu(); // It was opened again.
+                bytes += encoder.Encode(pages[frame / 15 % pages.size()], frame * 33'333, key).size();
+                CHECK(key == (frame == 0) || may);
             }
             return double(bytes) * 8 / seconds;
         };
@@ -106,6 +336,410 @@ TEST(the_encoder_keeps_to_its_bit_rate_and_follows_a_new_one)
         CHECK(fast < 9'000'000);
         CHECK(slow < 3'500'000 && slow < fast);
     }
+}
+
+// Consent and identity
+
+TEST(a_stranger_gets_not_one_byte)
+{
+    struct Case { const char* id; const char* user; const char* state; const char* why; };
+    for (const Case& c : { Case{ "nOTHER", "8", "Running", "other is not one of your own machines." },
+             Case{ "nSOMEBODY", "7", "Running", "Tailscale does not know who answered as other." },
+             Case{ "nPC", "7", "Running", "That is this PC itself." }, Case{ "nOTHER", "7", "Stopped", "Tailscale is not running." } }) {
+        Script script(kUse);
+        Pc pc(script.port, {}, [&](SenderOptions& o) {
+            o.tailscale = [c](const std::wstring& arguments, HANDLE) {
+                Tailnet t;
+                t.id = c.id;
+                t.user = c.user;
+                t.state = c.state;
+                return t.Answer(arguments);
+            };
+        });
+        CHECK_EQ(pc.End(), c.why);
+        CHECK(WaitFor([&] { return script.Saw("ended"); }));
+        CHECK_EQ(script.Events().size(), size_t(2)); // Connected, ended.
+    }
+}
+
+TEST(a_machine_that_is_no_longer_mine_is_left)
+{
+    Script script(kUse);
+    Pc pc(script.port, {}, [](SenderOptions& o) { o.firstRecheck = o.recheck = 100; });
+    CHECK(WaitFor([&] { return script.Frames().size() > 10; }));
+    CHECK(pc.Is(State::Connected)); // It was checked again and is still mine.
+    {
+        std::lock_guard hold(pc.tailnet.lock);
+        pc.tailnet.user = "8";
+    }
+    CHECK_EQ(pc.End(), "other is not one of your own machines.");
+    CHECK(WaitFor([&] { return script.Saw("ended"); }));
+    Sleep(200);
+    CHECK_EQ(script.Count("connected"), 1);
+}
+
+TEST(nobody_there_the_first_time_is_final)
+{
+    uint16_t port = 0;
+    { port = Script(kUse).port; }
+    Pc pc(port);
+    CHECK_EQ(pc.End(), "other refused, is off or does not have Receive on.");
+    CHECK_EQ(pc.Line(), "Not sending: other refused, is off or does not have Receive on.");
+}
+
+TEST(no_answer_to_hello_ends_it)
+{
+    Script script({});
+    Pc pc(script.port, {}, [](SenderOptions& o) { o.answer = 400; });
+    CHECK_EQ(pc.End(), "other refused, is off or does not have Receive on.");
+    CHECK(WaitFor([&] { return script.Saw("close 7"); }));
+}
+
+// What the other side says
+
+TEST(every_reason_has_its_words_and_only_some_are_tried_again)
+{
+    struct Case { int reason; const char* why; bool again; };
+    for (const Case& c : { Case{ 1, "other switched Receive off.", false }, Case{ 2, "other has another version of DeskCam.", false },
+             Case{ 3, "other does not allow this PC to send.", false }, Case{ 4, "Nobody answered the question on other.", false },
+             Case{ 5, "other already gets a picture from another machine.", false }, Case{ 6, "other did not understand this PC.", false },
+             Case{ 7, "The connection to other was lost.", true }, Case{ 8, "other could not show the picture.", false },
+             Case{ 9, "other went to sleep.", true }, Case{ 77, "other closed the connection (reason 77).", false } }) {
+        Script script(Join({ kWelcome, CloseMessage(CloseReason(c.reason)) }));
+        Pc pc(script.port, {}, [](SenderOptions& o) { o.retry = { 400 }; });
+        CHECK_EQ(pc.End(c.again ? State::Retrying : State::Off), c.why);
+        Sleep(50);
+        CHECK_EQ(script.Count("connected"), 1);
+        if (c.again) CHECK(WaitFor([&] { return script.Count("connected") > 1; }));
+    }
+}
+
+TEST(every_sample_for_a_sender_ends_as_the_protocol_asks)
+{
+    int count = 0;
+    for (const char* quality : { "good", "bad" })
+        for (const auto& entry : fs::directory_iterator(kSamples / "to-sender" / quality)) {
+            if (entry.path().extension() != ".bin") continue;
+            const std::string bytes = Load(entry.path());
+            auto beside = entry.path();
+            const std::string text = Load(beside.replace_extension(".txt"));
+            const std::string last = text.substr(text.rfind('\n', text.size() - 2) + 1);
+            const auto name = entry.path().filename().string();
+            const auto fail = [&](const std::string& what) { check::Fail(__FILE__, __LINE__, name + ": " + what); };
+
+            Script script({ bytes.begin(), bytes.end() });
+            Pc pc(script.port, {}, [](SenderOptions& o) { o.retry = { 5000 }; });
+            if (last.starts_with("error cut-short") || last == "end\n") {
+                // Whole or not, the connection ends there.
+                if (!WaitFor([&] { return script.Saw("hello"); })) fail("no HELLO");
+                Sleep(150);
+                script.Drop();
+                const bool welcome = text.find("welcome") != text.npos;
+                const std::string why = pc.End(welcome ? State::Retrying : State::Off);
+                if (why != (welcome ? "The connection to other was lost." : "other refused, is off or does not have Receive on.")) fail(why);
+            } else if (last.starts_with("error")) {
+                const bool version = last == "error version\n";
+                const std::string why = pc.End();
+                if (why.find(version ? "another version" : last.substr(6, last.size() - 7)) == why.npos) fail(why);
+                if (!WaitFor([&] { return script.Saw(version ? "close 2" : "close 6"); })) fail("not closed with the reason");
+            } else {
+                if (!last.starts_with("close reason=")) fail(last);
+                if (!WaitFor([&] { return pc.Is(State::Off) || pc.Is(State::Retrying); })) fail(pc.Line());
+                Sleep(20);
+                for (const auto& e : script.Events())
+                    if (e.starts_with("close")) fail("a CLOSE was answered");
+            }
+            ++count;
+        }
+    CHECK(count >= 20);
+}
+
+// The connection
+
+TEST(a_lost_connection_comes_back_by_itself)
+{
+    Script script(kUse);
+    Pc pc(script.port, {}, [](SenderOptions& o) { o.retry = { 200 }; });
+    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    CHECK_EQ(pc.Line(), "Sending to other (direct)");
+    script.Drop();
+    CHECK_EQ(pc.End(State::Retrying), "The connection to other was lost.");
+    CHECK_EQ(pc.Line(), "Sending to other: The connection to other was lost. Trying again...");
+    const auto before = script.Frames().size();
+    CHECK(WaitFor([&] { return script.Frames().size() > before + 5; }));
+    CHECK(script.Frames()[before].key);
+    CHECK(pc.Is(State::Connected));
+}
+
+TEST(silence_ends_it_and_it_tries_again)
+{
+    Script script(Join({ kWelcome, CameraMessage(k720, false) }));
+    Pc pc(script.port, {}, [](SenderOptions& o) { o.silence = 700; o.ping = 100; });
+    CHECK(WaitFor([&] { return script.Saw("close 7"); }));
+    CHECK(script.Count("ping") >= 3); // It said that it was here.
+    CHECK(WaitFor([&] { return script.Count("connected") > 1; }));
+}
+
+TEST(sleep_closes_and_waking_connects_again)
+{
+    Script script(kUse);
+    Pc pc(script.port);
+    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    pc.sender->Sleep();
+    CHECK(WaitFor([&] { return script.Saw("close 9"); }));
+    CHECK_EQ(pc.End(State::Retrying), "This PC was asleep.");
+    Sleep(300);
+    CHECK_EQ(script.Count("connected"), 1); // Not before it wakes.
+    pc.sender->Wake();
+    CHECK(WaitFor([&] { return script.Count("connected") == 2 && pc.Is(State::Connected); }));
+}
+
+TEST(switching_off_tells_the_other_side)
+{
+    Script script(kUse);
+    Pc pc(script.port);
+    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    pc.sender = nullptr;
+    CHECK(WaitFor([&] { return script.Saw("ended"); }));
+    const auto events = script.Events();
+    CHECK_EQ(events[events.size() - 2], "close 1"); // And nothing after it.
+}
+
+// The picture
+
+TEST(frames_go_out_only_while_the_picture_is_in_use_and_in_its_size)
+{
+    Script script(Join({ kWelcome, CameraMessage(k720, false) }));
+    Pc pc(script.port);
+    CHECK(WaitFor([&] { return pc.Is(State::Connected); }));
+    Sleep(300);
+    CHECK_EQ(script.Frames().size(), size_t(0));
+    CHECK_EQ(pc.asked.load(), 0); // Nothing is captured.
+    CHECK_EQ(pc.Line(), "Connected to other (direct), its camera is not in use");
+
+    script.Send(CameraMessage(k720, true));
+    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    CHECK(script.Frames()[0].key && script.Frames()[0].size == k720);
+    CHECK_EQ(pc.Line(), "Sending to other (direct)");
+    script.Send(CameraMessage(k1080, true));
+    CHECK(WaitFor([&] { return script.Frames().back().size == k1080; }));
+    Sleep(200);
+
+    const int rests = pc.rests;
+    script.Send(CameraMessage(k1080, false));
+    CHECK(WaitFor([&] { return pc.rests > rests; }));
+    Sleep(50);
+    const auto count = script.Frames().size();
+    const int asked = pc.asked;
+    Sleep(300);
+    CHECK_EQ(script.Frames().size(), count);
+    CHECK_EQ(pc.asked.load(), asked);
+    script.Send(CameraMessage(k1080, true));
+    CHECK(WaitFor([&] { return script.Frames().size() > count + 5; }));
+
+    // The first of each size, and the first after the pause. The reader has checked every frame.
+    const auto frames = script.Frames();
+    for (size_t i = 0; i < frames.size(); ++i)
+        CHECK_EQ(frames[i].key, i == 0 || frames[i].size != frames[i - 1].size || i == count);
+}
+
+TEST(thirty_pictures_a_second)
+{
+    Script script(Join({ kWelcome, CameraMessage(k1080, true) }));
+    Pc pc(script.port, {}, OnGpu);
+    CHECK(WaitFor([&] { return script.Frames().size() > 15; }));
+    const auto from = script.Frames().size();
+    const uint64_t begin = Us();
+    Sleep(3000);
+    const double each = double(script.Frames().size() - from) / (double(Us() - begin) / 1e6);
+    std::printf("      %.1f pictures a second at 1920x1080\n", each);
+    CHECK(each > 28 && each < 31);
+}
+
+TEST(a_key_frame_when_asked_and_none_otherwise)
+{
+    Script script(kUse);
+    Pc pc(script.port);
+    CHECK(WaitFor([&] { return script.Frames().size() > 20; }));
+    const auto keys = [&] {
+        const auto all = script.Frames();
+        return std::count_if(all.begin(), all.end(), [](const auto& f) { return f.key; });
+    };
+    CHECK_EQ(keys(), 1);
+    script.Send(KeyMessage());
+    CHECK(WaitFor([&] { return keys() == 2; }));
+    Sleep(300);
+    CHECK_EQ(keys(), 2);
+}
+
+TEST(a_still_picture_is_not_sent_forever)
+{
+    Script script(kUse);
+    std::atomic<bool> fresh = true;
+    Pc pc(script.port, [&](Size size, std::vector<uint8_t>& nv12) {
+        if (!fresh.exchange(false)) return false;
+        nv12 = Drawing(size, 0);
+        return true;
+    }, OnGpu);
+    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    Sleep(1500);
+    const auto count = script.Frames().size();
+    CHECK(count >= 28 && count <= 34); // For a second, until it is sharp.
+    Sleep(300);
+    CHECK_EQ(script.Frames().size(), count);
+    script.Send(KeyMessage()); // Also of a still picture.
+    CHECK(WaitFor([&] { return script.Frames().size() == count + 1 && script.Frames().back().key; }));
+    fresh = true;
+    CHECK(WaitFor([&] { return script.Frames().size() > count + 5; }));
+}
+
+TEST(what_cannot_be_encoded_ends_it)
+{
+    Script script(kUse);
+    Pc pc(script.port, [](Size, std::vector<uint8_t>& nv12) { nv12.assign(100, 0); return true; });
+    CHECK_EQ(pc.End(), "This PC could not encode the picture.");
+    CHECK(WaitFor([&] { return script.Saw("close 8"); }));
+}
+
+// The network stands still for two seconds. Without skipping, all 60 pictures of that time would come late.
+TEST(when_the_network_falls_behind_pictures_are_skipped_and_not_queued)
+{
+    Script script(kUse, 32 * 1024);
+    const auto pages = TextPages(k720);
+    Pc pc(script.port, [&, n = size_t(0)](Size, std::vector<uint8_t>& nv12) mutable { nv12 = pages[n++ / 3 % pages.size()]; return true; });
+    CHECK(WaitFor([&] { return script.Frames().size() > 30; }));
+    script.reads = false;
+    const uint64_t stalled = Us();
+    Sleep(2000);
+    const uint64_t again = Us();
+    script.reads = true;
+    CHECK(WaitFor([&] { return script.Frames().back().time > again + 800'000; }));
+    size_t queued = 0, bytes = 0, worst = 0;
+    for (const auto& f : script.Frames()) {
+        if (f.time > stalled + 50'000 && f.time < again - 50'000) {
+            ++queued;
+            bytes += f.bytes;
+        }
+        if (f.time > again + 500'000) worst = std::max<size_t>(worst, f.arrived - f.time);
+    }
+    std::printf("      %zu pictures of the 2 seconds came late, %zu KB; afterwards at most %zu ms late\n", queued, bytes / 1024, worst / 1000);
+    CHECK(queued < 20);
+    CHECK(worst < 200'000);
+    CHECK_EQ(script.Count("ended"), 0); // Every frame that was encoded came, by the rules.
+}
+
+TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
+{
+    Script script(kUse, 16 * 1024);
+    script.bytesPerSecond = 2'500'000 / 8;
+    const auto pages = TextPages(k720);
+    // Another page every two seconds, and a bar that moves.
+    Pc pc(script.port, [&, n = 0](Size size, std::vector<uint8_t>& nv12) mutable {
+        nv12 = pages[size_t(++n / 60) % pages.size()];
+        for (uint32_t y = 300; y < 340; ++y) std::fill_n(nv12.begin() + ptrdiff_t(y * size.width + n * 8 % 1200), 60, uint8_t(16));
+        return true;
+    });
+    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    Sleep(4000); // To find out.
+    const auto from = script.Frames().size();
+    Sleep(4000);
+    std::vector<uint64_t> late;
+    const auto frames = script.Frames();
+    for (size_t i = from; i < frames.size(); ++i) late.push_back(frames[i].arrived - frames[i].time);
+    std::sort(late.begin(), late.end());
+    CHECK(late.size() > 1);
+    std::printf("      %zu pictures in 4 seconds, usually %llu ms old, at most %llu\n", late.size(), late[late.size() / 2] / 1000, late.back() / 1000);
+    CHECK(late.size() > 40);
+    CHECK(late[late.size() / 2] < 200'000);
+}
+
+// The app's own receiver
+
+namespace {
+// A receiver as the app has it, with a camera that a test switches on and off.
+struct Other {
+    explicit Other(bool approved)
+    {
+        RegDeleteTreeW(HKEY_CURRENT_USER, key.c_str());
+        if (approved) machines.Add({ "nPC", "7", "pc" });
+        ReceiverOptions options;
+        options.tailscale = [](const std::wstring& arguments, HANDLE) -> std::optional<std::string> {
+            if (arguments == L"status --json") return R"({"BackendState":"Running","Self":{"ID":"nOTHER","UserID":7}})";
+            return R"({"Node":{"StableID":"nPC","User":7,"Addresses":["127.0.0.1/32"],"ComputedName":"pc"},"UserProfile":{"ID":7}})";
+        };
+        options.loopback = true;
+        options.port = port;
+        receiver = std::make_unique<Receiver>(std::move(options), machines, feed, [] {});
+        CHECK(WaitFor([&] { return receiver->Status().state == ReceiverStatus::State::Waiting; }));
+    }
+    ~Other()
+    {
+        receiver = nullptr;
+        RegDeleteTreeW(HKEY_CURRENT_USER, key.c_str());
+    }
+    // How many pixels of the picture are far from `drawn`; -1 when black is shown.
+    int FarOff(Size size, const std::vector<uint8_t>& drawn) const
+    {
+        int far_off = -1;
+        feed.Picture(size, [&](const uint8_t* nv12) {
+            far_off = 0;
+            for (size_t i = 0; i < drawn.size(); i += 7) far_off += std::abs(drawn[i] - nv12[i]) > 60;
+        });
+        return far_off;
+    }
+
+    const std::wstring key = L"Software\\DeskCam-sender-tests-" + std::to_wstring(GetCurrentProcessId());
+    const uint16_t port = uint16_t(40000 + GetCurrentProcessId() / 4 % 7000);
+    Machines machines{ key };
+    Feed feed;
+    std::unique_ptr<Receiver> receiver;
+};
+}
+
+TEST(the_apps_receiver_shows_what_the_app_sends)
+{
+    Other other(false);
+    other.feed.InUse(k720);
+    std::atomic<uint64_t> frame = 0;
+    Pc pc(other.port, [&](Size size, std::vector<uint8_t>& nv12) { nv12 = Drawing(size, frame); return true; }, OnGpu);
+
+    CHECK(WaitFor([&] { return pc.Is(State::Asking) && other.receiver->Status().question; }));
+    CHECK_EQ(pc.Line(), "Waiting until other allows this PC");
+    CHECK_EQ(pc.asked.load(), 0);
+    other.receiver->Answer(other.receiver->Status().question, true);
+    for (const Size size : { k720, k1080 }) {
+        other.feed.InUse(size);
+        for (const uint64_t n : { 5, 60, 100 }) {
+            frame = n;
+            const auto drawn = Drawing(size, n);
+            CHECK(WaitFor([&] { const int off = other.FarOff(size, drawn); return off >= 0 && off < 200; }));
+        }
+    }
+    CHECK(pc.Is(State::Connected) && pc.sender->Status().inUse);
+
+    other.feed.NotInUse();
+    CHECK(WaitFor([&] { return !pc.sender->Status().inUse; }));
+    other.feed.InUse(k720);
+    CHECK(WaitFor([&] { return other.FarOff(k720, Drawing(k720, 100)) >= 0; }));
+
+    pc.sender = nullptr;
+    CHECK(WaitFor([&] { return winrt::to_string(other.receiver->Status().reason) == "pc stopped sending."; }));
+    CHECK_EQ(other.FarOff(k720, Drawing(k720, 0)), -1);
+}
+
+TEST(the_apps_receiver_refuses_and_switches_off)
+{
+    Other other(false);
+    {
+        Pc pc(other.port);
+        CHECK(WaitFor([&] { return other.receiver->Status().question != 0; }));
+        other.receiver->Answer(other.receiver->Status().question, false);
+        CHECK_EQ(pc.End(), "other does not allow this PC to send.");
+    }
+    other.machines.Add({ "nPC", "7", "pc" });
+    other.receiver = nullptr;
+    Pc nobody(other.port);
+    CHECK_EQ(nobody.End(), "other refused, is off or does not have Receive on.");
 }
 
 int main(int count, char** words)

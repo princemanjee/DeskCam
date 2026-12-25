@@ -27,12 +27,12 @@ endforeach()
 target_link_options(deskcam_source PRIVATE /Brepro /INCREMENTAL:NO /DEBUG:NONE)
 
 # Everything between two machines, for the app and its tests.
-add_library(feed STATIC src/app/receiver.cpp src/app/h264_decoder.cpp src/app/h264_encoder.cpp
+add_library(feed STATIC src/app/receiver.cpp src/app/feed_sender.cpp src/app/h264_decoder.cpp src/app/h264_encoder.cpp
   src/app/machines.cpp src/app/tailscale.cpp)
 target_link_libraries(feed PUBLIC core mfplat mfuuid wmcodecdspuuid strmiids ws2_32 iphlpapi shell32 ole32 windowsapp)
 
 add_executable(DeskCam WIN32
-  src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/capture.cpp src/app/sources.cpp
+  src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/live_picture.cpp src/app/capture.cpp src/app/sources.cpp
   src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/question.cpp
   src/app/app.rc src/app/app.manifest)
 target_link_libraries(DeskCam PRIVATE
@@ -62,6 +62,7 @@ add_dependencies(receiver_tests deskcam_test_sender)
 
 add_executable(sender_tests tests/sender_tests.cpp)
 target_link_libraries(sender_tests PRIVATE sender)
+target_compile_definitions(sender_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 
 add_executable(capture_tests tests/capture_tests.cpp
   src/app/capture.cpp src/app/sources.cpp src/app/title_bar.cpp src/app/app.manifest)

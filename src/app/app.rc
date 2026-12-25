@@ -2,6 +2,7 @@
 #include "ids.h"
 
 IDI_DESKCAM ICON "deskcam.ico"
+IDI_SENDING ICON "sending.ico"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION 1,0,0,0
