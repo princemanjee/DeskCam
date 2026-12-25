@@ -3,6 +3,7 @@
 import AppKit
 import DeskCamApp
 import DeskCamCore
+import TestCameras
 import ScreenCaptureKit
 import TestReceiver
 
@@ -75,11 +76,11 @@ func pretendTailscale() -> Tailscale {
 }
 
 /// The real app; it only believes that the receiver on this Mac is another machine.
-@MainActor func makeApp(settings: UserDefaults, port: UInt16, receiver: FeedReceiver? = nil) -> AppDelegate {
+@MainActor func makeApp(settings: UserDefaults, port: UInt16, receiver: FeedReceiver? = nil, cameras: TestCameras = TestCameras()) -> AppDelegate {
     let tailscale = pretendTailscale()
     let sender = FeedSender(tailscale: tailscale, route: { _ in ("127.0.0.1", port) })
-    return AppDelegate(engine: Engine(settings: settings), tailscale: tailscale, sender: sender,
-                       receiver: receiver ?? FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings)))
+    return AppDelegate(engine: Engine(settings: settings, cameras: cameras), tailscale: tailscale, sender: sender,
+                       receiver: receiver ?? FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings)), cameras: cameras)
 }
 
 @MainActor func titles(_ app: AppDelegate) -> [String] {

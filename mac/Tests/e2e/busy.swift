@@ -3,6 +3,7 @@
 import AppKit
 import DeskCamApp
 import DeskCamCore
+import TestCameras
 import ScreenCaptureKit
 import TestReceiver
 
@@ -183,8 +184,9 @@ private func processorSeconds() -> Double {
     let settings = UserDefaults(suiteName: "deskcam-measure")!
     settings.removePersistentDomain(forName: "deskcam-measure")
     defer { settings.removePersistentDomain(forName: "deskcam-measure") }
-    let app = AppDelegate(engine: Engine(settings: settings), tailscale: tailscale, sender: sender,
-                          receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings)))
+    let cameras = TestCameras()
+    let app = AppDelegate(engine: Engine(settings: settings, cameras: cameras), tailscale: tailscale, sender: sender,
+                          receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings)), cameras: cameras)
     app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
     app.engine.choose(SCContentFilter(desktopIndependentWindow: window))
     sender.send(to: machine)

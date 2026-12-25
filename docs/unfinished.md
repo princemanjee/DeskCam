@@ -21,6 +21,7 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | N11 | Both: only machines of the same owner | No machine of another user, shared or tagged was on the network. Refusing them is tested with made-up answers from Tailscale, for which the names of two fields come from its source. | verification.md, *Protocol* and *Receive* |
 | N12 | Mac: *Stop Sharing* does the same as Stop, and opening DeskCam twice opens the picker | No record, no test | `mac/Sources/DeskCamApp/Engine.swift`, `mac/Sources/DeskCamApp/AppDelegate.swift` |
 | N13 | Windows 11 from build 22000 | Tried only on build 26300 (26H2), none older | verification.md, *The promises never shown on Windows* |
+| N14 | Mac: a camera of the Mac as the source | Never with a real camera, and never with macOS's own question for the permission. The tests use made-up cameras. Opening a camera, choosing its format, not mirroring it and noticing that it was unplugged are written by Apple's documents and have not run. | verification.md, *A camera on the Mac*; `mac/Sources/DeskCamApp/SystemCameras.swift` |
 
 ## Optional
 
