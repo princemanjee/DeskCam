@@ -8,12 +8,13 @@ How to install, update and remove DeskCam, and what the security warnings mean.
 
 | | Windows 11 | Mac |
 | --- | --- | --- |
-| What you get | A camera named **DeskCam** for your call apps | A preview, and a way to send the picture to your PC. **It is not a camera.** |
+| What you get | A camera named **DeskCam** for your call apps | The picture in a preview. **It is not a camera.** |
 | Needs | Windows 11 on an x64 processor | macOS 15.2 or later, Apple silicon |
+| Sends to and receives from your other computers | Yes | Yes |
 | Administrator | Once, to add the camera | No |
 | Permissions | Camera access for desktop apps must be on | None. Picking a window is the permission. |
 
-To send from the Mac to the PC, both also need [Tailscale](https://tailscale.com/download), signed in as the same user. For the camera alone you do not need it.
+To [send the picture from one computer to another](user-guide.md#between-your-computers), both also need [Tailscale](https://tailscale.com/download), signed in as the same user. For the camera alone you do not need it.
 
 The Mac app has been tried on macOS 27.2.1 only.
 
@@ -114,7 +115,7 @@ If it says that the path does not exist, there were no settings to remove.
 
 ## Mac
 
-**DeskCam on the Mac is not a camera.** Call apps on the Mac will not list it. It shows a window or monitor in a preview, and it sends that picture to DeskCam on your Windows PC.
+**DeskCam on the Mac is not a camera.** Call apps on the Mac will not list it. It shows a window or monitor in a preview, sends that picture to your other computers, and shows the picture that they send.
 
 ### Install
 

@@ -61,7 +61,7 @@ const onePcNarrow = picture(320, 376,
   ...onePc.map((n, i) => stop(30, 8 + i * 98, 260, 66, n)),
   ...[0, 1, 2].map((i) => arrow(160, 79 + i * 98, 160, 101 + i * 98)));
 
-// How the picture travels, from the Mac to the PC
+// How the picture travels, from one computer to a PC
 const mac: Node[] = [
   { name: "Your window", about: "the one you pick" },
   { name: "DeskCam", about: "sends the picture" },
@@ -72,24 +72,24 @@ const pc: Node[] = [
   { name: "Your call app", about: "shows it" },
 ];
 const macToPcWide = picture(880, 156,
-  group(0, 4, 316, 148, "On your Mac"),
+  group(0, 4, 316, 148, "The computer that sends"),
   ...mac.map((n, i) => stop(14 + i * 156, 50, 132, 84, n)),
   arrow(149, 92, 167, 92),
   text(361, 78, "Tailscale", { size: 15, weight: 700, at: "middle" }),
   arrow(322, 92, 400, 92),
   text(361, 114, "encrypted", { size: 14, fill: "quiet", at: "middle" }),
-  group(406, 4, 474, 148, "On your PC"),
+  group(406, 4, 474, 148, "The PC that receives"),
   ...pc.map((n, i) => stop(420 + i * 157, 50, 132, 84, n)),
   arrow(555, 92, 574, 92),
   arrow(712, 92, 731, 92));
 const macToPcNarrow = picture(320, 568,
-  group(0, 0, 320, 212, "On your Mac"),
+  group(0, 0, 320, 212, "The computer that sends"),
   ...mac.map((n, i) => stop(30, 42 + i * 88, 260, 64, n)),
   arrow(160, 109, 160, 127),
   arrow(160, 218, 160, 262),
   text(174, 236, "Tailscale", { size: 15, weight: 700 }),
   text(174, 254, "encrypted", { size: 14, fill: "quiet" }),
-  group(0, 268, 320, 300, "On your PC"),
+  group(0, 268, 320, 300, "The PC that receives"),
   ...pc.map((n, i) => stop(30, 310 + i * 88, 260, 64, n)),
   arrow(160, 377, 160, 395),
   arrow(160, 465, 160, 483));
@@ -99,7 +99,7 @@ const decode: Node = { name: "Capture, or decode", about: "whichever it is" };
 const scale: Node = { name: "Scale", about: "black bars, NV12" };
 const codeWide = picture(880, 306,
   stop(2, 48, 178, 58, { name: "Window or monitor", about: "on this PC" }),
-  stop(2, 116, 178, 58, { name: "H.264 pictures", about: "from your Mac" }),
+  stop(2, 116, 178, 58, { name: "H.264 pictures", about: "from another computer" }),
   path("M186 77H204V145H186", "link", 2.25),
   arrow(204, 111, 224, 111),
   group(228, 4, 652, 176, "DeskCam.exe, in your session"),
@@ -119,7 +119,7 @@ const codeWide = picture(880, 306,
   stop(84, 232, 160, 58, { name: "Call apps", about: "open the camera" }));
 const codeNarrow = picture(320, 720,
   stop(2, 2, 152, 60, { name: "Window", about: "or a monitor" }),
-  stop(166, 2, 152, 60, { name: "H.264 pictures", about: "from your Mac" }),
+  stop(166, 2, 152, 60, { name: "H.264 pictures", about: "from another computer" }),
   arrow(78, 68, 78, 90),
   arrow(242, 68, 242, 90),
   group(0, 96, 320, 296, "DeskCam.exe, in your session"),
@@ -191,9 +191,11 @@ const pcItems: Item[] = [
   { words: "Resolution", more: true },
   { words: "Hide title bar", tick: true },
   "line",
+  { words: "Send to", more: true },
   { words: "Receive from my machines" },
   { words: "Allowed machines", more: true },
   "line",
+  { words: "About DeskCam" },
   { words: "Quit" },
 ];
 const macItems: Item[] = [
@@ -206,6 +208,9 @@ const macItems: Item[] = [
   "line",
   { words: "Send to", more: true },
   "line",
+  { words: "Receive from my machines" },
+  { words: "Allowed machines", more: true },
+  "line",
   { words: "Hide title bar", tick: true },
   { words: "1280 x 720", tick: true },
   { words: "1920 x 1080" },
@@ -214,21 +219,23 @@ const macItems: Item[] = [
   { words: "Quit DeskCam" },
 ];
 /** The menu with what opens beside some of its lines, and the menu by itself. */
-function menus(items: Item[], beside: { line: number; items: Item[] }[]) {
+function menus(items: Item[], beside: { line: number; items: Item[]; up?: number }[]) {
   const main = menu(2, 2, 296, items);
   const more = beside.map((b) => {
     const y = main.middles[b.line];
-    return `${menu(330, y - 25, 262, b.items).svg}\n${path(`M304 ${y}H324`, "link", 2.25)}`;
+    return `${menu(330, y - 25 - (b.up ?? 0), 262, b.items).svg}\n${path(`M304 ${y}H324`, "link", 2.25)}`;
   });
   return [picture(594, main.h + 4, main.svg, ...more), picture(300, main.h + 4, main.svg)];
 }
 const [menuPc, menuPcNarrow] = menus(pcItems, [
-  { line: 4, items: [{ words: "1280 x 720", tick: true }, { words: "1920 x 1080" }] },
-  { line: 8, items: [{ words: "Remove my-mac" }] },
+  { line: 4, up: 32, items: [{ words: "1280 x 720", tick: true }, { words: "1920 x 1080" }] },
+  { line: 7, items: [{ words: "my-mac" }] },
+  { line: 9, items: [{ words: "Remove my-mac" }] },
 ]);
 const [menuMac, menuMacNarrow] = menus(macItems, [
   { line: 3, items: [{ words: "Built-in camera" }, { words: "My other camera" }] },
   { line: 7, items: [{ words: "my-pc" }, { words: "my-laptop (offline)", grey: true }] },
+  { line: 10, up: -14, items: [{ words: "Remove my-pc" }] },
 ]);
 
 // The three steps of the product page. The words beside them say it all, so these have hardly any.
