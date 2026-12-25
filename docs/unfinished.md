@@ -19,7 +19,8 @@ As of commit `8110e83`, the end of T10, with O5 and O8 brought up to date for th
 | N6 | Windows: `--uninstall` undoes the setup | No record that it was ever run | `src/app/setup.cpp`; no test |
 | N7 | Windows: without Tailscale nothing listens, the menu says so, and DeskCam looks again every 3 seconds | Tested only for a connection that is already there. The tests listen on 127.0.0.1 and skip the search for Tailscale's address. | `Receiver::Listen` in `src/app/receiver.cpp`; `tests/receiver_tests.cpp` |
 | N8 | Windows: Hide title bar, for any window | Never on a real display with a scale other than 100 %. A test window imitated 125, 150 and 200 %. | verification.md, *Hide title bar* |
-| N9 | Mac: follow the window and hide its title bar | Never on a Retina monitor or with more than one monitor: the Mac Studio has one ordinary 1920x1080 monitor. For Retina there are only unit tests of the arithmetic. | verification.md, *DeskCam for the Mac* |
+| N9 | Mac: follow the window and hide its title bar, also in full screen | Full screen is shown (2026-12-25). Never on a Retina monitor or with more than one monitor: the Mac Studio has one ordinary 1920x1080 monitor. For Retina there are only unit tests of the arithmetic. | verification.md, *DeskCam for the Mac* and *Promises on the Mac, on 027f3a3* |
+| N12 | Mac: opening DeskCam twice opens the picker, and *Stop Sharing* does the same as Stop | Not shown since 2026-12-25: macOS's picker does not present on this Mac, and the same happens on the pre-merge head. Cause not known; a decision on restarting macOS's capture service is open. | verification.md, *Promises on the Mac, on 027f3a3* |
 | N10 | Both: black, or trying again, when a machine sleeps | No computer slept. The apps only got the message that the system sends. | verification.md, *A busy picture* |
 | N11 | Both: only machines of the same owner | No machine of another user, shared or tagged was on the network. Refusing them is tested with made-up answers from Tailscale, for which the names of two fields come from its source. | verification.md, *Protocol* and *Receive* |
 | N13 | Windows 11 from build 22000 | Which build it was tried on is not recorded | verification.md names none |
@@ -42,5 +43,6 @@ As of commit `8110e83`, the end of T10, with O5 and O8 brought up to date for th
 | O13 | That the title bar was gone on the PC in the second real run is written only in the plan, which is not in this repository, and not in verification.md | acceptance of P1.SS1.SH1.T9 |
 | O14 | Mac: where a user finds *Stop Sharing* for DeskCam. The panel behind macOS's purple menu bar icon named only RustDesk, which was recording the screen at the same time, and not DeskCam. Not tried without another app recording. | verification.md, *Promises on the Mac* |
 | O15 | Mac: why the picture of a full-screen window was black in one test run, and perhaps in a second. It did not come again. | verification.md, *Promises on the Mac* |
+| O16 | Mac: one of 62 pictures on the third machine was not the own window in one `e2e` run (receive check). The second run had none; the cause is not known. | verification.md, *Promises on the Mac, on 027f3a3* |
 
 Limits that are known and accepted, such as the lower part of some title bars that stays, are in the README and in [history.md](history.md).
