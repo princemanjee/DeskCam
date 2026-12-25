@@ -33,7 +33,7 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 | A source is chosen while Receive is on | The source is shown and Receive is off. While DeskCam also sends, the source is for the other machine, and Receive stays on. |
 | Another source is chosen while sending | The connection stays, and the other machine sees the new source. |
 | Sending, but the other machine's camera is not in use | Nothing is captured for it and no picture is sent. The menu says so. |
-| Sending, and the network is too slow | Pictures are skipped and the rest get coarser, so that they are not late. |
+| Sending, and the network is too slow | Pictures are skipped and the rest get coarser. When everything changes at once the picture may stand still for a moment, and when the network gets slow it can be more than a second late: N23 in [unfinished.md](unfinished.md). |
 | Sending, and the connection is lost, or a machine slept | DeskCam tries again by itself until *Stop sending*. The menu says so. |
 | The other machine refuses, is busy, switches Receive off, has another version or does not answer the first time | Sending is switched off. The menu says why until the next *Send to*, and a tray notification too. |
 | The GPU cannot encode the picture | Windows' own encoder does it on the processor. |
@@ -91,7 +91,7 @@ Audio, effects, overlays, scenes, more than one source at a time, recording, str
 
 The same picture as on Windows, without the camera: a menu bar app with a live preview.
 
-- **Pick a source** with Apple's picker, also while another source is shown. Cancelling keeps the source. Or [choose a camera](#a-camera-as-the-source-on-the-mac).
+- **Pick a source** with the picker of macOS, also while another source is shown. Cancelling keeps the source. Or [choose a camera](#a-camera-as-the-source-on-the-mac).
 - **Follow the window**, hide its title bar (on by default, remembered; limits: see the README), black bars, 1280x720 (default) or 1920x1080 at 30 fps. While the other machine asks for pictures, it decides the size.
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
 - **About DeskCam** says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).

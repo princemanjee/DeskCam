@@ -1,6 +1,6 @@
 # The first real Mac-to-PC run, Mac side: Try it results, 2026-12-24
 
-The real `build/DeskCam.app` on the Mac Studio sent to PRINCE-Desktop over the private network on the home network. The source was a small moving test window, picked with Apple's picker; everything was chosen in the real menu.
+The real `build/DeskCam.app` on the Mac (M3 Ultra) sent to PRINCE-Desktop over the private network on the home network. The source was a small moving test window, picked with the picker of macOS; everything was chosen in the real menu.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

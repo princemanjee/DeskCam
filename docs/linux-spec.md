@@ -573,11 +573,11 @@ Read on 24 December 2026. Browsers are not named here, by the owner's rule.
 
 1. [`linux-modules-v4l2loopback-generic`](https://packages.ubuntu.com/resolute/linux-modules-v4l2loopback-generic) in Ubuntu 26.04. The package that it brings calls itself *Signed v4l2loopback module*. Not found for ARM.
 2. [Ubuntu 26.04 release notes, Wayland session](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/#wayland-session), also for the desktops that still run on X11; [GNOME 49 on its X11 session](https://release.gnome.org/49/developers/); [how long Ubuntu releases are supported](https://documentation.ubuntu.com/project/release-team/list-of-releases/)
-3. [Virtual cameras missing on Fedora](https://bugzilla.mozilla.org/show_bug.cgi?id=1946916). That Fedora 44 has no `v4l2loopback` was asked of its own package lists.
+3. Virtual cameras missing on Fedora. That Fedora 44 has no `v4l2loopback` was asked of its own package lists.
 4. [The ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html); [PipeWire streams](https://docs.pipewire.org/group__pw__stream.html)
 5. Plasma: [source types of its portal](https://invent.kde.org/plasma/xdg-desktop-portal-kde/-/blob/master/src/screencast.h), [what a window stream contains](https://invent.kde.org/plasma/kwin/-/blob/master/src/plugins/screencast/windowscreencastsource.cpp). GNOME: [its window stream](https://gitlab.gnome.org/GNOME/mutter/-/blob/main/src/backends/meta-stream-source-window.c).
 6. [The Composite extension](https://www.x.org/releases/current/doc/compositeproto/compositeproto.txt)
-7. First engine: the setting that ends in `camera.allow-pipewire` is `false` in [its default settings](https://searchfox.org/mozilla-central/source/modules/libpref/init/StaticPrefList.yaml); the [request to switch it on](https://bugzilla.mozilla.org/show_bug.cgi?id=2100117), opened in December 2026
+7. First engine: the setting that ends in `camera.allow-pipewire` is `false` in its default settings; the request to switch it on, opened in December 2026
 8. Second engine, files in its own source: the PipeWire camera is off by default in `media/capture/capture_switches.cc`. Devices with an output side are left out in `media/capture/video/linux/video_capture_device_factory_v4l2.cc`, and `YU12` is accepted in `v4l2_capture_delegate.cc` beside it.
 9. Open problems at [PipeWire](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/3659) and [WirePlumber](https://gitlab.freedesktop.org/pipewire/wireplumber/-/issues/772)
 10. [`_NET_FRAME_EXTENTS`](https://specifications.freedesktop.org/wm-spec/latest/ar01s05.html)

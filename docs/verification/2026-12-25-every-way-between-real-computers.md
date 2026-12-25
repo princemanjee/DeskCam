@@ -1,6 +1,6 @@
 # Every way between real computers: Try it results, 2026-12-25
 
-Measured with `bun run measure` (see the README), which now runs every way. Three computers of the owner: the PC (Windows 11 build 26300), a laptop with the same Windows, and the Mac Studio (macOS 27.2.1), over the real private network, always on a direct link. The PC and the Mac are on the home network. The laptop was somewhere else, on the internet: about 30 ms there and back with jumps to 110, about 10 Mbit/s to it and 5 from it.
+Measured with `bun run measure` (see the README), which now runs every way. Three computers of the owner: the PC (Windows 11 build 26300), a laptop with the same Windows, and the Mac (M3 Ultra, macOS 27.2.1), over the real private network, always on a direct link. The PC and the Mac are on the home network. The laptop was somewhere else, on the internet: about 30 ms there and back with jumps to 110, about 10 Mbit/s to it and 5 from it.
 
 The apps were test copies with settings of their own. On Windows the source, *Send to* and Receive were chosen in the real windows and menus, and so was Receive on the Mac. The Mac's source and the machine it sends to were set by the test program. The owner's DeskCam kept its process on the PC and the Mac. On the PC it has Receive on and so holds port 47653, so all runs between two computers used test port 47655 on both ends. The protocol was not changed.
 

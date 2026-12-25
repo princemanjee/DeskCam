@@ -4,7 +4,7 @@ Same Mac, version 1.106.3 of the private network's program. The other machine wa
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
-| 1. Send to the test receiver | Pass | By hand with `bun run try:send`'s program: the moving test window picked with Apple's picker, the receiver chosen in the real menu, two pictures of the receiver's window looked at. In `e2e` the moving bar is followed in the decoded frames. |
+| 1. Send to the test receiver | Pass | By hand with `bun run try:send`'s program: the moving test window picked with the picker of macOS, the receiver chosen in the real menu, two pictures of the receiver's window looked at. In `e2e` the moving bar is followed in the decoded frames. |
 | 2. Stop sending | Pass | In the real menu. The receiver got reason 1 and the end of the connection, and nothing after it. |
 | 3. A machine that is not the owner's is not offered | Pass | `e2e`: another user's, a tagged, a shared machine and a phone are not in the menu. `build/DeskCam.app` with the real private network lists the owner's three computers, the one that is off in grey; there was no foreign machine on that network to leave out. |
 | 4. Restart | Pass | `e2e` quits while sending and starts again with the same settings and receiver: nothing connects. The real app has no connection after a start. |

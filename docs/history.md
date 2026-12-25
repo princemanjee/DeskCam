@@ -47,7 +47,7 @@ There are no packages to install.
 
 | | Windows 11 | Mac |
 | --- | --- | --- |
-| Needs | [Bun](https://bun.sh), the C++ build tools for Windows, version 2022, with the x64 tools and a Windows 11 SDK | Bun, Apple's command line tools |
+| Needs | [Bun](https://bun.sh), the C++ build tools for Windows, version 2022, with the x64 tools and a Windows 11 SDK | Bun, the command line tools of macOS |
 | Works from | `c4171f9` | `477c00f`. Before that `bun run build` asks for the C++ build tools for Windows. |
 | Makes | `build\DeskCam.exe` and `build\deskcam_source.dll` | `build/DeskCam.app` |
 | Then | Start it. It asks once for an administrator, to register the DLL. | Start it. macOS asks for nothing. |
@@ -137,13 +137,13 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Designed first** (T3), together with the feed between machines. The design was accepted but never committed. ADR 2 to 5 hold its reasons.
 
-**Built** (T5): a menu bar app with Apple's picker and a live preview, exactly as a call would get it. It is not a camera.
+**Built** (T5): a menu bar app with the picker of macOS and a live preview, exactly as a call would get it. It is not a camera.
 
 **Why this way:** [ADR 2](adr/0002-mac-app-without-permissions.md). The frames leave through one interface, `FrameSink`, because the Task wanted a sender and a camera to be added later.
 
 **Turned down:**
 - *Feeding the camera of another capture tool that was installed.* The design advised it as the free way. The owner did not want it.
-- *A camera named DeskCam.* It needs Apple's membership, 99 USD a year. The owner chose the free parts first.
+- *A camera named DeskCam.* It needs the paid membership for Mac developers, 99 USD a year. The owner chose the free parts first.
 - *Measuring the title bar through Accessibility.* It was built (`317f7ff`) and replaced (`e73382f`), because it is a second, far-reaching permission.
 - *A certificate of our own.* Not needed, as macOS asked for no permission.
 - *Turning off System Integrity Protection.* It weakens the whole Mac.

@@ -1,6 +1,6 @@
 # The Mac receives: Try it results, 2026-12-24
 
-Mac Studio, macOS 27.2.1, version 1.106.3 of the private network's program. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from the private network: **no second computer has sent to the Mac yet.** *(Since then one has: [Every way between real computers](2026-12-25-every-way-between-real-computers.md).)* `bun run check`: 86 Swift and 104 other tests pass, 26 of them about the receiver. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
+Mac with an M3 Ultra, macOS 27.2.1, version 1.106.3 of the private network's program. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from the private network: **no second computer has sent to the Mac yet.** *(Since then one has: [Every way between real computers](2026-12-25-every-way-between-real-computers.md).)* `bun run check`: 86 Swift and 104 other tests pass, 26 of them about the receiver. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

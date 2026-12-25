@@ -27,7 +27,9 @@ const names = [
   "Tailscale", "Tailscale[A-Za-z]+", "tailnet", "ZeroTier", "WireGuard",
   // containers, virtual machines and paid build tools
   "Docker", "Podman", "OrbStack", "Colima", "Lima", "Parallels", "VMware", "VirtualBox", "QEMU", "UTM", "Hyper-V",
-  "Visual Studio", "Homebrew",
+  "Visual Studio", "VisualStudio", "Homebrew",
+  // who makes them, and which model: say the Mac, macOS, a browser. The site needs the word apple-touch-icon.
+  "Apple(?!-touch-icon)", "Mac Studio", "MacBook", "iPhone", "Mozilla",
   // remote desktop apps
   "RustDesk", "TeamViewer", "AnyDesk", "Parsec", "Splashtop", "Moonlight",
 ];
@@ -66,6 +68,8 @@ test("a name is found with its line, and ordinary words are not names", () => {
   ]);
   expect(namesIn("https://zoom.us")).toHaveLength(1);
   expect(namesIn("[a private network](https://tailscale.com)\n`Self.TailscaleIPs`\nVisual Studio 2022")).toHaveLength(3);
+  expect(namesIn("[Tools](https://visualstudio.microsoft.com/downloads/), [a page](https://support.apple.com/guide)")).toHaveLength(2);
+  expect(namesIn('<link rel="apple-touch-icon" href="img/icon.png">')).toEqual([]);
   expect(namesIn("The packages that [this list](../../linux/Dockerfile) names.")).toEqual([]);
   expect(namesIn("the edge of the window, two teams, cursor: pointer, https://github.com/princemanjee/DeskCam")).toEqual([]);
 });

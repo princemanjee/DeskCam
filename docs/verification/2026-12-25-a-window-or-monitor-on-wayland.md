@@ -1,6 +1,6 @@
 # A window or monitor on Wayland: Try it results, 2026-12-25
 
-L4 of [linux-spec.md](../linux-spec.md). There is no Linux app yet: a test program did what the app will do, and held the camera. Done with `bun run linux:e2e` on the Mac Studio, in a virtual machine with Ubuntu 26.04 (ARM) and GNOME 50.1 without a screen. The path was the whole one: a real window with title bar and shadow, GNOME's real dialog, the camera device, and a reader that takes its pictures as a call app does. A program answered the dialog, by its accessible names and the keyboard.
+L4 of [linux-spec.md](../linux-spec.md). There is no Linux app yet: a test program did what the app will do, and held the camera. Done with `bun run linux:e2e` on the Mac (M3 Ultra), in a virtual machine with Ubuntu 26.04 (ARM) and GNOME 50.1 without a screen. The path was the whole one: a real window with title bar and shadow, GNOME's real dialog, the camera device, and a reader that takes its pictures as a call app does. A program answered the dialog, by its accessible names and the keyboard.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

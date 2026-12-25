@@ -1,6 +1,6 @@
 # The shared code on Linux: Try it results, 2026-12-25
 
-L1 of [linux-spec.md](../linux-spec.md). There is no Linux app yet: this is `src/core` and its tests, in an Ubuntu 26.04 container on the Mac Studio (compiler 15.2, Bun 1.5.0).
+L1 of [linux-spec.md](../linux-spec.md). There is no Linux app yet: this is `src/core` and its tests, in an Ubuntu 26.04 container on the Mac (M3 Ultra) (compiler 15.2, Bun 1.5.0).
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

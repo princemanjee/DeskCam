@@ -11,7 +11,7 @@ How to install, update and remove DeskCam, and what the security warnings mean.
 | What you get | A camera named **DeskCam** for your call apps | The picture in a preview. **It is not a camera.** | A camera named **DeskCam** for your call apps |
 | How you get it | Download | Download | **No download yet.** You build the package. |
 | Can show | A window, a monitor or a camera of this PC | A window, a monitor or a camera of this Mac | A window, a monitor or a camera of this computer |
-| Needs | Windows 11 on an x64 processor | macOS 15.2 or later, Apple silicon | Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce |
+| Needs | Windows 11 on an x64 processor | macOS 15.2 or later, on a Mac with an M chip | Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce |
 | Sends to and receives from your other computers | Yes | Yes | Yes |
 | Administrator | Once, to add the camera | No | Once, to install the package |
 | Permissions | Camera access for desktop apps must be on | None for a window or a monitor: your pick is the permission. For a camera, macOS asks once. | None |
@@ -27,7 +27,7 @@ The Mac app has been tried on macOS 27.2.1 only. The Linux app has been tried in
 
 ## Before you start
 
-This is about the downloads, so not about Linux. DeskCam has no signing certificate for Windows and is not notarised by Apple. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.
+This is about the downloads, so not about Linux. DeskCam has no signing certificate for Windows and is not notarised for macOS. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.
 
 You have two ways to be sure of what you run:
 
@@ -128,16 +128,16 @@ If it says that the path does not exist, there were no settings to remove.
 
 ### What macOS says
 
-macOS checks whether Apple has notarised an app that you downloaded. DeskCam is not notarised, so the first time macOS does not open it, and says that it cannot verify the app. If you trust the file:
+macOS checks whether an app that you downloaded was notarised, which means checked by the maker of macOS. DeskCam is not notarised, so the first time macOS does not open it, and says that it cannot verify the app. If you trust the file:
 
 1. Open DeskCam once and close the warning. Do not move the app to the Trash.
 2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
 3. Click **Open Anyway** for DeskCam. The button is there for about an hour after you tried to open the app.
 4. Confirm, and enter your login password.
 
-macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. Apple describes the same steps in [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. The Mac User Guide describes the same steps under *Open a Mac app from an unknown developer*.
 
-After that, macOS asks for no permission to show a window or monitor. You pick it in Apple's own picker, and that pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it, and it may ask once more after an update. While DeskCam records a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.
+After that, macOS asks for no permission to show a window or monitor. You pick it in macOS's own picker, and that pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it, and it may ask once more after an update. While DeskCam records a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.
 
 ### Update
 

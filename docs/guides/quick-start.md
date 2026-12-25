@@ -39,10 +39,10 @@ Click the DeskCam icon beside the clock to open its menu:
 
 ## On a Mac
 
-You need macOS 15.2 or later and a Mac with Apple silicon.
+You need macOS 15.2 or later and a Mac with an M chip.
 
 1. Download the Mac zip from the [releases page](https://github.com/princemanjee/DeskCam/releases), open it, and drag **DeskCam** to your Applications folder.
-2. Open DeskCam. The first time, macOS stops it, because Apple has not notarised the app. The [Install guide](install.md#what-macos-says) shows how to allow it.
+2. Open DeskCam. The first time, macOS stops it, because the app is not notarised. The [Install guide](install.md#what-macos-says) shows how to allow it.
 3. A camera icon appears in the menu bar. There is no icon in the Dock.
 4. Click the icon and choose **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. To show a camera of your Mac, open **Choose camera** and click it. The first time, macOS asks whether DeskCam may use the camera.
 5. The window *DeskCam Preview* shows the picture.

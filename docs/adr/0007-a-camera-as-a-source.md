@@ -13,7 +13,7 @@ Status: accepted, 2026-12-24. Built on the Mac and, 2026-12-25, on Windows. What
 
 | Choice | Reason |
 | --- | --- |
-| Cameras last in the Windows list, a submenu on the Mac | The Windows list is ours. On the Mac, Apple's picker shows windows and monitors, and DeskCam has no list of its own. |
+| Cameras last in the Windows list, a submenu on the Mac | The Windows list is ours. On the Mac, the picker of macOS shows windows and monitors, and DeskCam has no list of its own. |
 | Left out by name | DeskCam showing itself is a loop. Windows adds a suffix to the name, and our tests already find the test copy by how its name begins. |
 | Unplugged clears the source on Windows | A closed window does the same. A camera must not go on air again by itself. |
 | Retry on Windows | The engine already retries a failed capture. The other app may let go during the call. |
@@ -74,12 +74,12 @@ What the sources say:
 - [One controlling user of a camera at a time; sharing from build 26100, without choosing the format](https://learn.microsoft.com/en-us/windows/win32/medfound/mf-devsource-attribute-frameserver-share-mode)
 - [`E_ACCESSDENIED` when the privacy setting is off](https://learn.microsoft.com/en-us/windows/apps/develop/camera/camera-privacy-setting)
 - [Conversion to RGB32 in the Source Reader](https://learn.microsoft.com/en-us/windows/win32/medfound/mf-source-reader-enable-advanced-video-processing)
-- [`requestAccess`: the usage text is required; creating a device input also asks](https://developer.apple.com/documentation/avfoundation/avcapturedevice/requestaccess(for:completionhandler:))
-- [macOS can change the format after it was set](https://developer.apple.com/documentation/avfoundation/capture-device-formats)
-- [`startRunning` blocks](https://developer.apple.com/documentation/avfoundation/avcapturesession/startrunning())
-- [Mirroring can be automatic](https://developer.apple.com/documentation/avfoundation/avcaptureconnection/automaticallyadjustsvideomirroring)
-- [`isConnected` never becomes true again](https://developer.apple.com/documentation/avfoundation/avcapturedevice/isconnected)
-- [Camera entitlement under the hardened runtime](https://developer.apple.com/documentation/security/hardened-runtime)
+- `requestAccess`: the usage text is required; creating a device input also asks (macOS documentation, `avfoundation/avcapturedevice/requestaccess(for:completionhandler:)`)
+- macOS can change the format after it was set (macOS documentation, `avfoundation/capture-device-formats`)
+- `startRunning` blocks (macOS documentation, `avfoundation/avcapturesession/startrunning()`)
+- Mirroring can be automatic (macOS documentation, `avfoundation/avcaptureconnection/automaticallyadjustsvideomirroring`)
+- `isConnected` never becomes true again (macOS documentation, `avfoundation/avcapturedevice/isconnected`)
+- Camera entitlement under the hardened runtime (macOS documentation, `security/hardened-runtime`)
 
 Confirmed on macOS 27.2.1: listing cameras asks for no permission. It was tried with two virtual cameras, so that it lights nothing was not seen.
 
@@ -93,6 +93,6 @@ Not confirmed, so try these first:
 
 - That listing cameras lights nothing on a real camera, on either system.
 - Which error Windows gives for a real busy camera, and whether macOS refuses one at all.
-- That keeping the device locked until the session runs holds the format. Apple points to the lock but does not spell this out.
-- That a phone used as a camera is listed. Apple's header `AVCaptureDevice.h` says that without the key `NSCameraUseContinuityCameraDeviceType` it counts as a built-in wide angle camera, which DeskCam looks for.
-- That macOS asks again after each build. This comes from developer forum posts, not from a promise by Apple.
+- That keeping the device locked until the session runs holds the format. The documents of macOS point to the lock but do not spell this out.
+- That a phone used as a camera is listed. The header of macOS, `AVCaptureDevice.h`, says that without the key `NSCameraUseContinuityCameraDeviceType` it counts as a built-in wide angle camera, which DeskCam looks for.
+- That macOS asks again after each build. This comes from developer forum posts, not from a promise in its documents.

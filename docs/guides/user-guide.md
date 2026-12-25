@@ -117,7 +117,7 @@ DeskCam is a camera icon in the menu bar. It has no icon in the Dock.
 
 ### Pick a source on the Mac
 
-Choose **Choose window or monitor...**. Apple's own picker opens. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
+Choose **Choose window or monitor...**. The picker of macOS opens. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
 
 ![The real preview window of DeskCam on a Mac, showing a test window.](../../site/img/mac-preview.webp)
 

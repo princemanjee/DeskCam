@@ -23,7 +23,7 @@ DeskCam is three apps in one repository, for Windows, the Mac and Linux. Each se
 
 | | Windows 11 | Mac | Linux |
 | --- | --- | --- | --- |
-| Needs | [Git](https://git-scm.com), [Bun](https://bun.sh), and the [C++ build tools for Windows](https://visualstudio.microsoft.com/downloads/), version 2022, with the x64 tools and a Windows 11 SDK | [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --install`). The full Xcode is not needed. | Ubuntu 26.04, [Bun](https://bun.sh), and the packages in [this list](../../linux/Dockerfile) |
+| Needs | [Git](https://git-scm.com), [Bun](https://bun.sh), and the C++ build tools for Windows, version 2022, with the workload for desktop development and a Windows 11 SDK | [Bun](https://bun.sh) and the command line tools of macOS (`xcode-select --install`). The full Xcode is not needed. | Ubuntu 26.04, [Bun](https://bun.sh), and the packages in [this list](../../linux/Dockerfile) |
 | Makes, in `build` | `DeskCam.exe` and `deskcam_source.dll` | `DeskCam.app` | `deskcam`. `bun run check` also makes the package, a `.deb` file. |
 
 The commands are the same on Windows, the Mac and Linux. No packages of Bun are needed:
@@ -107,7 +107,7 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 | `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, the cameras of this PC (`camera.cpp`, `cameras.cpp`), title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
 | `src/core` | Code without a user interface, for Windows and Linux: geometry, cropping, the protocol reader, the identity check, the words of About. Not used on Linux: the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
-| `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, the cameras of this Mac (`CameraMenu.swift`, `CameraCapture.swift`, `SystemCameras.swift`), preview |
+| `mac/Sources/DeskCamApp` | The Mac app: menu, the picker of macOS, capture, the cameras of this Mac (`CameraMenu.swift`, `CameraCapture.swift`, `SystemCameras.swift`), preview |
 | `mac/Sources/DeskCamCore` | Mac code without a user interface: drawing, the 30 pictures a second, encoder, decoder, sender, receiver, the private network |
 | `linux` | The Linux app: tray, menu and window (`src/menu.cpp`), who needs the picture (`src/engine.cpp`), the picture (`src/composer.cpp`), the camera device (`src/loopback.cpp`), windows on Wayland (`src/portal.cpp`) and X11 (`src/x11_capture.cpp`), its package, tests and build. [Its spec](../linux-spec.md) names every file, and [ADR 8](../adr/0008-linux-app.md) has the reasons. |
 | `tests` | Tests of the Windows app and `src/core`, and the protocol samples in `tests/protocol/samples` |

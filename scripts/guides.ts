@@ -76,6 +76,12 @@ export function inlineDiagrams(html: string, root: string): string {
   });
 }
 
+/** Lets a long path or command go on in the next line after a slash. style.css never breaks a name itself. */
+export function breakable(html: string): string {
+  return html.replace(/<pre\b[\s\S]*?<\/pre>|<code>([^<]*)<\/code>/g, (all, code?: string) =>
+    code === undefined ? all : `<code>${code.replace(/[\\/](?=[^\\/])/g, "$&<wbr>")}</code>`);
+}
+
 /**
  * Gives each cell the head of its column. In a narrow box style.css shows a row as a block with these words beside the
  * values, so that no column is off the screen. The roles keep it a table for screen readers, whatever its display is.
@@ -107,7 +113,7 @@ export function buildGuides(root: string, out: string): string[] {
     }
     const markdown = readFileSync(join(root, from), "utf8");
     // The pages have a top bar and "On this page", so the Markdown's own row of guides and list of headings go.
-    const html = stackable(Bun.markdown.html(markdown, { headings: { ids: true } }))
+    const html = breakable(stackable(Bun.markdown.html(markdown, { headings: { ids: true } })))
       .replace(/<p>(?=[^\n]*<strong>)(?:(?:<a href="[\w-]+\.md">[^<]*<\/a>|<strong>[^<]*<\/strong>)(?: \| )?){4}<\/p>\n/, "")
       .replace(/<ul>\n(?:<li><a href="#[^"]*">[^\n]*<\/a><\/li>\n)+<\/ul>\n/, "");
     const article = new HTMLRewriter()

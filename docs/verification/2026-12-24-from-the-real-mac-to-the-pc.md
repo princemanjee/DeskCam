@@ -1,6 +1,6 @@
 # From the real Mac to the PC, 2026-12-24
 
-The Mac app on the Mac Studio sent its moving test window (a green bar) to the test copy on the PC (`bun run try:receive`), over the real private network: a direct link, 1 ms. 1280x720. A program held the camera *DeskCam test copy* open and looked at every frame. One run of a minute.
+The Mac app on the Mac (M3 Ultra) sent its moving test window (a green bar) to the test copy on the PC (`bun run try:receive`), over the real private network: a direct link, 1 ms. 1280x720. A program held the camera *DeskCam test copy* open and looked at every frame. One run of a minute.
 
 | What | Result |
 | --- | --- |

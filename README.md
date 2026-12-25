@@ -80,7 +80,7 @@ While sending is on, the tray icon is orange with an arrow. The menu names the c
 
 ## Build
 
-On Windows (for the others, see [Mac](#build-on-the-mac) and [Linux](#build-and-test-for-linux)). Needs [Bun](https://bun.sh) and the [C++ build tools for Windows](https://visualstudio.microsoft.com/downloads/), version 2022, with the x64 tools and a Windows 11 SDK.
+On Windows (for the others, see [Mac](#build-on-the-mac) and [Linux](#build-and-test-for-linux)). Needs [Bun](https://bun.sh) and the C++ build tools for Windows, version 2022, with the workload for desktop development and a Windows 11 SDK.
 
 | Command | What it does |
 | --- | --- |
@@ -215,7 +215,7 @@ While sending is on, the menu bar icon has an arrow, and the menu names the comp
 
 ### Build on the Mac
 
-Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --install`), not Xcode.
+Needs [Bun](https://bun.sh) and the command line tools of macOS (`xcode-select --install`), not Xcode.
 
 | Command | What it does |
 | --- | --- |
