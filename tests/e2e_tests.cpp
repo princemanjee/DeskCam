@@ -572,6 +572,15 @@ bool MenuHas(DWORD process, const std::string& line, const Instance& instance = 
 }
 bool MenuHas(const DeskCamApp& app, const std::string& line) { return MenuHas(app.process.dwProcessId, line, app.instance); }
 
+// Waits for the line, and shows the menu only when it does not come.
+bool MenuGets(const DeskCamApp& app, const std::string& line)
+{
+    return WaitFor([&] {
+        const auto lines = MenuLines(app.process.dwProcessId, app.instance);
+        return std::find(lines.begin(), lines.end(), line) != lines.end();
+    }) || MenuHas(app, line);
+}
+
 HWND QuestionWindow() { return FindWindowW(L"#32770", kTestInstance.cameraName); }
 
 bool PortIsOpen() { return testing::Client("127.0.0.1").Connected(); }
@@ -844,7 +853,7 @@ TEST(send_a_window_to_another_deskcam)
 
     std::printf("    nobody receives: it gives up and says why\n");
     SendTo(sender, "test-receiver");
-    CHECK(WaitFor([&] { return MenuHas(sender, "Send to"); }));
+    CHECK(MenuGets(sender, "Send to"));
     CHECK(MenuHas(sender, "Not sending: test-receiver refused, is off or does not have Receive on."));
 
     std::printf("    a new machine: nothing goes out until it is allowed\n");
@@ -908,7 +917,7 @@ TEST(send_a_window_to_another_deskcam)
     }
 
     std::printf("    no app uses the camera there: nothing is sent\n");
-    CHECK(WaitFor([&] { return MenuHas(sender, "Connected to test-receiver (direct), its camera is not in use"); }));
+    CHECK(MenuGets(sender, "Connected to test-receiver (direct), its camera is not in use"));
 
     std::printf("    1920 x 1080, as the receiver wants it\n");
     receiver->Command(IDM_1080P);
@@ -921,7 +930,7 @@ TEST(send_a_window_to_another_deskcam)
 
     std::printf("    the other machine dies and comes back: the picture too, with nothing pressed here\n");
     receiver = nullptr;
-    CHECK(WaitFor([&] { return MenuHas(sender, "Sending to test-receiver: The connection to test-receiver was lost. Trying again..."); }));
+    CHECK(MenuGets(sender, "Sending to test-receiver: The connection to test-receiver was lost. Trying again..."));
     receiver = std::make_unique<DeskCamApp>();
     PostMessageW(receiver->Tray(), WM_COMMAND, IDM_RECEIVE, 0);
     {
@@ -936,13 +945,13 @@ TEST(send_a_window_to_another_deskcam)
 
     std::printf("    Receive is switched off there: sending stops and says why\n");
     PostMessageW(receiver->Tray(), WM_COMMAND, IDM_RECEIVE, 0);
-    CHECK(WaitFor([&] { return MenuHas(sender, "Not sending: test-receiver switched Receive off."); }));
+    CHECK(MenuGets(sender, "Not sending: test-receiver switched Receive off."));
 
     std::printf("    quit while it is on\n");
     PostMessageW(receiver->Tray(), WM_COMMAND, IDM_RECEIVE, 0);
     CHECK(WaitFor(PortIsOpen));
     SendTo(sender, "test-receiver");
-    CHECK(WaitFor([&] { return MenuHas(*receiver, "Connected to test-sender (direct)"); }));
+    CHECK(MenuGets(*receiver, "Connected to test-sender (direct)"));
     PostMessageW(DeskCamApp::Tray(sender.instance), WM_COMMAND, IDM_QUIT, 0);
     CHECK_EQ(WaitForSingleObject(sender.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
     CHECK(MenuHas(*receiver, "Black: test-sender stopped sending."));
@@ -961,7 +970,7 @@ TEST(sending_is_off_after_a_restart)
         if (first) {
             SendTo(sender, "test-receiver");
             Allow(kTestInstance);
-            CHECK(WaitFor([&] { return MenuHas(receiver, "Connected to test-sender (direct)"); }));
+            CHECK(MenuGets(receiver, "Connected to test-sender (direct)"));
         } else {
             Sleep(1500);
             CHECK(MenuHas(sender, "Send to"));
