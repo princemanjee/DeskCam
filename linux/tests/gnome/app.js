@@ -29,7 +29,8 @@ function toFront() {
 
 // Qt does not tell the names of an open menu, so these are found by their order. Grey ones are passed over. That the
 // right one was picked shows in what DeskCam then does.
-const kItems = [/^Choose window or monitor/, /^Choose camera$/, /^Show preview$/, /^(Start|Stop) camera$/, /^Resolution$/, /^About DeskCam$/, /^Quit$/];
+const kItems = [/^Choose window or monitor/, /^Choose camera$/, /^Show preview$/, /^(Start|Stop) camera$/, /^Resolution$/,
+    /^Receive from my machines$/, /^About DeskCam$/, /^Quit$/];
 const kSizes = [/^1280 x 720$/, /^1920 x 1080$/];
 
 function goTo(items, name, downs) {

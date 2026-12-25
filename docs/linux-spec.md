@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L6 and L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, and a window or monitor on X11 without the title bar. Still missing: Send and Receive (L7, L8) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L7 and L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, and a window or monitor on X11 without the title bar. Still missing: Send (L8) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -128,6 +128,8 @@ A picture has 33 ms. What it encoded passed every check of `CheckPicture` in `sr
 
 **It holds each picture back until the next one** for Main and High streams, which the Mac sends. Tried: 90 pictures in, 89 out, each one late. Calling `FlushFrame` after a picture that gave no output cured it: 90 out, none late.
 
+**It does not follow long-term reference pictures**, which the Mac's encoder used. That trial counted the pictures and did not look at them. L7 did: from the third one on they were smeared, without an error. The Mac now sends without them, and [protocol.md](protocol.md), section 7, forbids them.
+
 Its own description promises only Baseline. [12] That it decodes Main and High is from the trial.
 
 Turned down:
@@ -204,7 +206,11 @@ linux/src/x11_screen.cpp    our list with its preview on X11, and what was picke
 linux/src/x11_capture.cpp   windows and monitors on X11
 linux/src/h264.cpp          OpenH264, both ways
 linux/src/tailscale.cpp     runs the command
-linux/src/sender.cpp  linux/src/receiver.cpp
+linux/src/machines.cpp      the machines that were allowed
+linux/src/sender.cpp        sends; not there yet
+linux/src/receiver.cpp      the connection of another machine
+linux/src/receiving.cpp     Receive in the menu, and the question
+linux/src/sleep.cpp         before the computer sleeps, and after
 linux/tests/                tests, the made-up portal, the test sender
 linux/package/              desktop file, icon, module options, notices
 linux/Dockerfile  linux/vm.yaml
@@ -404,7 +410,7 @@ Try these first:
 - That the package for the second kernel line stays in step with its kernel.
 - The signed module itself: it is for x86-64, and the trial was on ARM with the compiled one, version 0.15.3. Also the option `video_nr=60`; the trial left the number open.
 - Speeds on x86-64. All numbers are from an ARM container on the Mac.
-- The H.264 of the Windows encoders in OpenH264. The samples and the Mac's stream worked.
+- **The H.264 of the Windows encoders in OpenH264.** The samples work, and the Mac's stream since L7. Look at the pictures, not only at their number.
 - Whether a minimised window keeps its last picture on Plasma. On GNOME it does.
 - Which desktop call apps take cameras from PipeWire.
 

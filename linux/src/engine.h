@@ -13,6 +13,12 @@
 
 namespace deskcam {
 
+// One finished picture, as the camera has it: tightly packed I420.
+struct Finished {
+    std::vector<uint8_t> i420;
+    Size size;
+};
+
 // All but the constructor and destructor may be called from any thread, and none of it waits for the camera.
 class Engine {
 public:
@@ -31,12 +37,6 @@ public:
         bool operator==(const State&) const = default;
     };
 
-    // One finished picture, as the camera has it.
-    struct Finished {
-        std::vector<uint8_t> i420;
-        Size size;
-    };
-
     // `changed` is called when Now() is another, on the engine's thread or inside of the call that did it. There is no
     // camera until StartCamera.
     Engine(OpenCamera open, Source source, Size size, std::function<void()> changed);
@@ -51,6 +51,11 @@ public:
     void SetSize(Size size);
     void SetWindowShown(bool shown);
 
+    // While receiving, Show gives the picture and the source is not asked. It is black until one is there in the size
+    // that is made now, and with nothing.
+    void SetReceiving(bool receiving);
+    void Show(std::shared_ptr<const Finished> received);
+
     State Now() const;
 
     // The newest picture for the window. Nothing while it is not shown.
@@ -58,7 +63,7 @@ public:
 
 private:
     struct Wanted {
-        bool camera = false, window = false;
+        bool camera = false, window = false, receiving = false;
         Size size;
         bool operator==(const Wanted&) const = default;
     };
@@ -73,7 +78,7 @@ private:
     std::condition_variable news_;
     Wanted wanted_;
     State state_;
-    std::shared_ptr<const Finished> preview_;
+    std::shared_ptr<const Finished> preview_, received_;
     bool over_ = false;
     std::thread thread_; // Last: it uses all of the above.
 };

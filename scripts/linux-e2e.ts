@@ -106,6 +106,12 @@ try {
   await run(inside("sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback devices=2 video_nr=50,51 exclusive_caps=1,1 "
     + "card_label='DeskCam,DeskCam test copy' && sudo udevadm settle && sudo chown \"$USER\" /dev/video50 /dev/video51"));
   await desktop("copies");
+  step("Receiving from another machine, which the test sender is");
+  // The system goes through all of its steps for sleeping, and in place of the last one waits for 3 seconds.
+  await run(inside("sudo mkdir -p /run/systemd/system/systemd-suspend.service.d && "
+    + "printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/sleep 3\\n' | sudo tee /run/systemd/system/systemd-suspend.service.d/pretend.conf > /dev/null && "
+    + "sudo systemctl daemon-reload"));
+  await desktop("receive", "--tray");
   await run(inside("sudo modprobe -r v4l2loopback"));
   await desktop("missing");
 } catch (error) {

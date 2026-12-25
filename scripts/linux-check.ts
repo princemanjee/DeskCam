@@ -20,7 +20,8 @@ process.on("SIGINT", () => {});
 
 let code = await docker("build", "--file", "linux/Dockerfile", "--tag", name, ".");
 if (code === 0) {
-  code = await docker("run", "--rm", "--init", "--name", name, name);
+  // Six compilers at a time, or they take all the memory that the containers of this Mac share.
+  code = await docker("run", "--rm", "--init", "--env", "CMAKE_BUILD_PARALLEL_LEVEL=6", "--name", name, name);
   const removed = await docker("image", "rm", name);
   code ||= removed;
 }

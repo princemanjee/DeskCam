@@ -35,9 +35,9 @@ class Reader {
     using Clock = std::chrono::steady_clock;
 
 public:
-    Reader()
+    explicit Reader(const std::string& name = "DeskCam")
     {
-        fd_ = open(Camera().c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
+        fd_ = open(Camera(name).c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
         CHECK(fd_ >= 0);
         format_.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
         CHECK_EQ(ioctl(fd_, VIDIOC_G_FMT, &format_), 0);

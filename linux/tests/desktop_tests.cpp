@@ -2,8 +2,9 @@
 // reads it. Runs in the virtual machine of `bun run linux:e2e`, inside of gnome/session.sh.
 //   desktop_tests <folder of app.js and the others> <deskcam> <way>
 // The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
-// `webcam` (as `tray`, with an installed camera), `copies` (two cameras, for DeskCam and its test copy) or `missing` (no camera module). `x11` is another desktop: inside
-// of x11.sh, with our own list.
+// `webcam` (as `tray`, with an installed camera), `copies` (two cameras, for DeskCam and its test copy), `receive` (the
+// same with the tray, and with a system that only pretends to sleep) or `missing` (no camera module). `x11` is another
+// desktop: inside of x11.sh, with our own list.
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "desktop.h"
@@ -15,11 +16,14 @@
 #include <QDBusConnectionInterface>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
 #include <QStandardPaths>
+#include <cmath>
+#include <set>
 
 using namespace deskcam;
 using namespace std::chrono_literals;
@@ -291,7 +295,7 @@ TEST(tray_has_the_whole_menu)
     Ready deskcam;
     CHECK_EQ(User(QStringLiteral("tray.js"), { QStringLiteral("items") }),
              "(" + kNoSource + ")\nChoose window or monitor...\nChoose camera\nShow preview\nStop camera\nResolution\n"
-             "(Hide title bar (not possible on Wayland))\nAbout DeskCam\nQuit");
+             "(Hide title bar (not possible on Wayland))\nReceive from my machines\nAbout DeskCam\nQuit");
 }
 
 TEST(tray_stays_when_the_window_is_closed)
@@ -438,6 +442,227 @@ TEST(copies_have_their_own_camera_and_settings)
     CHECK(!QFile::exists(SettingsFile(kNormalInstance)));
 }
 
+// Receiving, with the test copy: it listens on 127.0.0.1, and the test sender is the other machine.
+
+namespace {
+const QString kReceive = QStringLiteral("Receive from my machines");
+const std::string kCopy = kTestInstance.camera, kReceiving = "Receiving from test-sender (direct)",
+                  kWaiting = "Waiting for one of your machines";
+
+// The other machine, as a program of its own.
+struct Sender {
+    explicit Sender(const QStringList& arguments = {})
+    {
+        process.setProcessChannelMode(QProcess::MergedChannels);
+        process.start(QFileInfo(program).path() + QStringLiteral("/deskcam_test_sender"), arguments);
+        CHECK(process.waitForStarted());
+    }
+    ~Sender()
+    {
+        process.kill();
+        process.waitForFinished();
+    }
+    bool Says(const std::string& words, std::chrono::milliseconds time = 5s)
+    {
+        return Within(time, [&] { return (said += process.readAll().toStdString()).find(words) != std::string::npos; });
+    }
+    QProcess process;
+    std::string said;
+};
+
+void Allow() { User(QStringLiteral("app.js"), { QStringLiteral("button"), QStringLiteral("Allow") }); }
+
+// The test copy with Receive on, and the machine allowed if it was asked about.
+struct Receives : DeskCam {
+    explicit Receives(bool keepSettings = false) : DeskCam(keepSettings, kTestInstance)
+    {
+        CHECK(Within(5s, [] { return Listed(kCopy); }));
+        ExpectLines(kNoSource, __LINE__);
+        CHECK(!Switched());
+        CHECK(Sender().Says("refused: nobody listens"));
+        Click(kReceive);
+        ExpectLines(kWaiting, __LINE__);
+        CHECK(Switched());
+    }
+    static bool Switched()
+    {
+        const std::string items = User(QStringLiteral("tray.js"), { QStringLiteral("items") }) + "\n";
+        CHECK(items.find("Receive from my machines") != std::string::npos);
+        return items.find("Receive from my machines*\n") != std::string::npos;
+    }
+};
+
+// Where the black bar of the drawing is, in pixels from the left, or -1: then it is no picture of the sender.
+int Bar(const std::vector<uint8_t>& picture, size_t width, size_t height)
+{
+    const uint8_t* const row = picture.data() + height / 4 * width; // Red and green.
+    size_t bar = 0;
+    while (bar < width && row[bar] > 45) ++bar;
+    if (bar + 64 > width) return -1;
+    const auto colour = [&](size_t x, int want) { return (x + 8 >= bar && x < bar + 72) || std::abs(row[x] - want) < 6; };
+    return colour(width / 4, 78) && colour(width * 3 / 4, 146) ? int(bar) : -1;
+}
+
+void UntilReceived(Reader& reader)
+{
+    std::vector<uint8_t> picture;
+    for (int i = 0; i < 150; ++i)
+        if (reader.Next(&picture) && Bar(picture, reader.Format().width, reader.Format().height) >= 0) return;
+    throw std::runtime_error("the sender's picture is not in the camera");
+}
+
+void ExpectBlack(Reader& reader)
+{
+    for (const auto end = Clock::now() + 1s; Clock::now() < end;)
+        if (const auto seen = reader.Next(); seen && seen->Black()) return;
+    throw std::runtime_error("the camera does not turn black");
+}
+
+// Reads for 3 seconds, and counts the pictures that an app gets and how many of them are others than before.
+bool Gets30(Reader& reader)
+{
+    std::vector<uint8_t> picture;
+    int all = 0, others = 0, before = -1;
+    double worst = 0;
+    auto last = Clock::now();
+    for (const auto start = Clock::now(); Clock::now() - start < 3s;) {
+        CHECK(reader.Next(&picture));
+        const int bar = Bar(picture, reader.Format().width, reader.Format().height);
+        CHECK(bar >= 0); // Never black or broken in between.
+        ++all, others += std::exchange(before, bar) != bar;
+        const auto now = Clock::now();
+        worst = std::max(worst, std::chrono::duration<double, std::milli>(now - std::exchange(last, now)).count());
+    }
+    std::printf("      %u: %d pictures in 3 s, %d of them new, at most %.0f ms apart\n", reader.Format().height, all, others, worst);
+    return others >= 88 && others <= 92 && all <= others + 6;
+}
+}
+
+// Try it, step 1 of L7.
+TEST(receive_the_picture_of_the_other_machine_is_in_the_camera_at_30_a_second)
+{
+    Receives deskcam;
+    Reader app(kCopy);
+    Sender sender;
+    CHECK(sender.Says("the owner is asked"));
+    ExpectLines("test-sender asks to send its picture", __LINE__);
+    User(QStringLiteral("app.js"), { QStringLiteral("notification"), QStringLiteral("A machine asks to send its picture") });
+    CHECK(app.Next()->Black()); // Nothing before the answer.
+    Allow();
+    CHECK(sender.Says("let in"));
+    CHECK(sender.Says("camera in use, 1280x720"));
+    UntilReceived(app);
+    ExpectLines(kReceiving, __LINE__);
+    CHECK(check::OneOfThree([&] { return Gets30(app); }));
+
+    sender.process.terminate(); // Without CLOSE, like a machine that dies.
+    ExpectBlack(app);
+    ExpectLines(kWaiting + "\nBlack: The connection to test-sender was lost.", __LINE__);
+    User(QStringLiteral("app.js"), { QStringLiteral("notification"), QStringLiteral("The picture ended") });
+}
+
+TEST(receive_in_1080_and_only_while_somebody_looks)
+{
+    Receives deskcam;
+    Click(kResolution, kLarge);
+    Sender sender({ QStringLiteral("--seconds"), QStringLiteral("60") });
+    Allow();
+    CHECK(sender.Says("camera in use, 1920x1080")); // The window is open.
+    ExpectLines(kReceiving, __LINE__);
+    User(QStringLiteral("app.js"), { QStringLiteral("close") });
+    CHECK(sender.Says("camera not in use, 1920x1080"));
+    ExpectLines("Connected to test-sender (direct)\nNo app uses the camera, and the window is not shown", __LINE__);
+    sender.said.clear();
+    {
+        Reader app(kCopy);
+        CHECK(sender.Says("camera in use, 1920x1080"));
+        UntilReceived(app);
+        CHECK(check::OneOfThree([&] { return Gets30(app); }));
+        Click(kReceive); // Off, while an app reads.
+        CHECK(sender.Says("closed by the receiver, reason 1"));
+        ExpectBlack(app);
+    }
+    ExpectLines(kNoSource, __LINE__);
+    CHECK(Sender().Says("refused: nobody listens"));
+}
+
+// Step 2.
+TEST(receive_every_bad_sample_closes_the_connection_and_deskcam_goes_on)
+{
+    Receives deskcam;
+    Reader app(kCopy);
+    {
+        Sender sender;
+        Allow();
+        UntilReceived(app);
+    }
+    int count = 0;
+    const QDir samples(QStringLiteral(DESKCAM_SAMPLES "/to-receiver/bad"));
+    for (const QString& name : samples.entryList({ QStringLiteral("*.bin") })) {
+        QFile text(samples.filePath(QString(name).replace(QStringLiteral(".bin"), QStringLiteral(".txt"))));
+        CHECK(text.open(QIODevice::ReadOnly));
+        const auto lines = text.readAll().trimmed().split('\n');
+        const QByteArray error = lines.last().mid(6);
+        const std::string want = error == "version" ? "closed by the receiver, reason 2"
+            : error != "cut-short" && lines.first().startsWith("hello") ? "closed by the receiver, reason 6" : "closed without a word";
+        Sender sender({ QStringLiteral("--file"), samples.filePath(name) });
+        if (!sender.Says(want)) check::Fail(__FILE__, __LINE__, name.toStdString() + " (" + error.toStdString() + "): " + sender.said);
+        CHECK(deskcam.Runs());
+        ++count;
+    }
+    std::printf("      %d samples\n", count);
+    CHECK(count > 20);
+    CHECK_EQ(Lines().substr(0, kWaiting.size()), kWaiting);
+    Sender sender;
+    UntilReceived(app);
+    ExpectLines(kReceiving, __LINE__);
+}
+
+// Step 3.
+TEST(receive_is_off_after_a_restart_and_the_machine_is_remembered)
+{
+    {
+        Receives deskcam;
+        Sender sender;
+        Allow();
+        CHECK(sender.Says("let in"));
+        Click(kQuit);
+        CHECK(deskcam.Ends());
+        CHECK(sender.Says("closed by the receiver, reason 1"));
+    }
+    {
+        Receives deskcam(true); // Which first checks that it is off and that nobody listens.
+        Sender sender;
+        CHECK(sender.Says("let in")); // Without a question.
+    } // Killed with Receive on, as in a crash.
+    Receives deskcam(true);
+    Click(QStringLiteral("Allowed machines"), QStringLiteral("Remove test-sender"));
+    Sender sender;
+    CHECK(sender.Says("the owner is asked"));
+    User(QStringLiteral("app.js"), { QStringLiteral("button"), QStringLiteral("Refuse") });
+    CHECK(sender.Says("closed by the receiver, reason 3"));
+    ExpectLines(kWaiting + "\nBlack: You refused test-sender.", __LINE__);
+}
+
+TEST(receive_tells_the_other_machine_before_the_computer_sleeps)
+{
+    Receives deskcam;
+    {
+        Sender sender;
+        Allow();
+        CHECK(sender.Says("let in"));
+        const auto start = Clock::now();
+        QProcess::startDetached(QStringLiteral("sudo"), { QStringLiteral("systemctl"), QStringLiteral("suspend") });
+        CHECK(sender.Says("closed by the receiver, reason 9"));
+        std::printf("      told after %lld ms\n", static_cast<long long>((Clock::now() - start) / 1ms));
+    }
+    ExpectLines(kWaiting + "\nBlack: This computer went to sleep.", __LINE__);
+    Wait(4s); // It wakes after 3 seconds.
+    Sender sender;
+    CHECK(sender.Says("let in"));
+    ExpectLines(kReceiving, __LINE__);
+}
+
 TEST(missing_camera_says_what_to_run_and_the_window_goes_on)
 {
     TestWindow window({ 640, 360 });
@@ -509,7 +734,7 @@ int main(int argc, char** argv)
     folder = QString::fromLocal8Bit(argv[1]);
     program = QString::fromLocal8Bit(argv[2]);
     const std::string way = argv[3];
-    tray = way == "tray" || way == "webcam";
+    tray = way == "tray" || way == "webcam" || way == "receive";
     // A fourth word is a part of a name, to run some of them.
     if (argc > 4) return check::RunAll(argv[4]);
     const int both = way == "tray" || way == "alone" ? check::RunAll("both_") : 0;

@@ -3,6 +3,7 @@
 #include "camera_menu.h"
 #include "engine.h"
 #include "instance.h"
+#include "receiving.h"
 #include "screen.h"
 
 #include <QActionGroup>
@@ -59,6 +60,7 @@ private:
     Screen& source_;                       // which is only called by this name.
     CameraSource installed_;               // Never both: who picks one ends the other.
     std::unique_ptr<Engine> engine_; // After the sources, which it asks.
+    std::unique_ptr<Receiving> receiving_; // After the engine, which gets its pictures.
 
     QList<QAction*> lines_; // The grey ones at the top.
     QAction *choose_, *preview_, *toggle_, *hideBar_, *about_, *quit_;

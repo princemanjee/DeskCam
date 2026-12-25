@@ -87,23 +87,44 @@ target_link_libraries(engine PUBLIC camera screen)
 add_executable(engine_tests tests/engine_tests.cpp)
 target_link_libraries(engine_tests PRIVATE engine)
 
+# Everything between two machines.
+pkg_check_modules(OPENH264 REQUIRED IMPORTED_TARGET openh264)
+add_library(feed STATIC src/h264.cpp src/machines.cpp src/receiver.cpp src/tailscale.cpp)
+target_link_libraries(feed PUBLIC engine PkgConfig::OPENH264 Qt6::Core)
+
+add_library(sender STATIC tests/sender.cpp)
+target_link_libraries(sender PUBLIC core PkgConfig::OPENH264)
+
+# Also what `deskcam --test-copy` asks in place of Tailscale.
+add_executable(deskcam_test_sender tests/test_sender.cpp)
+target_link_libraries(deskcam_test_sender PRIVATE sender)
+
+add_executable(receiver_tests tests/receiver_tests.cpp)
+target_link_libraries(receiver_tests PRIVATE feed sender)
+target_compile_definitions(receiver_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\""
+  "DESKCAM_RECORDINGS=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/recordings\""
+  "DESKCAM_TEST_SENDER=\"$<TARGET_FILE:deskcam_test_sender>\"")
+add_dependencies(receiver_tests deskcam_test_sender)
+
 # The app itself. Its version is written in package.json only, as for the other two.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${root}/package.json)
 file(READ ${root}/package.json package)
 string(JSON version GET "${package}" version)
-add_library(app STATIC src/menu.cpp src/camera_menu.cpp src/x11_screen.cpp)
+add_library(app STATIC src/menu.cpp src/camera_menu.cpp src/receiving.cpp src/sleep.cpp src/x11_screen.cpp)
 set_target_properties(app PROPERTIES AUTOMOC ON)
 qt_add_resources(app deskcam BASE ${root}/src/app FILES ${root}/src/app/deskcam.ico)
 target_compile_definitions(app PUBLIC "DESKCAM_VERSION=\"${version}\"")
-target_link_libraries(app PUBLIC engine installed x11 Qt6::Widgets)
+target_link_libraries(app PUBLIC feed installed x11 Qt6::Widgets)
 add_executable(deskcam src/main.cpp)
 target_link_libraries(deskcam PRIVATE app)
+# What the test copy asks in place of Tailscale.
+add_dependencies(deskcam deskcam_test_sender)
 
 add_executable(x11_app_tests tests/x11_app_tests.cpp tests/made_up_webcam.cpp)
 target_link_libraries(x11_app_tests PRIVATE app jpeg)
 
 add_executable(app_tests tests/app_tests.cpp tests/made_up_webcam.cpp)
-target_link_libraries(app_tests PRIVATE app made_up_desktop jpeg)
+target_link_libraries(app_tests PRIVATE app made_up_desktop sender jpeg)
 target_compile_definitions(app_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\""
   "DESKCAM_PACKAGE=\"${root}/package.json\"" "DESKCAM=\"$<TARGET_FILE:deskcam>\"")
 add_dependencies(app_tests deskcam)
@@ -111,6 +132,7 @@ add_dependencies(app_tests deskcam)
 # These need camera devices, and the first two GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
 add_executable(desktop_tests tests/desktop_tests.cpp)
 target_link_libraries(desktop_tests PRIVATE camera PkgConfig::XCB Qt6::Core Qt6::DBus)
+target_compile_definitions(desktop_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\"")
 add_dependencies(desktop_tests deskcam)
 
 add_executable(gnome_tests tests/gnome_tests.cpp)
