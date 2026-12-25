@@ -272,3 +272,24 @@ Done with the test copy. The owner's running DeskCam kept its process throughout
 | Keyboard | Pass | Tab goes to the link and shows it, Esc closes. |
 
 Not tested: a contrast theme, a larger text size in Windows, moving the dialog between monitors of different scale, and a screen reader.
+
+# The shared code on Linux: Try it results, 2026-12-25
+
+L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/core` and its tests, in an Ubuntu 26.04 container on the Mac Studio (compiler 15.2, Bun 1.5.0).
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. `bun run linux:check` on the Mac passes, with every sample | Pass | On ARM: 17 tests of `core_tests`, 10 of `protocol_tests` and 104 others. The C++ reader and the one in TypeScript both read every sample. |
+| 2. `bun run check` on Windows passes as before | **Not shown** | This work was done on the Mac, without access to a Windows computer. |
+
+Also shown:
+
+- **The check can fail.** Before `identity.cpp` was changed, the build stopped at `sscanf_s`. With one letter added to the expected text of one sample, `linux:check` ended with an error.
+- **x86-64:** the same tests pass in a container for that processor, which the Mac imitates. `linux:check` itself uses the Mac's own kind, ARM.
+- **The Windows part of `src/core` and all of `core_tests`** compile and link with a Windows compiler on Linux, which is not the one that DeskCam is built with. They were not run.
+- **The Mac:** `bun run check` passes, 86 Swift and 104 other tests.
+- No container or image of these runs is left. Docker's build cache is, and makes the next run quick.
+
+The check for an address in Tailscale's range is now written without `sscanf_s`. It is a little stricter: a space or a plus sign before a number is refused. New cases in `protocol_tests` cover that.
+
+Not shown: anything on Windows, so also whether the camera DLL is still byte for byte the same after `src/core` got its own CMake target. If it is not, DeskCam asks for the setup once more. Also not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
