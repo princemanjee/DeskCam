@@ -289,6 +289,24 @@ TEST(an_app_reads_30_pictures_a_second)
     }
 }
 
+TEST(an_app_gets_the_live_picture_from_its_first_moment)
+{
+    Writer writer("1280x720");
+    for (const auto idle : { 100ms, 1500ms }) { // Shorter and longer than the time after which the module shows black.
+        std::this_thread::sleep_for(idle);
+        const auto start = Clock::now();
+        Reader app;
+        app.UntilLive();
+        const auto live = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
+        int pictures = 0;
+        while (Clock::now() - start < 1s) pictures += app.Next().has_value();
+        std::printf("      live after %lld ms, then %d pictures in the rest of the second\n",
+                    static_cast<long long>(live.count()), pictures);
+        CHECK(live < 200ms);
+        CHECK(pictures >= 24);
+    }
+}
+
 TEST(a_still_picture_is_written_as_often)
 {
     Writer writer("1280x720", true);
