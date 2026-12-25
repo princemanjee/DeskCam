@@ -47,6 +47,7 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 - **Pick a source** with Apple's picker, also while another source is shown. Cancelling keeps the source.
 - **Follow the window**, hide its title bar (on by default, remembered; limits: see the README), black bars, 1280x720 (default) or 1920x1080 at 30 fps. While the other machine asks for pictures, it decides the size.
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
+- **About DeskCam** says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
 - **Quit** leaves no process.
 - **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs and Macs, but only the Windows app can receive.
 - **One way out for the frames** (`FrameSink`): the preview and the sender use it, a camera extension could later.

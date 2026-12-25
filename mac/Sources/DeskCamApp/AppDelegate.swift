@@ -111,6 +111,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             entry.isEnabled = engine.sentSize == nil // the other machine decides
         }
         menu.addItem(.separator())
+        add(menu, "About DeskCam", #selector(about))
         add(menu, "Quit DeskCam", #selector(quit))
     }
 
@@ -136,6 +137,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     @objc private func stop() { engine.stop() }
     @objc private func toggleTitleBar() { engine.hideTitleBar.toggle() }
     @objc private func setSize(_ sender: NSMenuItem) { engine.size = sender.tag == 1080 ? .hd1080 : .hd720 }
+    @objc private func about() { AboutPanel.show() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: - What it says
