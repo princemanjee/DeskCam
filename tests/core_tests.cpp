@@ -204,17 +204,87 @@ TEST(a_link_that_keeps_up_gets_more_bit_by_bit)
     const uint32_t slow = rate.Bits(k6M);
     uint32_t last = slow;
     int steps = 0;
+    double full = 0;
     for (int i = 0; i < 1800; ++i) {
         rate.Look(start + i * kTick, uint64_t(1'000'000 + i * 1000), false);
         const uint32_t now = rate.Bits(k6M);
-        if (i == 60) CHECK_EQ(now, slow); // Not at once.
+        if (i == 45) CHECK_EQ(now, slow); // Not at once.
         if (now == last) continue;
-        CHECK(now > last && now <= last * 1.3);
+        CHECK(now > last && now <= last * 1.6);
         last = now;
         ++steps;
+        if (now == k6M) full = i * kTick;
     }
     CHECK_EQ(last, k6M);
-    CHECK(steps > 3);
+    CHECK(steps >= 3);
+    CHECK(full < 4); // Soon enough that a picture is sharp again within 5 seconds.
+}
+
+// Each time it got more than the link carries, it falls behind again and starts from what the link carried.
+TEST(a_link_that_stays_slow_keeps_its_picture_under_what_it_carries)
+{
+    BitRate rate;
+    double time = Busy(rate, 0.5, 3e6);
+    uint64_t bytes = 1'000'000;
+    for (int round = 0; round < 5; ++round) {
+        for (; rate.Bits(k6M) < 3'000'000; time += kTick) rate.Look(time, bytes, false);
+        time = Busy(rate, 0.5, 3e6, time);
+        bytes += 1'000'000;
+        CHECK(rate.Bits(k6M) <= 2'400'000);
+    }
+}
+
+// Between the pictures that are skipped there are some that are not, while much still waits. The link is as full then.
+TEST(a_link_that_is_full_but_skips_only_now_and_then_is_found_slow)
+{
+    BitRate rate;
+    double bytes = 0;
+    for (int i = 0; i < 30; ++i, bytes += 3e6 / 8 * kTick) rate.Look(i * kTick, uint64_t(bytes), i % 4 == 0, true);
+    CHECK(rate.Bits(k6M) >= 1'200'000 && rate.Bits(k6M) <= 2'400'000);
+}
+
+TEST(a_link_that_is_full_and_skips_nothing_is_left_alone)
+{
+    BitRate rate;
+    double bytes = 0;
+    for (int i = 0; i < 300; ++i, bytes += 3e6 / 8 * kTick) rate.Look(i * kTick, uint64_t(bytes), false, true);
+    CHECK_EQ(rate.Bits(k6M), k6M);
+}
+
+// One large frame every 5 seconds says nothing about the link, however often it comes.
+TEST(a_large_frame_now_and_then_is_forgotten)
+{
+    BitRate rate;
+    double bytes = 0;
+    for (int second = 0; second < 60; second += 5) {
+        double time = second;
+        for (int i = 0; i < 4; ++i, time += kTick, bytes += 3e6 / 8 * kTick) rate.Look(time, uint64_t(bytes), true);
+        for (; time < second + 5; time += kTick) rate.Look(time, uint64_t(bytes), false);
+    }
+    CHECK_EQ(rate.Bits(k6M), k6M);
+}
+
+TEST(one_frame_may_be_what_the_link_carries_in_a_fifth_of_a_second)
+{
+    BitRate rate;
+    CHECK_EQ(rate.LargestFrame(), 250'000u); // Of 10 Mbit/s, as long as nothing else is known.
+    // It has just fallen behind, at 4 Mbit/s: that counts at once, before the bit rate follows.
+    double bytes = 0;
+    for (int i = 0; i < 4; ++i, bytes += 4e6 / 8 * kTick) rate.Look(i * kTick, uint64_t(bytes), true);
+    CHECK_EQ(rate.Bits(k10M), k10M);
+    CHECK(rate.LargestFrame() >= 90'000 && rate.LargestFrame() <= 110'000);
+    Busy(rate, 0.5, 4e6, 1);
+    CHECK(rate.Bits(k10M) <= 2'400'000);
+    CHECK(rate.LargestFrame() >= 90'000 && rate.LargestFrame() <= 110'000);
+}
+
+TEST(much_waits_before_a_picture_is_skipped)
+{
+    BitRate rate;
+    for (const double roundTrip : { 0.0, 0.032, 0.2 }) {
+        CHECK(rate.MuchWaits(roundTrip) < rate.MayWait(roundTrip));
+        CHECK(rate.MuchWaits(roundTrip) >= uint64_t(10e6 / 8 * roundTrip)); // More than is on the wire anyway.
+    }
 }
 
 TEST(a_frame_that_is_too_large_halves_the_bits)

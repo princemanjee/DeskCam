@@ -434,13 +434,14 @@ void FeedSender::Picture()
 
     const Load load = LoadOf();
     const bool behind = load.waiting >= rate_.MayWait(load.roundTrip);
-    rate_.Look(double(now) / 1e6, load.delivered, behind);
+    rate_.Look(double(now) / 1e6, load.delivered, behind, load.waiting >= rate_.MuchWaits(load.roundTrip));
     if (behind) return;
 
     const Size size = *c.wanted;
     if (pictures_->Next(size, i420_)) repeats_ = 0;
-    // Again for a second, because the first one after a change is coarse. Then a still picture costs nothing.
-    else if (!c.needsKey && ++repeats_ > kPicturesPerSecond) return;
+    // Again for a second, because the first one after a change is coarse, and for two more on a link so slow that it
+    // is not fine by then. After that a still picture costs nothing.
+    else if (!c.needsKey && ++repeats_ > kPicturesPerSecond && (repeats_ > 3 * kPicturesPerSecond || !encoder_ || encoder_->IsAsFineAsItGets())) return;
 
     Prepare(size);
     if (!encoder_) return EncoderFailed();
@@ -448,7 +449,7 @@ void FeedSender::Picture()
     bool key = c.needsKey;
     Bytes data;
     try {
-        data = encoder_->Encode(i420_, uint64_t(lastTime_), key);
+        data = encoder_->Encode(i420_, uint64_t(lastTime_), key, rate_.LargestFrame());
     } catch (const std::runtime_error&) {
         return EncoderFailed();
     }

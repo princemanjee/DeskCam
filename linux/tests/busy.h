@@ -26,10 +26,11 @@ public:
     int Width() const { return width_; }
     int Height() const { return height_; }
 
-    // As it is at this time, in milliseconds since 1970, which the squares then say.
-    void Paint(QPainter& painter, int64_t ms) const
+    // As it is at this time, in milliseconds since 1970, which the squares then say. With `shift`, all of it is
+    // somewhere else that many milliseconds earlier.
+    void Paint(QPainter& painter, int64_t ms, int64_t shift = 0) const
     {
-        const double time = double(ms) / 1e3, now = std::fmod(time, 1e6) + std::floor(time / 5) * 1.7;
+        const double time = double(ms + shift) / 1e3, now = std::fmod(time, 1e6) + std::floor(time / 5) * 1.7;
         const int up = int(std::fmod(now * 180, words_.height())), aside = int(std::fmod(now * 120, cloth_.width()));
         painter.setClipRect(0, 0, words_.width(), height_);
         painter.drawImage(0, -up, words_);
@@ -44,11 +45,11 @@ public:
             painter.fillRect(i * cell, 0, cell, cell, code >> (kSquares - 1 - i) & 1 ? Qt::white : Qt::black);
     }
     // Blue, green, red and one byte that means nothing, for each pixel.
-    QImage At(int64_t ms) const
+    QImage At(int64_t ms, int64_t shift = 0) const
     {
         QImage image(width_, height_, QImage::Format_RGB32);
         QPainter painter(&image);
-        Paint(painter, ms);
+        Paint(painter, ms, shift);
         return image;
     }
 

@@ -1,6 +1,7 @@
 // How many bits a second a sent picture may have: all that is asked for, until the link falls behind. Then what
 // it carried meanwhile is its speed, and the picture gets well under that, because the encoder spends most of a
-// second on one frame when all of the picture changes. A link that keeps up again gets more, bit by bit.
+// second on one frame when all of the picture changes. A link that keeps up again gets more, step by step: a slow
+// time of ten seconds must not leave the picture coarse for a minute.
 // The same rules as BitRate.swift on the Mac.
 #pragma once
 #include <cstdint>
@@ -18,9 +19,19 @@ public:
     // wire for so long is no delay of ours.
     uint64_t MayWait(double roundTrip) const;
 
+    // With so many bytes on their way the link has had something to carry all the time, though no picture is
+    // skipped yet. Less than MayWait.
+    uint64_t MuchWaits(double roundTrip) const;
+
+    // Bytes that one frame may have: what the link carries in a fifth of a second. A larger one makes the picture
+    // late by itself, however empty the link is.
+    uint64_t LargestFrame() const;
+
     // Call at every tick. seconds: on any clock that never goes back. delivered: bytes that arrived since the
-    // start of the connection. behind: a picture has to be skipped now.
-    void Look(double seconds, uint64_t delivered, bool behind);
+    // start of the connection. behind: MayWait or more are on their way, so a picture has to be skipped now.
+    // muchWaits: MuchWaits or more are. A sender that cannot tell leaves it out, and its link is then measured
+    // only while pictures are skipped.
+    void Look(double seconds, uint64_t delivered, bool behind, bool muchWaits = false);
 
     // A frame was larger than a message may be.
     void HalveFrom(uint32_t bits);
@@ -33,11 +44,17 @@ private:
         double seconds;
         uint64_t delivered;
     };
+    double Speed() const;
+    double Room() const;
+    void Forget();
+
     double limit_ = std::numeric_limits<double>::infinity();
-    std::optional<Seen> last_; // While the link is behind.
+    std::optional<Seen> last_; // While the link is full.
     double busySeconds_ = 0, busyBytes_ = 0;
+    bool skipped_ = false; // In that time a picture was skipped.
     double quiet_ = 0; // Seconds since the last byte, not yet in busySeconds_.
-    std::optional<double> calmSince_;
+    std::optional<double> calmSince_, emptySince_;
+    bool rising_ = false; // It got more, and has kept up since.
 };
 
 }

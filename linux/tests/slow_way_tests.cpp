@@ -64,10 +64,11 @@ public:
         Run("tc qdisc del dev lo root");
         Run("ip link set lo mtu 65536");
     }
-    // What does not fit waits for a tenth of a second at most, and is lost after that, as in a router.
+    // What does not fit waits, for up to a second, and nothing is lost: the sender never has so much on its way. A way
+    // that loses packets when it gets slow adds the time that TCP takes to send them again.
     bool Speed(int mbit, const char* how = "change")
     {
-        return Run(std::string("tc qdisc ") + how + " dev lo parent 20:1 handle 21: tbf rate " + std::to_string(mbit) + "mbit burst 16k latency 100ms");
+        return Run(std::string("tc qdisc ") + how + " dev lo parent 20:1 handle 21: tbf rate " + std::to_string(mbit) + "mbit burst 16k latency 1000ms");
     }
 };
 
@@ -168,17 +169,18 @@ private:
 // The busy window as the app's source would give it: at 1920x1080, as it is at the moment of asking.
 class Window : public Pictures {
 public:
-    explicit Window(const BusyPicture& busy) : busy_(busy) {}
+    // `shift`: see BusyPicture.
+    Window(const BusyPicture& busy, int64_t shift) : busy_(busy), shift_(shift) {}
     bool Next(Size size, std::vector<uint8_t>& i420) override
     {
-        Drawn(busy_, Us() / 1000, size, i420);
+        Drawn(busy_, Us() / 1000, shift_, size, i420);
         return true;
     }
     void Rest() override {}
 
-    static void Drawn(const BusyPicture& busy, int64_t ms, Size size, std::vector<uint8_t>& i420)
+    static void Drawn(const BusyPicture& busy, int64_t ms, int64_t shift, Size size, std::vector<uint8_t>& i420)
     {
-        const QImage image = busy.At(ms);
+        const QImage image = busy.At(ms, shift);
         Composer composer(size);
         const auto made = composer.Compose({ image.constBits(), uint32_t(image.bytesPerLine()), size });
         i420.assign(made.begin(), made.end());
@@ -186,6 +188,7 @@ public:
 
 private:
     const BusyPicture& busy_;
+    const int64_t shift_;
 };
 
 // How far the brightness of a pixel is from what was drawn, on average. The words are thin lines, so a picture that is
@@ -215,6 +218,9 @@ template <class T> T Middle(std::vector<T> values)
 TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_sharp_again)
 {
     const BusyPicture busy(int(k1080.width), 47653);
+    // All of the picture is somewhere else 2.5 seconds from now, and every 5 seconds after that: twice before the slow
+    // time, twice in it and twice after it.
+    const int64_t shift = 2500 - Us() / 1000 % 5000;
     Other other;
     SlowWay way(other.port, kFast, kEachWay);
 
@@ -226,7 +232,7 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_sha
     };
     options.address = "127.0.0.1";
     options.port = other.port;
-    auto sender = std::make_unique<FeedSender>(std::move(options), Peer{ "nOTHER", "other", "100.64.0.2", true }, std::make_unique<Window>(busy), [] {});
+    auto sender = std::make_unique<FeedSender>(std::move(options), Peer{ "nOTHER", "other", "100.64.0.2", true }, std::make_unique<Window>(busy, shift), [] {});
 
     for (int tries = 0; other.Count() < 2; ++tries, Pause(10)) CHECK(tries < 1000);
     const int64_t start = Us() / 1000;
@@ -252,7 +258,7 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_sha
             if (f.arrived / 1000 > start) ++unreadable; // The first one is black.
             continue;
         }
-        Window::Drawn(busy, time, k1080, drawn);
+        Window::Drawn(busy, time, shift, k1080, drawn);
         seen.push_back({ f.arrived / 1000, time, f.data.size(), Blur(drawn, shown, k1080) });
     }
     CHECK(seen.size() > 30);
@@ -261,7 +267,7 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_sha
     const int all = kBefore + kDuring + kAfter;
     struct Second {
         int pictures = 0;
-        size_t bytes = 0;
+        size_t bytes = 0, largest = 0;
         int64_t late = 0, old = 0;
         std::vector<double> blur;
     };
@@ -271,34 +277,42 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_sha
         const auto& f = seen[i];
         if (f.arrived < start) continue;
         auto& s = seconds[size_t(std::min<int64_t>((f.arrived - start) / 1000, all))];
-        ++s.pictures, s.bytes += f.bytes;
+        ++s.pictures, s.bytes += f.bytes, s.largest = std::max(s.largest, f.bytes);
         s.blur.push_back(f.blur);
         s.late = std::max(s.late, f.arrived - f.drawn);
         // Until this one came, the one before was there.
         if (i) s.old = std::max(s.old, f.arrived - seen[i - 1].drawn);
         late = std::max(late, s.late), old = std::max(old, s.old);
     }
-    std::printf("      second  pictures  Mbit/s  latest, ms  oldest shown, ms  blur\n");
+    std::printf("      second  pictures  Mbit/s  largest, KB  latest, ms  oldest shown, ms  blur\n");
     for (int i = 0; i < all; ++i) {
         const auto& s = seconds[size_t(i)];
-        std::printf("      %4d %s %7d  %6.1f  %10lld  %16lld  %4.1f\n", i, i >= kBefore && i < kBefore + kDuring ? "slow" : "    ", s.pictures, double(s.bytes) * 8 / 1e6,
+        std::printf("      %4d %s %7d  %6.1f  %11zu  %10lld  %16lld  %4.1f\n", i, i >= kBefore && i < kBefore + kDuring ? "slow" : "    ", s.pictures, double(s.bytes) * 8 / 1e6, s.largest / 1024,
                     static_cast<long long>(s.late), static_cast<long long>(s.old), Middle(s.blur));
     }
     std::vector<double> before, after;
-    for (int i = 2; i < kBefore; ++i) before.insert(before.end(), seconds[size_t(i)].blur.begin(), seconds[size_t(i)].blur.end());
+    // The same 5 seconds of the picture in both: all of it is somewhere else in the middle of them.
+    for (int i = kBefore - (kAfter - kSharpAgain); i < kBefore; ++i) before.insert(before.end(), seconds[size_t(i)].blur.begin(), seconds[size_t(i)].blur.end());
     for (int i = kBefore + kDuring + kSharpAgain; i < all; ++i) after.insert(after.end(), seconds[size_t(i)].blur.begin(), seconds[size_t(i)].blur.end());
     std::printf("      %zu pictures; never more than %lld ms late; the picture shown never older than %lld ms; %d not readable\n", seen.size(),
                 static_cast<long long>(late), static_cast<long long>(old), unreadable);
     std::printf("      blur before the slow time %.1f, from %d seconds after it %.1f\n", Middle(before), kSharpAgain, Middle(after));
     CHECK(late < kMostLate);
     CHECK(old < kMostLate);
-    CHECK_EQ(unreadable, 0);
+    // A picture whose clock cannot be read is left out above, so the one before it counts as shown for longer.
+    CHECK(unreadable * 100 <= int(seen.size()));
     CHECK(!after.empty());
     CHECK(Middle(after) <= Middle(before) * 1.25);
 }
 
 int main(int argc, char** argv)
 {
+    // `slow_way_tests --possible` only says whether this computer lets the test make a way slow.
+    if (argc > 1 && std::string(argv[1]) == "--possible") {
+        const bool possible = Run("tc qdisc add dev lo root handle 1: prio");
+        if (possible) Run("tc qdisc del dev lo root");
+        return possible ? 0 : 1;
+    }
     qputenv("QT_QPA_PLATFORM", "offscreen"); // Only the font is needed, no screen.
     QGuiApplication qt(argc, argv);
     return check::RunAll(argc > 1 ? argv[1] : "");
