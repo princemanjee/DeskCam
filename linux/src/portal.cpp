@@ -107,7 +107,9 @@ void PortalSession::Call(const QString& method, QVariantList arguments, QVariant
     auto message = Message(kPath, kScreenCast, method);
     message.setArguments(arguments);
     Later(bus_.asyncCall(message), this, [this, request = request_](const QDBusPendingReply<QDBusObjectPath>& reply) {
-        if (!over_ && reply.isError() && request == request_) Fail(Broken());
+        if (over_ || !reply.isError() || request != request_) return;
+        Forget();
+        Fail(Broken());
     });
 }
 

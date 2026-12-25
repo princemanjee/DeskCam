@@ -2,8 +2,9 @@
 //   gjs window.js <title> <width> <height>
 // It says "ready" once it is there, and does what it reads, a line each:
 //   size <width> <height>    colour <css colour>    minimise    close
+imports.gi.versions.Gdk = '4.0';
 imports.gi.versions.Gtk = '4.0';
-const {Gdk, Gio, GLib, Gtk} = imports.gi;
+const {Gdk, Gio, GioUnix, GLib, Gtk} = imports.gi;
 
 const [title, width, height] = ARGV;
 const loop = new GLib.MainLoop(null, false);
@@ -22,7 +23,7 @@ window.set_titlebar(new Gtk.HeaderBar());
 window.set_child(new Gtk.Box());
 window.connect('close-request', () => { loop.quit(); return false; });
 
-const input = new Gio.DataInputStream({base_stream: new Gio.UnixInputStream({fd: 0})});
+const input = new Gio.DataInputStream({base_stream: new GioUnix.InputStream({fd: 0})});
 const next = () => input.read_line_async(GLib.PRIORITY_DEFAULT, null, (_, result) => {
     const line = input.read_line_finish_utf8(result)[0];
     if (line === null)

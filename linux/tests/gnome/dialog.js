@@ -6,7 +6,7 @@ imports.gi.versions.Atspi = '2.0';
 const {Atspi, Gio, GLib} = imports.gi;
 const System = imports.system;
 
-const TAB = 0xff09, SPACE = 0x20;
+const TAB = 0xff09, SPACE = 0x20, SHIFT = 0xffe1;
 const [what, title] = ARGV;
 Atspi.init();
 
@@ -32,6 +32,13 @@ function find(role, name) {
     return null;
 }
 
+// News from the dialog only comes while the loop runs.
+function pause(ms) {
+    const loop = new GLib.MainLoop(null, false);
+    GLib.timeout_add(GLib.PRIORITY_LOW, ms, () => { loop.quit(); return GLib.SOURCE_REMOVE; });
+    loop.run();
+}
+
 // Things come and go while the dialog is built, so it looks again until it is there.
 function wait(role, name, good = () => true) {
     for (let i = 0; i < 100; i++) {
@@ -42,7 +49,7 @@ function wait(role, name, good = () => true) {
         } catch {
             // It went away while it was looked at.
         }
-        GLib.usleep(50000);
+        pause(50);
     }
     printerr(`the dialog has no ${role} "${name}"`);
     return System.exit(1);
@@ -59,9 +66,11 @@ call(remote, `${kRemote}.Session`, 'Start', null);
 function key(sign) {
     for (const down of [true, false])
         call(remote, `${kRemote}.Session`, 'NotifyKeyboardKeysym', new GLib.Variant('(ub)', [sign, down]));
-    GLib.usleep(150000);
+    pause(150);
 }
 
+wait('frame', 'Share Screen');
+key(SHIFT); // The first key brings the keyboard, and without one no window is the active one.
 wait('frame', 'Share Screen', is(Atspi.StateType.ACTIVE));
 const question = [...all(find('frame', 'Share Screen'))].find(n => n.get_role_name() === 'label' && n.get_name().includes('share'));
 print(question?.get_name() ?? '');
@@ -78,7 +87,8 @@ if (what === 'cancel') {
         wait('list item', title, is(Atspi.StateType.SELECTED));
     } else {
         press('page tab', 'Display');
-        press('toggle button');
+        if (!is(Atspi.StateType.PRESSED)(wait('toggle button'))) // The only monitor is picked already.
+            press('toggle button');
     }
     press('button', 'Share');
 }

@@ -60,7 +60,10 @@ target_link_libraries(camera PUBLIC core ${YUV})
 add_executable(device_tests tests/device_tests.cpp)
 target_link_libraries(device_tests PRIVATE camera)
 
-# These two need the camera device, so `bun run linux:e2e` runs them, in a virtual machine.
+# These need the camera device, and the last one GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
+add_executable(gnome_tests tests/gnome_tests.cpp)
+target_link_libraries(gnome_tests PRIVATE camera screen)
+
 add_executable(camera_tool tests/camera_tool.cpp)
 target_link_libraries(camera_tool PRIVATE camera)
 

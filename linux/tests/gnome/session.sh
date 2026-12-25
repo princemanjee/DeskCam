@@ -20,27 +20,32 @@ systemctl --user start pipewire.service wireplumber.service
 gsettings set org.gnome.desktop.interface toolkit-accessibility true # For dialog.js.
 gsettings set org.gnome.desktop.session idle-delay 0
 
-if ! systemctl --user --quiet is-active deskcam-test-shell; then
-  systemctl --user reset-failed deskcam-test-shell 2> /dev/null || true
-  systemd-run --user --quiet --unit=deskcam-test-shell --setenv=XDG_CURRENT_DESKTOP=GNOME \
-    gnome-shell --headless --wayland --no-x11 --wayland-display=$WAYLAND_DISPLAY --virtual-monitor 1920x1080
-fi
+overview() { # get, or set '<false>'
+  method=$1
+  shift
+  gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+    --method "org.freedesktop.DBus.Properties.$method" org.gnome.Shell OverviewActive "$@" 2> /dev/null
+}
 
-# It starts with the overview of all windows, which takes the keyboard.
-closed=
-for _ in $(seq 100); do
-  if gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
-    --method org.freedesktop.DBus.Properties.Set org.gnome.Shell OverviewActive '<false>' > /dev/null 2>&1; then
-    closed=1
-    break
+systemctl --user stop deskcam-test-shell 2> /dev/null || true
+systemctl --user reset-failed deskcam-test-shell 2> /dev/null || true
+systemd-run --user --quiet --unit=deskcam-test-shell --setenv=XDG_CURRENT_DESKTOP=GNOME \
+  gnome-shell --headless --wayland --no-x11 --wayland-display=$WAYLAND_DISPLAY --virtual-monitor 1920x1080
+
+# The last thing that it does when it starts is to open the overview of all windows, which takes the keyboard.
+tries=0
+until overview Get | grep -q true; do
+  tries=$((tries + 1))
+  if [ $tries = 150 ]; then
+    echo "GNOME does not start:"
+    journalctl --user --unit=deskcam-test-shell --no-pager | tail -n 20
+    exit 1
   fi
   sleep 0.2
 done
-if [ -z "$closed" ]; then
-  echo "GNOME does not start:"
-  journalctl --user --unit=deskcam-test-shell --no-pager | tail -n 20
-  exit 1
-fi
+overview Set '<false>' > /dev/null
+while overview Get | grep -q true; do sleep 0.1; done
+
 systemctl --user start deskcam-test.target
-systemctl --user restart xdg-desktop-portal.service
+systemctl --user restart xdg-desktop-portal.service xdg-desktop-portal-gnome.service
 exec "$@"

@@ -1,5 +1,6 @@
 #include "made_up_screen.h"
 
+#include <atomic>
 #include <chrono>
 #include <pipewire/pipewire.h>
 #include <spa/param/video/format-utils.h>
@@ -15,6 +16,7 @@ using namespace std::chrono_literals;
 struct MadeUpScreen::Impl {
     deskcam::Size size;
     bool seeThrough = true, ready = false;
+    std::atomic<int> starts = 0;
     pw_thread_loop* loop = nullptr;
     pw_context* context = nullptr;
     pw_core* core = nullptr;
@@ -112,6 +114,9 @@ MadeUpScreen::MadeUpScreen(Size size, bool seeThrough) : impl_(std::make_unique<
         e.param_changed = [](void* self, uint32_t id, const spa_pod* param) {
             if (id == SPA_PARAM_Format) static_cast<Impl*>(self)->FormatChanged(param);
         };
+        e.state_changed = [](void* self, pw_stream_state, pw_stream_state now, const char*) {
+            static_cast<Impl*>(self)->starts += now == PW_STREAM_STATE_STREAMING;
+        };
         e.process = [](void* self) { static_cast<Impl*>(self)->Process(); };
         return e;
     }();
@@ -153,6 +158,8 @@ uint64_t MadeUpScreen::Serial() const
     pw_thread_loop_unlock(impl_->loop);
     return serial;
 }
+
+int MadeUpScreen::Starts() const { return impl_->starts; }
 
 bool MadeUpScreen::Watched() const
 {

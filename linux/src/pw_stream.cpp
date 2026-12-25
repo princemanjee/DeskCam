@@ -62,6 +62,10 @@ struct PwStream::Impl {
     Size size;
     bool seeThrough = false; // Whether the fourth byte says something.
     bool connected = false, first = false, over = false;
+    bool active = true;  // What SetActive said last.
+    bool asking = false; // Paused only to go on at once.
+    Size cropped;
+    spa_source* settled = nullptr; // A clock that runs from the last change of the size.
 
     mutable std::mutex lock;
     std::shared_ptr<Image> newest;
@@ -69,6 +73,7 @@ struct PwStream::Impl {
     ~Impl()
     {
         if (loop) pw_thread_loop_stop(loop);
+        if (settled) pw_loop_destroy_source(pw_thread_loop_get_loop(loop), settled);
         if (stream) pw_stream_destroy(stream);
         if (registry) pw_proxy_destroy(reinterpret_cast<pw_proxy*>(registry));
         if (core) pw_core_disconnect(core);
@@ -103,6 +108,7 @@ struct PwStream::Impl {
     void StateChanged(pw_stream_state state)
     {
         if (state == PW_STREAM_STATE_PAUSED || state == PW_STREAM_STATE_STREAMING) connected = true;
+        if (state == PW_STREAM_STATE_PAUSED && std::exchange(asking, false) && active) pw_stream_set_active(stream, true);
         if (state == PW_STREAM_STATE_ERROR || (state == PW_STREAM_STATE_UNCONNECTED && connected)) End();
     }
 
@@ -156,6 +162,22 @@ struct PwStream::Impl {
         return stride >= row && data.chunk->offset + stride * (size.height - 1) + row <= data.maxsize;
     }
 
+    // After a new size, GNOME can draw the window stretched from the old one, and then nothing more while it is still.
+    // Whoever starts anew gets a new picture. So once the size has settled, this does.
+    void SizeChanged()
+    {
+        timespec soon{ 0, 100'000'000 };
+        pw_loop_update_timer(pw_thread_loop_get_loop(loop), settled, &soon, nullptr, false);
+    }
+
+    void Settled()
+    {
+        // When it rests, it starts anew anyway.
+        if (over || !active || pw_stream_get_state(stream, nullptr) != PW_STREAM_STATE_STREAMING) return;
+        asking = true;
+        pw_stream_set_active(stream, false);
+    }
+
     void Take(const spa_buffer& buffer)
     {
         const spa_data& data = buffer.datas[0];
@@ -165,6 +187,8 @@ struct PwStream::Impl {
         if (const auto* crop = static_cast<const spa_meta_region*>(
                 spa_buffer_find_meta_data(&buffer, SPA_META_VideoCrop, sizeof(spa_meta_region))))
             part = Inside(crop->region, size);
+        if (first && !(Size{ part.width, part.height } == cropped)) SizeChanged();
+        cropped = { part.width, part.height };
         if (seeThrough) part = WithoutShadow(all, part);
 
         const size_t row = size_t(part.width) * 4;
@@ -207,6 +231,10 @@ std::unique_ptr<PwStream> PwStream::Open(const Target& target, Events events, st
     pw_thread_loop_lock(loop);
     own.context = pw_context_new(pw_thread_loop_get_loop(loop), nullptr, 0);
     if (!own.context || pw_thread_loop_start(loop) < 0) return fail();
+
+    own.settled = pw_loop_add_timer(pw_thread_loop_get_loop(loop),
+                                    [](void* self, uint64_t) { static_cast<Impl*>(self)->Settled(); }, &own);
+    if (!own.settled) return fail();
 
     // It closes the connection itself, also when this fails.
     own.core = remote >= 0 ? pw_context_connect_fd(own.context, std::exchange(remote, -1), nullptr, 0)
@@ -276,6 +304,7 @@ std::unique_ptr<PwStream> PwStream::Open(const Target& target, Events events, st
 void PwStream::SetActive(bool active)
 {
     pw_thread_loop_lock(impl_->loop);
+    impl_->active = active;
     if (!impl_->over) pw_stream_set_active(impl_->stream, active);
     pw_thread_loop_unlock(impl_->loop);
 }

@@ -1,4 +1,5 @@
-// `bun run linux:e2e`, on the Mac: tests the Linux camera device in a virtual machine with Ubuntu's own kernel,
+// `bun run linux:e2e`, on the Mac: tests the Linux camera device, and a real window on a real GNOME without a screen,
+// in a virtual machine with Ubuntu's own kernel,
 // because a container has no camera devices. It makes the machine (linux/vm.yaml), copies this folder into it,
 // builds and tests there, and deletes the machine, also after a failure or Ctrl+C. No window opens, and nothing in
 // this folder changes. Only Lima's download of Ubuntu stays, which makes the next run quicker.
@@ -63,7 +64,7 @@ try {
   await run(inside("mkdir source && tar -xf - -C source"), files.stdout);
   if (await files.exited) throw new Error("the folder could not be copied");
   await run(inside("cmake -S source/linux -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null && "
-    + "cmake --build build --target loopback_tests camera_tool"));
+    + "cmake --build build --target loopback_tests camera_tool gnome_tests"));
 
   step("Finding the camera");
   await expectFound(undefined, "The DeskCam camera is not installed. Run "
@@ -75,6 +76,12 @@ try {
 
   step("Testing the camera");
   await run(inside("sg video -c build/loopback_tests"));
+
+  step("Testing a window on GNOME");
+  // On a desktop, the logged-in user has the camera. The group will not do here: the portal looks into who asks, and
+  // may not when that program runs with another group than itself.
+  await run(inside("sudo chown \"$USER\" /dev/video60 && "
+    + "source/linux/tests/gnome/session.sh build/gnome_tests source/linux/tests/gnome"));
 } catch (error) {
   console.error(stopped ? "Stopped." : `${error instanceof Error ? error.message : error}`);
   code = 1;

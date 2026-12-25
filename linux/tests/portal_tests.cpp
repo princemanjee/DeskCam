@@ -142,7 +142,8 @@ TEST(cancel_and_the_source_of_before_goes_on)
     CHECK_EQ(shown.Colour(), 10);
     window.Paint(11);
     CHECK(Within(3s, [&] { return shown.Colour() == 11; }));
-    CHECK_EQ(portal.Count(QStringLiteral("Close session")), 1); // That of the dialog, not the one that is shown.
+    // That of the dialog, not the one that is shown.
+    CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Close session")) == 1; }));
 }
 
 TEST(another_source_takes_over_with_its_first_picture)

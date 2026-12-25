@@ -27,6 +27,9 @@ public:
     uint32_t Node() const;
     uint64_t Serial() const;
 
+    // How often somebody began to take the pictures.
+    int Starts() const;
+
     // Whether somebody takes the pictures now.
     bool Watched() const;
 

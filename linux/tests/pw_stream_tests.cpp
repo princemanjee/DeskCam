@@ -151,6 +151,41 @@ TEST(the_size_can_change_at_any_time)
     CHECK_EQ(watcher.ends.load(), 0);
 }
 
+// GNOME draws a window that was resized in its old size once more, says the new size beside it, and then nothing.
+TEST(after_a_new_size_it_asks_once_more)
+{
+    const Size size{ 320, 200 };
+    MadeUpScreen screen(size);
+    Watcher watcher(screen);
+    const MadeUpScreen::Region small{ 0, 0, 100, 80 }, large{ 0, 0, 200, 150 };
+    CHECK(screen.Show(All(size, 10), small));
+    CHECK(screen.Show(All(size, 11), small));
+    watcher.Expect({ 100, 80 }, 11, __LINE__);
+    std::this_thread::sleep_for(400ms);
+    CHECK_EQ(screen.Starts(), 1); // Nothing changed, so there is nothing to ask.
+
+    for (uint32_t i = 1; i <= 10; ++i) { // Not while it still changes.
+        CHECK(screen.Show(All(size, 12), MadeUpScreen::Region{ 0, 0, 100 + i, 80 }));
+        std::this_thread::sleep_for(20ms);
+    }
+    CHECK(screen.Show(All(size, 13), large));
+    CHECK_EQ(screen.Starts(), 1);
+    CHECK(Within(1s, [&] { return screen.Starts() == 2; }));
+    watcher.Expect({ 200, 150 }, 13, __LINE__); // Until the answer comes, the picture stays.
+    CHECK(screen.Show(All(size, 14), large));
+    watcher.Expect({ 200, 150 }, 14, __LINE__);
+    std::this_thread::sleep_for(400ms);
+    CHECK_EQ(screen.Starts(), 2);
+
+    // While nobody needs it, asking would switch it on.
+    CHECK(screen.Show(All(size, 15), small));
+    watcher.Expect({ 100, 80 }, 15, __LINE__);
+    watcher.stream->SetActive(false);
+    std::this_thread::sleep_for(400ms);
+    CHECK(!screen.Watched());
+    CHECK_EQ(screen.Starts(), 2);
+}
+
 TEST(a_still_window_keeps_its_picture)
 {
     MadeUpScreen screen({ 64, 64 });
