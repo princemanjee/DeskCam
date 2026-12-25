@@ -21,10 +21,7 @@ class Webcam {
 public:
     static constexpr const char* kName = "vivid (V4L2)"; // In PipeWire.
 
-    Webcam()
-    {
-        if (Path().empty()) Plug();
-    }
+    Webcam() { Plug(); }
     ~Webcam()
     {
         if (Path().empty()) Set("bind");
@@ -32,9 +29,10 @@ public:
     Webcam(const Webcam&) = delete;
 
     void Unplug() { Set("unbind"); }
+    // Returns when it is there and the user may open it.
     void Plug()
     {
-        Set("bind");
+        if (Path().empty()) Set("bind");
         for (int i = 0; i < 100; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(50)))
             if (!Path().empty() && !access(Path().c_str(), R_OK | W_OK)) return;
         throw std::runtime_error("the camera of the kernel does not come");
@@ -49,15 +47,19 @@ public:
         if (!done) throw std::runtime_error("the camera of the kernel has no picture " + pattern);
     }
 
-    // Whether a program has it switched on. The kernel then gives its buffers to nobody else.
+    // Whether another program has it open. PipeWire has it open only while it is on. Asking the device itself would take
+    // it from a program that is about to switch it on.
     bool On() const
     {
-        const int fd = Open();
-        v4l2_requestbuffers want{};
-        want.count = 2, want.type = V4L2_BUF_TYPE_VIDEO_CAPTURE, want.memory = V4L2_MEMORY_MMAP;
-        const bool on = ioctl(fd, VIDIOC_REQBUFS, &want) && errno == EBUSY;
-        close(fd); // Which also gives them back.
-        return on;
+        const std::string path = Path();
+        std::error_code ignored;
+        for (const auto& program : std::filesystem::directory_iterator("/proc", ignored)) {
+            const std::string id = program.path().filename();
+            if (id.find_first_not_of("0123456789") != std::string::npos || id == std::to_string(getpid())) continue;
+            for (const auto& file : std::filesystem::directory_iterator(program.path() / "fd", ignored))
+                if (std::filesystem::read_symlink(file.path(), ignored) == path) return true;
+        }
+        return false;
     }
 
     // The size that it was asked for last.

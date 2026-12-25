@@ -24,7 +24,7 @@ template <class F> bool Within(std::chrono::milliseconds time, F done)
 }
 
 struct Watcher {
-    Watcher()
+    explicit Watcher(CameraSource::Times times = {}) : source(k720, times)
     {
         QObject::connect(&source, &CameraSource::failed, [this](const QString& why) { told.push_back(why.toStdString()); });
         QObject::connect(&source, &CameraSource::unplugged, [this](const QString& why) { told.push_back(why.toStdString()); });
@@ -48,7 +48,7 @@ struct Watcher {
     }
 
     Webcam webcam;
-    CameraSource source{ k720 };
+    CameraSource source;
     std::vector<std::string> told;
 };
 }
@@ -116,6 +116,22 @@ TEST(it_is_off_3_seconds_after_the_last_reader)
     }
 }
 
+// Switching off takes a moment, and an app can come at any point of it.
+TEST(an_app_that_comes_while_it_is_switched_off_gets_its_picture)
+{
+    Watcher w({ .linger = 1ms });
+    w.source.SetNeeded(true);
+    w.Choose();
+    w.Expect(0, 0, 255, __LINE__);
+    for (int i = 0; i < 40; ++i) {
+        w.source.SetNeeded(false);
+        Within(std::chrono::milliseconds(i % 20 * 3), [] { return false; });
+        w.source.SetNeeded(true);
+        w.Expect(0, 0, 255, __LINE__);
+    }
+    CHECK(w.told.empty());
+}
+
 TEST(unplugged_while_it_is_on_is_said_to_be_that)
 {
     Watcher w;
@@ -128,6 +144,8 @@ TEST(unplugged_while_it_is_on_is_said_to_be_that)
     CHECK(!w.source.Newest());
     w.webcam.Plug();
     CHECK(Within(5s, [&] { return w.source.List().size() == 1; }));
+    CHECK(Within(3s, [&] { return !w.webcam.On(); })); // PipeWire asks it for its formats.
+    Within(1s, [] { return false; });
     CHECK(!w.webcam.On()); // It does not come back by itself,
     w.webcam.Show("100% Red");
     w.Choose();

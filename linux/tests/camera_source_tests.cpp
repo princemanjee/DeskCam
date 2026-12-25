@@ -223,6 +223,24 @@ TEST(an_app_that_comes_back_at_once_does_not_switch_it_off)
     CHECK_EQ(camera.Starts(), 1);
 }
 
+// Switching off takes a moment, and an app can come at any point of it.
+TEST(an_app_that_comes_while_it_is_switched_off_gets_its_picture)
+{
+    MadeUpWebcam camera;
+    Watcher w({ .linger = 1ms });
+    CHECK(w.Lists("Made-up camera"));
+    w.source.SetNeeded(true);
+    w.Choose(0);
+    CHECK(w.Shows(255));
+    for (int i = 0; i < 60; ++i) {
+        w.source.SetNeeded(false);
+        Wait(std::chrono::milliseconds(i % 20));
+        w.source.SetNeeded(true);
+        if (!w.Shows(255)) check::Fail(__FILE__, __LINE__, "no picture after " + std::to_string(i % 20) + " ms, time " + std::to_string(i));
+    }
+    CHECK(w.told.empty());
+}
+
 TEST(the_picture_of_before_stays_until_the_first_one)
 {
     MadeUpWebcam first, second;
