@@ -8,10 +8,18 @@
 
 #include "core/geometry.h"
 
+#include <algorithm>
 #include <mutex>
 #include <vector>
 
 namespace deskcam {
+
+inline std::vector<uint8_t> BlackNv12(Size size)
+{
+    std::vector<uint8_t> black(Nv12Bytes(size), 128);
+    std::fill_n(black.begin(), size_t(size.width) * size.height, uint8_t(16));
+    return black;
+}
 
 struct CameraUse {
     Size size{ 1280, 720 };
