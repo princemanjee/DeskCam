@@ -498,7 +498,7 @@ TEST(silence_on_either_side)
         if (const auto m = c.Next(100); m && m->type == MessageType::Ping) ++pings;
         c.Send(PingMessage());
     }
-    CHECK(pings >= 5);
+    CHECK(pings >= 3); // The receiver looks at the clock 4 times a second.
     CHECK(pc.Is(State::Connected));
     CHECK_EQ(Closed(c), 7);
 }

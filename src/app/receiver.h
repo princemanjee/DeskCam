@@ -47,9 +47,6 @@ struct ReceiverStatus {
 // The one or two lines for the menu.
 std::vector<std::wstring> StatusLines(const ReceiverStatus& status);
 
-// Text that came from elsewhere, fit for one line of a menu or a question.
-std::wstring ShownName(const std::string& utf8);
-
 struct ReceiverOptions {
     Tailscale tailscale;
     uint16_t port = kFeedPort;
@@ -74,10 +71,6 @@ public:
     void Wake();
 
 private:
-    struct Checked {
-        Identity who;
-        Link link = Link::Unknown;
-    };
     enum class Stage { Checking, Hello, Asking, Live, Closing };
     struct Connection {
         ~Connection() { closesocket(socket); }
@@ -119,7 +112,6 @@ private:
     void Ended(Connection& c, std::wstring why);
     void CloseAll(CloseReason reason, const std::wstring& why, uint64_t now);
     std::future<Checked> StartCheck(const Connection& c);
-    std::optional<Json> Ask(const std::wstring& arguments) const;
     Connection* Current();
     void Tell();
 

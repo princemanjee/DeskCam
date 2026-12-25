@@ -10,7 +10,7 @@ add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WIN
 
 add_library(core STATIC src/core/geometry.cpp src/core/frame_channel.cpp
   src/core/crop.cpp src/core/title_strip.cpp
-  src/core/json.cpp src/core/identity.cpp src/core/feed_protocol.cpp)
+  src/core/json.cpp src/core/identity.cpp src/core/feed_protocol.cpp src/core/bit_rate.cpp)
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC advapi32)
 
@@ -26,18 +26,19 @@ foreach(target core deskcam_source)
 endforeach()
 target_link_options(deskcam_source PRIVATE /Brepro /INCREMENTAL:NO /DEBUG:NONE)
 
-# Everything about the picture of another machine, for the app and its tests.
-add_library(receive STATIC src/app/receiver.cpp src/app/h264_decoder.cpp src/app/machines.cpp src/app/tailscale.cpp)
-target_link_libraries(receive PUBLIC core mfplat mfuuid wmcodecdspuuid ws2_32 iphlpapi shell32 ole32 windowsapp)
+# Everything between two machines, for the app and its tests.
+add_library(feed STATIC src/app/receiver.cpp src/app/feed_sender.cpp src/app/h264_decoder.cpp src/app/h264_encoder.cpp
+  src/app/machines.cpp src/app/tailscale.cpp)
+target_link_libraries(feed PUBLIC core mfplat mfuuid wmcodecdspuuid strmiids ws2_32 iphlpapi shell32 ole32 windowsapp)
 
 configure_file(src/app/version.h.in version.h @ONLY)
 add_executable(DeskCam WIN32
-  src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/capture.cpp src/app/sources.cpp
+  src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/live_picture.cpp src/app/capture.cpp src/app/sources.cpp
   src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/question.cpp src/app/about.cpp
   src/app/app.rc src/app/app.manifest)
 target_include_directories(DeskCam PRIVATE ${CMAKE_BINARY_DIR})
 target_link_libraries(DeskCam PRIVATE
-  receive comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
+  feed comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)
 
 add_executable(core_tests tests/core_tests.cpp)
@@ -50,7 +51,7 @@ target_compile_definitions(protocol_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOU
 
 add_library(sender STATIC tests/sender.cpp)
 target_include_directories(sender PUBLIC tests)
-target_link_libraries(sender PUBLIC receive strmiids)
+target_link_libraries(sender PUBLIC feed)
 
 # Also what `DeskCam.exe --test-copy` asks in place of Tailscale.
 add_executable(deskcam_test_sender tests/test_sender.cpp)
@@ -61,6 +62,10 @@ add_executable(receiver_tests tests/receiver_tests.cpp)
 target_link_libraries(receiver_tests PRIVATE sender)
 target_compile_definitions(receiver_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 add_dependencies(receiver_tests deskcam_test_sender)
+
+add_executable(sender_tests tests/sender_tests.cpp)
+target_link_libraries(sender_tests PRIVATE sender)
+target_compile_definitions(sender_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 
 add_executable(capture_tests tests/capture_tests.cpp
   src/app/capture.cpp src/app/sources.cpp src/app/title_bar.cpp src/app/app.manifest)

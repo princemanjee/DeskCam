@@ -35,16 +35,32 @@ For less than half a second after a window is maximised, restored or moved to a 
 
 ### Receive from my machines
 
-Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). The [Mac app sends](#send-to-another-computer).
+Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). [Windows PCs](#send-to-another-computer-from-windows) and [Macs](#send-to-another-computer) can send.
 
-1. Turn on **Receive from my machines** in the tray menu. The camera is black until a machine sends. On the Mac, choose this PC under **Send to**.
+1. Turn on **Receive from my machines** in the tray menu. The camera is black until a machine sends. On the other machine, choose this PC under **Send to**.
 2. The first time a machine connects, DeskCam asks. Press **Allow**. It does not ask again for that machine; *Allowed machines* in the menu removes it.
 
 - It is **off when DeskCam starts**, always. While it is off, nothing listens.
 - Only machines of your own Tailscale user get as far as the question. Others are closed without an answer.
 - The menu says which machine sends and whether the link is **direct** or **relayed** (slower). It looks 5 seconds after the machine is let in, then once a minute.
 - When the link ends, the picture turns black and the menu says why.
-- Choosing a source on this PC turns Receive off. Turning Receive off brings that source back.
+- Choosing a source on this PC turns Receive off, unless this PC is sending: the source is then for the other machine. Turning Receive off brings that source back.
+
+### Send to another computer from Windows
+
+Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
+
+1. Pick a window or monitor.
+2. In the tray menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is offline is grey.
+3. The first time, allow this PC on the other computer.
+
+While sending is on, the tray icon is orange with an arrow. The menu names the computer, says whether the link is direct or relayed (slower), and has **Stop sending**.
+
+- It is **off when DeskCam starts**, always.
+- The other computer sets the size of the picture. DeskCam captures for it only while the camera there is in use.
+- Choosing another source changes the picture there, and the connection stays.
+- When the connection is lost, DeskCam tries again until you stop it. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
+- A PC can send and receive at the same time. It always sends its own source, never the picture that it receives.
 
 ## Build
 
@@ -70,6 +86,17 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 5. `deskcam_test_sender --file tests\protocol\samples\to-receiver\bad\<name>.bin` sends a broken message. The connection is closed, and DeskCam stays.
 
 This test copy listens on 127.0.0.1, where no other machine can come, and takes the test sender's word in place of Tailscale's. The normal DeskCam never does either. From another Windows machine of yours, `deskcam_test_sender --to <Tailscale address>` sends to a normal DeskCam.
+
+### Try sending without a second machine
+
+A second test copy stands for the other machine. It has its own icon, settings and camera, *DeskCam second test copy*.
+
+1. Start `build\DeskCam.exe --test-copy`, close its picker, and turn on **Receive from my machines** in its menu.
+2. Start `build\DeskCam.exe --test-copy --second` and pick a window.
+3. In the menu of the second one, open **Send to**, choose *test-receiver*, and press **Allow** in the question of the first.
+4. Open the camera *DeskCam test copy* in any app. It shows the window that the second copy sends.
+
+The two can send to each other at the same time. Both stay on 127.0.0.1, and the names in **Send to** are made up. With `--test-copy --tailscale` the menu lists your real machines and sends to them.
 
 ### Try receiving from the real Mac
 
@@ -110,11 +137,11 @@ or H.264 from your other machine
 
 - `src/core` - frame geometry, the shared memory between the two sides, the messages between machines
 - `src/source` - the camera DLL
-- `src/app` - tray, picker, capture, receiver, setup
+- `src/app` - tray, picker, capture, receiver, sender, setup
 
 ## Between machines
 
-One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. The [Mac app sends](#send-to-another-computer), and the [Windows app receives](#receive-from-my-machines). How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps are tested against.
+One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. The Windows app [sends](#send-to-another-computer-from-windows) and [receives](#receive-from-my-machines), and the [Mac app sends](#send-to-another-computer). How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps are tested against.
 
 ## Mac
 

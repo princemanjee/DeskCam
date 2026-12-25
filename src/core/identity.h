@@ -4,6 +4,7 @@
 #include "core/json.h"
 
 #include <string>
+#include <vector>
 
 namespace deskcam {
 
@@ -26,5 +27,21 @@ bool IsTailscaleAddress(const std::string& ipv4);
 // Unknown when `status` does not have the machine, or has no path to it now.
 enum class Link { Unknown, Direct, Relayed };
 Link LinkTo(const std::string& id, const Json& status);
+
+// A machine to send to.
+struct Peer {
+    std::string id;      // Tailscale's StableID
+    std::string name;    // Only for showing.
+    std::string address; // In Tailscale's own range.
+    bool online = false;
+};
+
+struct Peers {
+    std::string refusal; // "tailscale-off" or "self-tagged"; then there are none.
+    std::vector<Peer> machines;
+};
+
+// The owner's other Windows PCs and Macs, by name.
+Peers OwnMachines(const Json& status);
 
 }
