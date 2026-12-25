@@ -25,6 +25,9 @@ public:
     // `window` is the parent of the dialog, as the portal wants it named, or empty.
     void Choose(const QString& window = {});
 
+    // Another source was chosen: nothing is shown and shared any more. A dialog that is open stays.
+    void Stop();
+
     // While nobody needs the picture, the desktop makes none. It then keeps the source, so no dialog comes again.
     void SetNeeded(bool needed);
 

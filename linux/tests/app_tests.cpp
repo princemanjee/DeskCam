@@ -5,6 +5,7 @@
 #include "made_up_camera.h"
 #include "made_up_portal.h"
 #include "made_up_screen.h"
+#include "made_up_webcam.h"
 #include "menu.h"
 
 #include <QApplication>
@@ -98,6 +99,16 @@ struct Test {
         CHECK(Item(text)->isEnabled());
         Item(text)->trigger();
     }
+    QMenu* Cameras() { return Item(QStringLiteral("Choose camera"))->menu(); }
+    bool Lists(const QString& cameras)
+    {
+        return Within(3s, [&] { return Items(Cameras()).join(QStringLiteral("; ")) == cameras; });
+    }
+    void ClickCamera(const QString& name)
+    {
+        CHECK(Lists(name));
+        Item(name, Cameras())->trigger();
+    }
     void ClickSize(const QString& text) { Item(text, Item(QStringLiteral("Resolution"))->menu())->trigger(); }
     QString Line() { return app->ItsWindow().findChild<QLabel*>()->text(); }
     bool Says(const QString& line)
@@ -148,7 +159,7 @@ TEST(it_starts_with_the_window_the_camera_and_no_source)
     CHECK(t.camera.Now() == k720);
     CHECK(t.Says(kNoSource));
     CHECK_EQ(t.Items().join(QStringLiteral("; ")).toStdString(),
-             std::string("(No source. Choose a window or monitor.); Choose window or monitor...; Show preview; Stop camera; "
+             std::string("(No source. Choose a window or monitor.); Choose window or monitor...; Choose camera; Show preview; Stop camera; "
                          "Resolution; About DeskCam; Quit"));
     CHECK_EQ(t.Items(t.Item(QStringLiteral("Resolution"))->menu()).join(QStringLiteral("; ")).toStdString(),
              std::string("1280 x 720*; 1920 x 1080"));
@@ -181,6 +192,137 @@ TEST(a_monitor_is_said_to_be_one)
     Test t;
     t.Pick(255, 1);
     CHECK_EQ(t.Items().first().toStdString(), std::string("(Showing a monitor)"));
+}
+
+TEST(the_menus_list_the_cameras)
+{
+    Test t;
+    CHECK(t.Lists(QStringLiteral("(No camera found)")));
+    auto camera = std::make_unique<MadeUpWebcam>(MadeUpWebcam::About{ "Black & white" });
+    CHECK(t.Lists(QStringLiteral("Black && white")));
+    QMenu* const other = t.Item(QStringLiteral("Choose camera"), t.Button(QStringLiteral("Menu"))->menu())->menu();
+    CHECK_EQ(t.Items(other).join(QLatin1Char(';')).toStdString(), std::string("Black && white"));
+    t.ClickCamera(QStringLiteral("Black && white"));
+    CHECK(t.Says(QStringLiteral("Showing Black & white")));
+    CHECK(t.Lists(QStringLiteral("Black && white*")));
+    CHECK_EQ(t.Items(other).join(QLatin1Char(';')).toStdString(), std::string("Black && white*"));
+    camera.reset();
+    CHECK(t.Lists(QStringLiteral("(No camera found)")));
+}
+
+// Try it, step 1.
+TEST(a_camera_is_shown_and_unplugged_with_a_message)
+{
+    Test t;
+    t.camera.SetRead(true);
+    auto camera = std::make_unique<MadeUpWebcam>();
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
+    CHECK(Within(4s, [&] { return t.camera.Middle() == 235 && t.Middle() == QColor(255, 255, 255); }));
+    CHECK(t.notifications.shown.isEmpty());
+    camera.reset();
+    const QString gone = QStringLiteral("The camera was unplugged. Choose another source.");
+    CHECK(t.Says(gone));
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
+    CHECK(Within(3s, [&] { return !t.notifications.shown.isEmpty(); }));
+    CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), "The source is gone: " + gone.toStdString());
+    CHECK(t.camera.Open()); // The call goes on.
+}
+
+TEST(a_camera_is_off_3_seconds_after_the_last_who_looks)
+{
+    Test t;
+    t.camera.SetRead(true);
+    MadeUpWebcam camera;
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(Within(4s, [&] { return t.camera.Middle() == 235; }));
+    t.camera.SetRead(false);
+    Within(3s, [] { return false; });
+    CHECK(camera.On()); // The window shows it.
+    t.camera.SetRead(true);
+    t.app->ItsWindow().showMinimized();
+    Within(3s, [] { return false; });
+    CHECK(camera.On()); // The app reads it.
+    t.camera.SetRead(false);
+    CHECK(Within(3s, [&] { return !camera.On(); }));
+    CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
+    t.camera.SetRead(true);
+    CHECK(Within(4s, [&] { return camera.On() && t.camera.Middle() == 235; }));
+}
+
+TEST(choosing_a_camera_opens_the_window_and_starts_a_stopped_camera)
+{
+    Test t;
+    MadeUpWebcam camera;
+    CHECK(t.Lists(QStringLiteral("Made-up camera")));
+    t.Click(QStringLiteral("Stop camera"));
+    t.app->ItsWindow().showMinimized();
+    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(!t.app->ItsWindow().isMinimized());
+    CHECK(Within(4s, [&] { return t.camera.Open() && t.Middle() == QColor(255, 255, 255); }));
+    t.Click(QStringLiteral("Stop camera"));
+    CHECK(t.Says(QStringLiteral("Showing Made-up camera\nThe camera is stopped.")));
+    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); })); // The window goes on.
+}
+
+TEST(a_camera_and_a_window_take_the_place_of_each_other)
+{
+    Test t;
+    t.camera.SetRead(true);
+    MadeUpWebcam camera;
+    camera.SetGrey(125);
+    t.Pick(255);
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    camera.SetSilent(true);
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(Within(3s, [&] { return !t.window->Watched(); })); // Nothing is shared any more,
+    CHECK(Within(3s, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
+    CHECK(Within(3s, [&] { return camera.On(); }));
+    CHECK_EQ(t.camera.Middle(), 235); // and its last picture stays until the camera has one.
+    camera.SetSilent(false);
+    CHECK(Within(3s, [&] { return std::abs(t.camera.Middle() - 125) <= 2; }));
+
+    t.portal.user = MadeUpPortal::User::Cancels;
+    t.Click(kChoose);
+    CHECK(Within(3s, [&] { return t.portal.Count(QStringLiteral("Close session")) == 2; }));
+    CHECK(camera.On());
+    CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
+
+    t.portal.user = MadeUpPortal::User::Shares;
+    t.Pick(255);
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 235 && !camera.On(); }));
+    CHECK(t.Lists(QStringLiteral("Made-up camera")));
+    CHECK(t.notifications.shown.isEmpty());
+}
+
+TEST(a_camera_without_a_picture_is_said_and_start_tries_it_again)
+{
+    Test t;
+    MadeUpWebcam camera;
+    camera.SetSilent(true);
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    const QString why = QStringLiteral("The camera gives no picture. Choose another source.");
+    CHECK(Within(8s, [&] { return t.Line() == why; }));
+    CHECK(Within(3s, [&] { return t.notifications.shown == QStringList{ QStringLiteral("No picture from the camera: ") + why }; }));
+    CHECK(Within(3s, [&] { return !camera.On(); }));
+    camera.SetSilent(false);
+    t.Click(QStringLiteral("Stop camera"));
+    CHECK(t.Says(why + QStringLiteral("\nThe camera is stopped.")));
+    t.Click(QStringLiteral("Start camera"));
+    CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
+    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); }));
+}
+
+TEST(after_quit_the_camera_is_off)
+{
+    Test t;
+    MadeUpWebcam camera;
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(Within(4s, [&] { return camera.On(); }));
+    t.Click(QStringLiteral("Quit"));
+    CHECK(t.quit);
+    CHECK(Within(1s, [&] { return !camera.On(); }));
 }
 
 TEST(stop_and_start_keep_the_source)

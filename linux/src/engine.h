@@ -26,6 +26,7 @@ public:
         bool read = false;   // An app reads it now.
         bool needed = false; // Somebody looks: an app, or the user at the window. If not, no source is asked.
         bool waits = false;  // The camera gets the size that was chosen when the app stops reading.
+        Size size;           // Of the finished pictures now.
         std::string problem;
         bool operator==(const State&) const = default;
     };

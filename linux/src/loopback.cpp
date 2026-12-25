@@ -1,6 +1,7 @@
 #include "loopback.h"
 
 #include "composer.h"
+#include "core/camera_format.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -8,6 +9,7 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <linux/videodev2.h>
+#include <optional>
 #include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -109,6 +111,23 @@ bool SetCrashPicture(int device, const std::string& path, Size size)
 }
 }
 
+// The name of a camera of the module. Nothing when the device is another one, or none.
+static std::optional<std::string> NameOfOutput(const std::string& path)
+{
+    const int fd = OpenDevice(path);
+    if (fd < 0) return {};
+    v4l2_capability can{};
+    const bool loopback = !Ask(fd, VIDIOC_QUERYCAP, &can) && Text(can.driver) == "v4l2 loopback";
+    close(fd);
+    return loopback ? std::optional(Text(can.card)) : std::nullopt;
+}
+
+bool IsOwnDevice(const std::string& path)
+{
+    const auto name = NameOfOutput(path);
+    return name && IsOwnCamera(std::wstring(name->begin(), name->end()));
+}
+
 FoundCamera FindCamera(const std::string& name, const std::string& folder)
 {
     bool other = false;
@@ -116,13 +135,9 @@ FoundCamera FindCamera(const std::string& name, const std::string& folder)
     for (const auto& entry : std::filesystem::directory_iterator(folder, ignored)) {
         const std::string path = entry.path();
         if (!entry.path().filename().string().starts_with("video") || !entry.is_character_file(ignored)) continue;
-        const int fd = OpenDevice(path);
-        if (fd < 0) continue;
-        v4l2_capability can{};
-        const bool loopback = !Ask(fd, VIDIOC_QUERYCAP, &can) && Text(can.driver) == "v4l2 loopback";
-        close(fd);
-        if (loopback && Text(can.card) == name) return { path, {} };
-        other |= loopback;
+        const auto found = NameOfOutput(path);
+        if (found == name) return { path, {} };
+        other |= found.has_value();
     }
     if (other) return { {}, "Another program uses the camera module of this computer, so there is no DeskCam camera." };
     return { {}, kNotInstalled };
