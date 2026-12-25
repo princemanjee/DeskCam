@@ -70,7 +70,7 @@ run([cmake, "--build", out], env);
 if (process.argv.includes("--test")) {
   // Side by side: they share nothing and mostly wait. What each says is shown in one piece.
   const thirds = (name: string) => [1, 2, 3].map((n) => [name, `${n}/3`]);
-  const all = [["core_tests"], ["protocol_tests"], ["source_tests"], ...thirds("receiver_tests"), ...thirds("sender_tests")];
+  const all = [["core_tests"], ["protocol_tests"], ["camera_tests"], ["source_tests"], ...thirds("receiver_tests"), ...thirds("sender_tests")];
   const tests = all.map(([name, ...part]) => {
     const p = Bun.spawn([join(out, `${name}.exe`), ...part], { cwd: root, stdout: "pipe", stderr: "inherit" });
     return { name: [name, ...part].join(" "), exit: p.exited, text: new Response(p.stdout).text() };

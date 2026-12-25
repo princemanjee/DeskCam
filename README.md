@@ -1,6 +1,6 @@
 # DeskCam
 
-Turn any Windows desktop window or monitor into a webcam for your call apps. A small tray app, not a studio.
+Turn any Windows desktop window, monitor or installed camera into a webcam for your call apps. A small tray app, not a studio.
 
 The owner has seen the camera working in a call app, but which one is not recorded. What else was tried: [docs/verification.md](docs/verification.md).
 
@@ -11,12 +11,20 @@ To rebuild it or fork from a certain feature: [docs/history.md](docs/history.md)
 ## Use
 
 1. Start `build\DeskCam.exe`. The first time, it asks to add its camera to Windows (one step, as administrator).
-2. Pick a window or a monitor and press **Use this source**.
+2. Pick a monitor, a window or a camera and press **Use this source**.
 3. In the call app, choose the camera **DeskCam**. Windows shows it as *DeskCam (Windows Virtual Camera)* in most apps.
 
 Click the tray icon to change the source during a call, stop the camera, set 1280x720 or 1920x1080, or quit.
 
 If a call app was already running and does not list DeskCam, reopen its camera menu or restart it. Some apps read the camera list only once.
+
+### A camera as the source
+
+The cameras of this PC are at the end of the list, as **Camera: ...**. DeskCam's own camera is not among them.
+
+- The camera is on only while it is selected in the open list, while an app reads DeskCam, or while another machine uses the picture. It goes off within 3 seconds after that.
+- The picture is shown whole and never mirrored.
+- Unplugged, it turns black, and you choose another source. When it gives no picture, DeskCam says so and tries again every 2 seconds. Only one app at a time can use most cameras.
 
 ### Hide title bar
 
@@ -165,6 +173,7 @@ Good to know:
 
 - **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard 32 points; the lower 12 to 16 points of their bar stay. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
+- When the pointer brings out the title bar of a full-screen window, that bar covers the top of the content. It is cut off, except for a strip that is seen for about a tenth of a second while it slides in.
 - Sheets and pop-ups of the window are not in the picture.
 - A camera is on only while the preview is open and not minimised, or while the other computer uses the picture. It is not mirrored. **It has not been tried with a real camera yet**, only with made-up ones in the tests.
 
@@ -200,7 +209,7 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 | --- | --- |
 | `bun run build` | Builds `build/DeskCam.app`. |
 | `bun run check` | Builds, and runs the tests that need no permission and show nothing on screen. |
-| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, and sends one to a test receiver through the real menu. Takes about 35 seconds. The terminal needs Screen Recording. |
+| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, sends one to a test receiver through the real menu, and tests the Mac's camera with made-up cameras. Then it restarts and opens a test copy of the app, presses macOS's *Stop Sharing*, and puts a test window in full screen for a few seconds. Takes about a minute and a half. The terminal needs Screen Recording and Accessibility. A DeskCam in use is not touched. |
 | `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. Its cameras are made up. |
 
 - `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second; who is on the other side (`Tailnet`), H.264 and the connection (`FeedSender`, `FeedLink`). `FrameSink` is where the preview and the sender plug in, and a camera could.

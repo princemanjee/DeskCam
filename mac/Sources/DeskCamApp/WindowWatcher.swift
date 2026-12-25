@@ -7,6 +7,8 @@ import Foundation
 final class WindowWatcher {
     enum News: Equatable {
         case titleBar(CGFloat)
+        /// The window left full screen, and its title bar is back in it, but how high is not known yet.
+        case titleBarUnknown
         case closed
     }
 
@@ -14,6 +16,7 @@ final class WindowWatcher {
     private let queue = DispatchQueue(label: "deskcam.watcher", qos: .userInitiated)
     private var timer: DispatchSourceTimer?
     private var last: News?
+    private var fullScreen: CGRect? // where the window is while it is in full screen
     private var misses = 0
 
     init(id: CGWindowID) {
@@ -23,17 +26,27 @@ final class WindowWatcher {
     /// `report` runs on the watcher's queue, only for changes.
     func start(_ report: @escaping (News) -> Void) {
         // The sharing button appears with the first frames, or never for a window without a title bar.
-        let giveUp = DispatchTime.now() + .seconds(1)
+        var giveUp = DispatchTime.now() + .seconds(1)
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.schedule(deadline: .now(), repeating: .milliseconds(20))
         t.setEventHandler { [weak self, weak t] in
             guard let self else { return }
             var news = look()
-            if news == nil && last == nil && .now() > giveUp { news = .titleBar(0) }
+            let isWaiting = last == nil || last == .titleBarUnknown
+            if isWaiting && (news == nil || news == .titleBarUnknown) && .now() > giveUp {
+                news = .titleBar(0)
+                fullScreen = nil
+            }
             guard let news, news != last else { return }
-            if last == nil { t?.schedule(deadline: .now() + .milliseconds(200), repeating: .milliseconds(200), leeway: .milliseconds(50)) }
             last = news
             report(news)
+            if news == .titleBarUnknown {
+                // The button comes back when the animation ends, after about half a second.
+                giveUp = .now() + .seconds(2)
+                t?.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20))
+            } else if isWaiting {
+                t?.schedule(deadline: .now() + .milliseconds(200), repeating: .milliseconds(200), leeway: .milliseconds(50))
+            }
         }
         timer = t
         t.resume()
@@ -62,7 +75,11 @@ final class WindowWatcher {
         let others = windows.filter {
             $0[kCGWindowOwnerPID] as? pid_t == owner && $0[kCGWindowIsOnscreen] as? Bool == true && $0[kCGWindowAlpha] as? Double == 1
         }
-        return titleBarHeight(window: frame, others: others.compactMap(Self.frame)).map { .titleBar($0) }
+        if let height = titleBarHeight(window: frame, others: others.compactMap(Self.frame)) {
+            fullScreen = height == 0 ? frame : nil // only there the button is outside the window
+            return .titleBar(height)
+        }
+        return fullScreen != nil && frame != fullScreen ? .titleBarUnknown : nil
     }
 
     private static func frame(_ window: [CFString: Any]) -> CGRect? {

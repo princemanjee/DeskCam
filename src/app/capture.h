@@ -25,18 +25,28 @@ struct Gpu {
     winrt::Windows::Graphics::DirectX::Direct3D11::IDirect3DDevice winrtDevice{ nullptr };
 };
 
-class Capture {
+// The newest picture of a source, as a texture.
+class SourceCapture {
+public:
+    virtual ~SourceCapture() = default;
+    // Moves on to the newest picture. False when it has not changed.
+    virtual bool Poll() = 0;
+    virtual ID3D11Texture2D* Texture() const = 0; // Null before the first picture.
+    virtual Rect Picture() const = 0;             // The part of it to show. Empty: show black.
+    virtual void For(Size) {}                     // It is drawn into a frame of another size from now on.
+};
+
+// A window or a monitor.
+class Capture : public SourceCapture {
 public:
     // While hideTitleBar is true, the picture of a window is its content only.
     Capture(const Gpu& gpu, const Source& source, const std::atomic<bool>& hideTitleBar);
-    ~Capture();
+    ~Capture() override;
     Capture(const Capture&) = delete;
 
-    // Moves on to the newest frame and crop. False when the picture has not changed.
-    bool Poll();
-
-    ID3D11Texture2D* Texture() const { return texture_.get(); } // Null before the first frame.
-    Rect Picture() const { return picture_; }                    // The part of it to show. Empty: show black.
+    bool Poll() override; // To the newest frame and crop.
+    ID3D11Texture2D* Texture() const override { return texture_.get(); }
+    Rect Picture() const override { return picture_; }
 
 private:
     void StartSession();

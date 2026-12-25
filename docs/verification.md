@@ -211,6 +211,31 @@ Not tested: a real loss of the network, a real relay, lost packets, real sleep, 
 
 Not tested: a click with the mouse, and whether the dialog comes in front of other apps. The screen of the Mac was locked.
 
+# Promises on the Mac that had no proof: Try it results, 2026-12-24
+
+The Mac's part of N5, N9 and N12 in [unfinished.md](unfinished.md). Mac Studio, macOS 27.2.1, one 1920x1080 monitor, not Retina. `bun run e2e` has a third part for them, of about 25 seconds. The owner's DeskCam was running and kept its process: the test copy has its own name (`io.github.princemanjee.deskcam.e2e`) and settings, and is opened, pressed and quit by itself.
+
+| Promise | Result | How it was shown |
+| --- | --- | --- |
+| N5: the resolution and Hide title bar are remembered | Pass | 2026-12-24, `e2e`: both changed in the menu of the test copy, Quit, no process left, opened again: the menu has the new choices. Changed back, the same. The picture of a second process with the same settings has 1080 rows with a title bar, then 720 without. |
+| N12: opening DeskCam twice opens the picker | Pass | 2026-12-24, `e2e`: the test copy is opened a second time, as a double-click does. Apple's picker comes, in the process that was running, and there is no second one. |
+| N12: *Stop Sharing* does the same as Stop | Pass | 2026-12-25, `e2e`, six whole runs in a row: the real button in macOS's own panel is pressed once. DeskCam is stopped, no more frames come, the menu is word for word that after *Stop*, and *Start* brings the same window back. The app ran inside the test program, which opens the panel by calling the picker during a capture. |
+| N9: a full-screen window | Pass, after a fix | 2026-12-24 and 25, `e2e`, the same six runs: into full screen, chosen while in it, and back to a window. The content is whole, from its first row to its last, and no frame has a title bar. By hand: with another app in front on another Space, the picture stays. See also the black picture below. |
+| N9: a Retina monitor, a second monitor | **Not shown** | 2026-12-24: this Mac has neither. |
+
+Found and fixed: when a window left full screen, its title bar was in the picture for about 0.16 s, because DeskCam still held the measure from full screen, where there is no bar to cut. Now the last picture stays until the bar has been measured again.
+
+Found, and left as it is:
+
+- With the pointer at the top of the monitor, macOS slides the title bar over a full-screen window, also in the picture. DeskCam cuts it off, with the content under it. While it slides in, a strip of it was seen in three frames (0.1 s).
+- With a window chosen in Apple's picker, the panel behind macOS's purple menu bar icon did not name DeskCam. It named only a remote desktop app, which was recording the screen at the same time. So where a user finds *Stop Sharing* for DeskCam is not shown (O14).
+
+Not explained:
+
+- **A black picture in full screen**, in one whole run of `e2e` shortly after midnight, also when the window was chosen again there. A run at 23:10 failed the same three checks, but what its picture was is not recorded; a pointer at the top of the monitor failed one of them too, which the test now allows for. Back as a window it was right. It did not come again in the whole runs after that (seven), nor in about ten of this part alone. While Mission Control was open, all pictures of that part were black too, but it was not seen open in that run. `e2e` now says what was in front and when the Mac was last used, should it come again.
+- *Stop Sharing* did nothing in two runs on 2026-12-24, when macOS was asking whether the terminal may go on recording the screen and the test pressed the button at once. It now waits until the panel is open. Which of the two it was is not known.
+- macOS does not always open its panel when it is asked, so the test asks up to three times.
+
 # Windows sends: Try it results, 2026-12-24
 
 On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` again (2026-12-25, `e3d350d`), `bun run check`: 104 C++ tests and 104 others pass. `bun run e2e`: 10 capture tests and 19 others pass. Those first runs of `e2e` failed on another task's test copy, which held the test copy's tray; they were run again once it had exited. Before that merge, `bun run e2e` passed 21 on 2026-12-24. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
@@ -307,6 +332,37 @@ Not tested: opening a real camera, its real formats, mirroring, a real unpluggin
 
 To try it with a real camera: `bun run build`, open `build/DeskCam.app`, **Choose camera**, click one, and answer macOS.
 
+# A camera on Windows: Try it results, 2026-12-25
+
+Windows 11 build 26300. **No real camera was opened.** This PC has some, but they are the owner's, and the Task says not to open them. The installed camera in the tests is one of the project's own: a virtual camera from the same DLL as DeskCam's, with another name. Windows lists it, opens it and refuses a second app as with any other. Everything ran with the test copy; the owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
+
+`bun run check`: 128 C++ tests and 106 others pass, 12 of the C++ ones about when a camera goes on and off and 11 about its format and name. `bun run e2e`: 10 capture tests and 24 others pass, 5 of them about cameras. All of it ran with `main` merged in.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. Pick a camera: the preview, then the camera DeskCam, show it | Pass, with the test camera | `e2e`: four colours, each in its own corner, so a mirrored or turned picture would be seen. A 640x480 camera is whole, with black bars, in both sizes. Pictures of the picker were looked at. |
+| 2. Change to a window and back while an app reads the picture | Pass, with the test camera | `e2e`: the same open stream went on. The window was in the first picture read after it was chosen, and the camera again within 50 ms. The test camera went off in between. |
+| 3. Take the camera away | Pass, with the test camera | `e2e`: black, *The camera was unplugged* accepted by Windows as a notification, and the menu says *No source*. Plugged in again, it stays black until it is chosen. |
+| 4. DeskCam itself is not in the list | Pass | `e2e`: with the test copy's camera there. The rule for the names has a unit test. |
+| 5. Its light goes out when nothing uses the picture | Pass, by whether anybody takes the test camera's pictures | `e2e`: off while it is only listed, after the picker closes, while DeskCam's camera is not read, and 2.6 s after an app stopped reading. |
+
+Also shown:
+
+- **The preview and an app at once** share one open camera. Opening and closing the preview left no wrong picture in the app.
+- **Another app has the camera:** black, and *... gives no picture. Another app may be using it.* in the menu and the preview, with one notification. When the other app closed, the picture came by itself.
+- **Sent to another machine,** and off when nobody uses the camera there. Also off while DeskCam only receives.
+- **The open picker** gets a camera that is plugged in, and loses one that is taken away, without a click.
+- **Only by a made-up device in `bun run check`:** a refusal by Windows' privacy settings, a camera that falls silent, one that hangs while it opens, and the change of format with the frame size.
+
+Found by the tests:
+
+- The first picture was upside down. The media type said that the bottom row comes first, and the buffer had the top row first. DeskCam now goes by the buffer.
+- Windows holds a camera back until 5 s after it was plugged in. A limit of 5 s for the first picture would have called such a camera broken, so opening has a limit of its own, 10 s.
+
+Not tested: opening a real camera, its real light and formats (compressed ones among them), a real unplugging, Windows' real refusal, and what it costs in processor time.
+
+To try it with a real camera: `bun run build`, start `build\DeskCam.exe --test-copy`, and click a line that begins with **Camera:**.
+
 # About on Windows: Try it results, 2026-12-24
 
 Done with the test copy. The owner's running DeskCam kept its process throughout, and the camera DLL is byte for byte the installed one, so no new setup is needed.
@@ -320,6 +376,34 @@ Done with the test copy. The owner's running DeskCam kept its process throughout
 | Keyboard | Pass | Tab goes to the link and shows it, Esc closes. |
 
 Not tested: a contrast theme, a larger text size in Windows, moving the dialog between monitors of different scale, and a screen reader.
+
+# Promises on the Mac, on 027f3a3: Try it results, 2026-12-25
+
+Mac Studio, macOS 27.2.1, one 1920x1080 monitor, not Retina. Head `027f3a3`, with `main` merged in. `bun run check`: 87 Swift and 104 other tests pass. `bun run e2e` was run twice. The test copy did all the pressing, and no test app or window is left open. The owner's running DeskCam was not touched.
+
+| Promise | Result | How it was shown |
+| --- | --- | --- |
+| N5: the resolution and Hide title bar are remembered | Pass | 2026-12-25, `e2e`, both runs: both changed in the test copy's menu, then Quit, no process left, opened again: the menu has the new choices. Changed back, the same. The picture of the restarted copy has 1080 rows with a title bar, then 720 without. |
+| N9: a full-screen window | Pass | 2026-12-25, `e2e`, both runs: the window fills the monitor, its whole content from the first row to the last, and no title bar in any frame, also when chosen in full screen. Back as a window: its content only. |
+| N9: a Retina monitor, a second monitor | Not shown | This Mac has neither. |
+| N12: opening DeskCam twice opens the picker | Passed in six runs, not since | Passed in six whole runs in a row on 2026-12-25, on `da921bf`, before the merge. Since then, on `027f3a3` and later, and on `da921bf` itself, the second open presents no picker: 2026-12-25 runs, and the `--system` part alone. Likely cause found by reading the Mac's log, not by a run: from about 00:33 CST on 2026-12-25 the Mac's screen was locked, and Control Center dropped every picker request with "Ignoring picker request; screen is locked". The picker requests of the copy were handled up to 00:18 CST, before that. The merge is not the cause (`da921bf` fails now too), and there was no leftover test copy or open dialog. `replayd` was restarted twice, which did not help. Not confirmed yet: it needs an `e2e` run on an unlocked screen, which the owner must allow. |
+| N12: *Stop Sharing* does the same as Stop | Passed in six runs, not since | Passed in the same six runs. Since then macOS's panel did not appear for the app after three presents, so the button could not be pressed, on `027f3a3` and on `da921bf`. Cause unknown, as above. |
+
+Found on the way:
+
+- **The picker stopped presenting** on this Mac between the acceptance of 06:20 on 2026-12-25 and this run. Nothing in the code path changed. The earlier fix for this symptom was restarting macOS's capture service (`replayd`), with the owner's approval; that is filed as a decision for the owner, and nothing was restarted.
+- **One receive check flaked once:** in the first run, 1 of 62 pictures on the third machine was not this Mac's own window (the check counts any picture without blue). The second run had none. The picture was not kept, and the cause is not known.
+- A DeskCam process started on 24 December at 22:11 runs from `build/DeskCam.app` in this worktree. It is the owner's, and it was left alone.
+
+# Merge of `origin/main`, on 2026-12-25: check and e2e
+
+Mac Studio, macOS 27.2.1. The merge of `origin/main` into `fleet/cmd/P1.SS2.SH1.T2`, on top of `027f3a3`. `origin/main` was merged twice: at `e3d350d`, and then at `a89f33f`, which changed the Linux section and the Windows DLL check. `bun run check` on the final merge: 98 Swift and 104 other tests pass. `bun run e2e` on the final merge, 72 seconds (86 on the first merge): 168 checks pass and 2 fail. Both failures are the N12 picker checks (*the second time the picker opens*, and *macOS shows its panel for this app*), the same as before the merge. The receive, camera, send, N5 and full-screen checks all pass, and the receive check that flaked earlier passed again (62 of its own, 0 others).
+
+The N12 failure is still open; see *Promises on the Mac, on 027f3a3* above.
+
+Then `replayd` (macOS's capture service) was restarted with `killall replayd`, as the owner approved, and macOS started it again at once (new process). `bun run e2e` was run again, 72 seconds: the same 168 checks pass and the same two N12 checks fail. The restart did not change the picker's behaviour.
+
+On 2026-12-25 `replayd` was restarted a second time, as the owner's decision D2 approved (the first restart had already replaced pid 87835 with 76226; the second replaced 76226 with 79196). `bun run e2e`, 85 seconds: again 168 checks pass and the same two N12 checks fail.
 
 # The shared code on Linux: Try it results, 2026-12-25
 

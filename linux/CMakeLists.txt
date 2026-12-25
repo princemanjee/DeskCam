@@ -15,7 +15,7 @@ add_subdirectory(${root}/src/core core)
 # Ubuntu's libyuv comes without a file for pkg-config.
 find_library(YUV yuv REQUIRED)
 
-add_executable(core_tests ${root}/tests/core_tests.cpp)
+add_executable(core_tests ${root}/tests/core_tests.cpp ${root}/tests/camera_format_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
 target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\"")
 

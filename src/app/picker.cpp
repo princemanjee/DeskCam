@@ -1,6 +1,6 @@
 #include "app/picker.h"
 
-#include "app/capture.h"
+#include "app/camera_capture.h"
 #include "app/ids.h"
 #include "app/instance.h"
 
@@ -32,12 +32,14 @@ struct Picker {
     std::vector<Source> sources;
     std::function<void(Source)> chosen;
     const std::atomic<bool>* hideTitleBar = nullptr;
+    const std::atomic<Size>* frame = nullptr;
 
     // The preview is made by the same code as the camera picture, so it shows the same bars.
     std::unique_ptr<Gpu> gpu;
-    std::unique_ptr<Capture> capture;
+    std::unique_ptr<SourceCapture> capture;
     std::unique_ptr<Renderer> renderer;
-    std::vector<uint32_t> pixels;
+    std::vector<uint32_t> pixels; // Empty: words are shown.
+    std::wstring words;           // Those on the screen.
     Size previewSize;
 
     int Px(int v) const { return MulDiv(v, dpi, 96); }
@@ -48,6 +50,17 @@ struct Picker {
     }
 };
 std::unique_ptr<Picker> g_picker;
+
+// What the preview says when it has no picture.
+std::wstring Words(const Picker& p)
+{
+    const int at = ListBox_GetCurSel(p.list);
+    if (at < 0) return L"Choose a monitor, a window or a camera";
+    const auto& camera = p.sources[at].camera;
+    if (!camera) return L"No picture (is the window minimised?)";
+    const auto problem = camera->Problem();
+    return problem.empty() ? L"Starting the camera..." : problem;
+}
 
 void StopPreview(Picker& p)
 {
@@ -67,7 +80,7 @@ void StartPreview(Picker& p)
         try {
             if (!p.gpu) p.gpu = std::make_unique<Gpu>();
             if (!p.renderer) p.renderer = std::make_unique<Renderer>(*p.gpu, p.previewSize, DXGI_FORMAT_B8G8R8A8_UNORM);
-            p.capture = std::make_unique<Capture>(*p.gpu, p.sources[at], *p.hideTitleBar);
+            p.capture = StartCapture(*p.gpu, p.sources[at], *p.hideTitleBar, *p.frame);
         } catch (const winrt::hresult_error&) {
             StopPreview(p); // The preview stays empty; the source may still be chosen.
         }
@@ -109,9 +122,12 @@ void UpdatePreview(Picker& p)
 {
     if (!p.capture) return;
     try {
-        if (!p.capture->Poll()) return;
-        p.pixels.assign(size_t(p.previewSize.width) * p.previewSize.height, 0);
+        p.capture->For(*p.frame);
+        if (!p.capture->Poll() && (!p.pixels.empty() || p.words == Words(p))) return;
         const Rect part = p.capture->Picture();
+        const int at = ListBox_GetCurSel(p.list);
+        if (!p.capture->Texture() || (!part.width && at >= 0 && p.sources[at].camera)) p.pixels.clear(); // Say why.
+        else p.pixels.assign(size_t(p.previewSize.width) * p.previewSize.height, 0);
         if (part.width) p.renderer->Render(p.capture->Texture(), part, [&](const D3D11_MAPPED_SUBRESOURCE& map) {
             for (uint32_t y = 0; y < p.previewSize.height; ++y)
                 memcpy(&p.pixels[size_t(y) * p.previewSize.width],
@@ -134,8 +150,12 @@ void Paint(Picker& p)
         SetTextColor(dc, RGB(170, 170, 170));
         SetBkMode(dc, TRANSPARENT);
         SelectObject(dc, p.font);
-        DrawTextW(dc, ListBox_GetCurSel(p.list) < 0 ? L"Choose a monitor or a window" : L"No picture (is the window minimised?)",
-            -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        p.words = Words(p);
+        InflateRect(&r, -p.Px(kMargin * 2), 0);
+        RECT text = r;
+        const int height = DrawTextW(dc, p.words.c_str(), -1, &text, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
+        r.top += (r.bottom - r.top - height) / 2;
+        DrawTextW(dc, p.words.c_str(), -1, &r, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX);
     } else {
         BITMAPINFO info{};
         info.bmiHeader = { sizeof(BITMAPINFOHEADER), LONG(p.previewSize.width), -LONG(p.previewSize.height), 1, 32, BI_RGB };
@@ -203,7 +223,7 @@ HWND Child(Picker& p, const wchar_t* type, const wchar_t* text, DWORD style, int
 }
 
 void OpenPicker(HINSTANCE instance, const std::optional<Source>& current,
-    const std::atomic<bool>& hideTitleBar, std::function<void(Source)> chosen)
+    const std::atomic<bool>& hideTitleBar, const std::atomic<Size>& frame, std::function<void(Source)> chosen)
 {
     if (g_picker) {
         SetForegroundWindow(g_picker->window);
@@ -241,6 +261,7 @@ void OpenPicker(HINSTANCE instance, const std::optional<Source>& current,
     p.sources = std::move(sources);
     p.chosen = std::move(chosen);
     p.hideTitleBar = &hideTitleBar;
+    p.frame = &frame;
     p.previewSize = { uint32_t(p.Px(kPreviewWidth)), uint32_t(p.Px(kPreviewHeight)) };
 
     NONCLIENTMETRICSW metrics{ sizeof(metrics) };
@@ -266,6 +287,13 @@ void OpenPicker(HINSTANCE instance, const std::optional<Source>& current,
     ShowWindow(window, SW_SHOW);
     SetForegroundWindow(window);
     SetFocus(p.list);
+}
+
+bool RefreshPicker()
+{
+    if (!g_picker) return false;
+    Refresh(*g_picker);
+    return true;
 }
 
 void ClosePicker()
