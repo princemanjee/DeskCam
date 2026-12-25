@@ -155,3 +155,5 @@ add_executable(loopback_tests tests/loopback_tests.cpp)
 target_link_libraries(loopback_tests PRIVATE camera)
 target_compile_definitions(loopback_tests PRIVATE "CAMERA_TOOL=\"$<TARGET_FILE:camera_tool>\"")
 add_dependencies(loopback_tests camera_tool)
+
+include(package/package.cmake)

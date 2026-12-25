@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DeskCam
+Comment=Shows a window, a monitor or a camera as a webcam
+Exec=/usr/bin/deskcam
+Icon=io.github.princemanjee.deskcam
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=webcam;camera;window;screen;share;
+SingleMainWindow=true

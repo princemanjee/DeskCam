@@ -1,0 +1,15 @@
+#!/bin/sh
+# Makes the camera, without a restart when the module is there for the kernel that runs. A failure here is no reason
+# to refuse the package: DeskCam can preview, send and receive without its camera, and says what to do.
+set -e
+if [ "$1" = configure ] && ! modprobe -q v4l2loopback; then
+  kernel=$(uname -r)
+  if modinfo -k "$kernel" v4l2loopback > /dev/null 2>&1; then
+    echo "DeskCam: this computer does not load the camera module. 'sudo modprobe v4l2loopback' says why."
+  elif find /lib/modules/ -name "v4l2loopback.ko*" | grep -q .; then
+    echo "DeskCam: restart the computer. The camera is for a newer kernel than the one that runs now."
+  else
+    echo "DeskCam: the camera needs one more package. Run: sudo apt install linux-main-modules-v4l2loopback-$kernel"
+    echo "Then restart the computer."
+  fi
+fi

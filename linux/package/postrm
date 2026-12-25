@@ -1,0 +1,11 @@
+#!/bin/sh
+# Takes the camera away, unless an app uses it: then it goes with the next start of the computer. A camera of another
+# program, which can come from the same module, stays. So do the settings, in ~/.config/DeskCam.
+set -e
+if [ "$1" = remove ]; then
+  for name in /sys/devices/virtual/video4linux/*/name; do
+    [ -e "$name" ] || exit 0
+    [ "$(cat "$name")" = DeskCam ] || exit 0
+  done
+  modprobe -q -r v4l2loopback || true
+fi
