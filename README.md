@@ -236,7 +236,7 @@ DeskCam for Linux shows one window, one monitor or one installed camera as a web
 **There is no download yet, and it has never run on a real Linux computer or with a real camera.** It ran in virtual machines and containers on a Mac, where a picked window was seen in calls in two browsers and a call app. Everything that was not shown: [docs/unfinished.md](docs/unfinished.md).
 
 1. Make the package: `bun run linux:package` on a Mac with [Docker](https://www.docker.com). It is then in `build/linux`.
-2. On the Ubuntu computer, in the folder with the package: `sudo apt install ./deskcam_*_amd64.deb`. This also brings Ubuntu's signed camera module. No restart is needed.
+2. On the Ubuntu computer, in the folder with the package: `sudo apt install ./deskcam_*_amd64.deb`. This also brings Ubuntu's signed camera module. Restart only if the command says so.
 3. Start **DeskCam** from the list of apps. Its window opens, with a preview, **Choose window or monitor...** and **Menu**. The tray icon has the same menu.
 4. Pick a window, a monitor or a camera, and choose the camera **DeskCam** in the call app. Until you pick something, it is black.
 

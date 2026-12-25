@@ -188,7 +188,7 @@ What it does:
 - installs the camera module `v4l2loopback` for your kernel. Ubuntu signs it, so Secure Boot can stay on.
 - sets up one camera named **DeskCam**, now and at every start of the computer
 
-You do not have to restart. Start **DeskCam** from your list of apps. It runs without administrator rights.
+You do not have to restart, unless the last lines of the command say so: that is when the camera module came for a newer kernel than the one that runs. Then start **DeskCam** from your list of apps. It runs without administrator rights.
 
 If DeskCam says *The DeskCam camera is not installed*, run the command that it names, and restart.
 

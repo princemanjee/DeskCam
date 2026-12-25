@@ -192,7 +192,7 @@ Choose **Choose window or monitor...**. What opens depends on the desktop:
 
 | Desktop | What opens |
 | --- | --- |
-| GNOME and KDE Plasma (Wayland) | The desktop's own dialog. Pick a window or a monitor and press **Share**. DeskCam does not learn which one it is, so the menu says *Showing a window* or *Showing a monitor*. |
+| GNOME and KDE Plasma (Wayland) | The desktop's own dialog. On GNOME, pick a window or a monitor and press **Share**. On Plasma, click it. DeskCam does not learn which one it is, so the menu says *Showing a window* or *Showing a monitor*. |
 | Xfce (X11) | DeskCam's own list with a preview, monitors first. Press **Use this source**. |
 
 If you cancel, DeskCam goes on with the source it had. It does not remember the source after a restart.
@@ -325,7 +325,7 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 | The call app cannot open the camera | Another app may be using it. Close that one and try again. |
 | *The camera changes to ... when the app stops using it* | Nothing is wrong. Stop the camera in the call app for a moment, and the new size is there. |
 | *The camera gives no picture* | Close the other app that uses this camera, and choose the camera again. |
-| Nothing happens after **Share** | Wait. In two test runs the desktop's own dialog got stuck, and the picture came more than a minute late. DeskCam cannot prevent it. |
+| Nothing happens after **Share** | Wait. In two test runs on GNOME the desktop's own dialog got stuck, and the picture came more than a minute late. DeskCam cannot prevent it. |
 
 ### Between two computers
 
