@@ -30,7 +30,7 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 | A source is chosen while Receive is on | The source is shown and Receive is off. |
 | Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
-| A window blocks capture (DRM, password managers) | It is black. This is Windows policy. |
+| A window blocks capture (DRM, password managers) | It is black, also when it starts to block during a call. This is Windows policy. |
 
 ## Setup
 

@@ -57,7 +57,7 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 | `bun run site:build` | Builds the product page from `site/` and the guides from `docs/guides/` into `build\site`, and checks their links. |
 | `bun run site:serve` | The same, then shows it at <http://localhost:4173/DeskCam/>. |
 | `bun run site:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
-| `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. |
+| `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. It also sets up and removes a class and a folder of the copy's own, for which Windows may ask for administrator rights. With *Do not disturb* on, it cannot look at notifications on the screen, and says so. A second run waits for the first. |
 
 ### Try receiving without a second machine
 

@@ -57,6 +57,8 @@ class Pattern {
 public:
     Pattern()
     {
+        const Colours normal{ kRed, kGreen, kBlue, kWhite }; // An earlier test may have painted others.
+        for (int i = 0; i < 4; ++i) colours[i] = normal[i];
         thread_ = std::thread([this] {
             WNDCLASSW c{};
             c.lpfnWndProc = Proc;
