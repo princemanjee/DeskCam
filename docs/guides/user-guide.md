@@ -8,6 +8,7 @@ What DeskCam does, how to use it, and where it stops. If you have not started it
 - [On Windows](#on-windows)
 - [On the Mac](#on-the-mac)
 - [Send from a Mac to a PC](#send-from-a-mac-to-a-pc)
+- [Send from a Windows PC](#send-from-a-windows-pc)
 - [When something is wrong](#when-something-is-wrong)
 - [What has not been tried yet](#what-has-not-been-tried-yet)
 
@@ -23,7 +24,7 @@ It has no sound, effects, overlays, scenes, recording or streaming, and it shows
 | Camera for call apps | Yes | **No** |
 | Hide title bar | Yes | Yes |
 | 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes |
-| Send to another computer of yours | No | Yes |
+| Send to another computer of yours | Yes | Yes |
 | Receive from another computer of yours | Yes | No |
 
 ## On Windows
@@ -49,7 +50,8 @@ You can switch during a call. The call keeps its camera and shows the new source
 | **Stop camera** / **Start camera** | Takes the camera away from Windows, or brings it back with the same source |
 | **Resolution** | 1280 x 720 (the default) or 1920 x 1080 |
 | **Hide title bar** | Leaves the title bar out of the picture: [see below](#hide-title-bar) |
-| **Receive from my machines** | Shows the picture that your Mac sends: [see below](#send-from-a-mac-to-a-pc) |
+| **Send to** | Sends the picture to another computer of yours: [see below](#send-from-a-windows-pc). While it is on, **Stop sending** is here instead, and the icon is orange with an arrow. |
+| **Receive from my machines** | Shows the picture that your Mac or another PC sends: [see below](#send-from-a-mac-to-a-pc) |
 | **Allowed machines** | The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one. |
 | **Quit** | Ends DeskCam. The camera is gone. |
 
@@ -81,7 +83,7 @@ If something you need is cut off, turn **Hide title bar** off. The whole window 
 
 ### When it captures
 
-DeskCam captures your window or monitor only while an app is using the camera, or while the window for choosing a source is open.
+DeskCam captures your window or monitor only while an app is using the camera, while the window for choosing a source is open, or while a computer that you send to is using the picture.
 
 ## On the Mac
 
@@ -153,7 +155,20 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 - **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.
 - **When the connection is lost,** the last picture stays for about 6 seconds, then the camera is black. The Mac tries again until you stop it, and the picture comes back by itself.
 
-The camera shows one thing at a time: choosing a source on the PC turns Receive off.
+The camera shows one thing at a time: choosing a source on the PC turns Receive off, unless that PC is sending.
+
+## Send from a Windows PC
+
+This works as from a Mac, and you need the same: DeskCam and Tailscale on both computers.
+
+1. **On the computer that receives,** turn on **Receive from my machines**.
+2. **On the PC that sends,** choose a source, then open **Send to** in the DeskCam menu and choose the computer.
+3. **On the computer that receives,** the first time only, press **Allow**.
+
+- To end it, choose **Stop sending**. The other camera turns black and its menu says why.
+- You can choose another source while you send. The connection stays.
+- A PC can send and receive at the same time. It sends its own source, never the picture that it receives.
+- If DeskCam stops sending by itself, the menu says why: *Not sending: ...*
 
 ## When something is wrong
 
@@ -189,6 +204,6 @@ I would rather tell you here than have you find out in a call:
 - **Call apps:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
 - **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
 - **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
-- **Between machines:** a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
+- **Between machines:** sending from Windows to a second computer (it was tried between two copies of DeskCam on one PC), a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
 
 What was tested, and how, is in [verification.md](../verification.md). Every open point is in [unfinished.md](../unfinished.md).
