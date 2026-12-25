@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { buildGuides, checkLinks, guides } from "./guides.ts";
+import { diagrams } from "./diagrams.ts";
+import { buildGuides, checkLinks, guides, inlineDiagrams, sizeOf } from "./guides.ts";
 
 // Each test starts dozens of git processes. On a busy PC that can pass the usual 5 seconds.
 setDefaultTimeout(30_000);
@@ -117,12 +118,52 @@ test("a missing guide, a dead link and anything loaded from outside stop the bui
   broken("would leave /DeskCam/");
 });
 
+test("a diagram is drawn in the page, and a guide's picture stands beside its title", () => {
+  const real = resolve(import.meta.dir, "..", "site", "img");
+  mkdirSync(join(repo, "site", "img", "diagrams"), { recursive: true });
+  for (const name of ["one-pc", "one-pc-narrow"]) cpSync(join(real, "diagrams", `${name}.svg`), join(repo, "site", "img", "diagrams", `${name}.svg`));
+  cpSync(join(real, "guide-install.webp"), join(repo, "site", "img", "guide-install.webp"));
+  guide("install", "# Install\n\n![A box](../../site/img/guide-install.webp)\n\nHow to install.\n\n![The way](../../site/img/diagrams/one-pc.svg)\n");
+  const { code, text } = pages("build");
+  expect(text).not.toContain("not built");
+  expect(code).toBe(0);
+  const html = built("install.html");
+  expect(html).toContain('<header class="cover">');
+  expect(html).toMatch(/<img[^>]*src="img\/guide-install\.webp"[^>]*width="1344" height="576"/);
+  expect(html).toContain('content="How to install."');
+  expect(html).toContain('<span class="diagram" role="img" aria-label="The way"><svg class="roomy"');
+  expect(html).toContain('<svg class="narrow"');
+  expect(html).not.toContain("<style>");
+});
+
+test("a picture without a size or a text for screen readers stops the build", () => {
+  writeFileSync(join(repo, "site", "index.html"), `${page("one")}<img src="style.css">`);
+  const { code, text } = pages("build");
+  expect(code).toBe(1);
+  expect(text).toContain("has no width and height");
+  expect(text).toContain("has no alt text");
+});
+
+test("the committed diagrams are the ones that scripts/diagrams.ts draws", () => {
+  const at = (name: string) => join(import.meta.dir, "..", "site", "img", "diagrams", `${name}.svg`);
+  for (const [name, svg] of Object.entries(diagrams)) expect(readFileSync(at(name), "utf8")).toBe(svg);
+});
+
 test("the real site: every link inside it works, and nothing comes from elsewhere", () => {
   const root = resolve(import.meta.dir, "..");
   const out = join(dir, "real");
   cpSync(join(root, "site"), out, { recursive: true });
   expect(buildGuides(root, out)).toEqual([]);
   expect(checkLinks(out)).toEqual([]);
+  // The sizes written in the page are those of the files. A diagram has the size of its wide drawing.
+  const index = readFileSync(join(root, "site", "index.html"), "utf8");
+  const pictures = [...index.matchAll(/<img\b[^>]*\ssrc="([^"]+)" width="(\d+)" height="(\d+)"/g)];
+  expect(pictures.length).toBeGreaterThan(10);
+  for (const [, src, width, height] of pictures) {
+    const size = sizeOf(join(root, "site", src));
+    expect(`${src} ${width} x ${height}`).toBe(`${src} ${size.width} x ${size.height}`);
+  }
+  expect(inlineDiagrams(index, root)).not.toContain("img/diagrams/");
 });
 
 test("publish without --yes lists the files and sends nothing", () => {
