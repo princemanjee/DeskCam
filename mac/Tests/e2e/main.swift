@@ -299,7 +299,7 @@ if CommandLine.arguments.contains("--measure") {
 }
 Task { @MainActor in
     do { 
-        if CommandLine.arguments.contains("--send") { try await runSend() } else if CommandLine.arguments.contains("--receive") { try await runReceive() } else { try await run() }
+        if CommandLine.arguments.contains("--camera") { try await runCamera() } else if CommandLine.arguments.contains("--send") { try await runSend() } else if CommandLine.arguments.contains("--receive") { try await runReceive() } else { try await run() }
     } catch { check(false, "stopped by an error: \(error)") }
     print(failures == 0 ? "e2e: all passed" : "e2e: \(failures) failed")
     exit(failures == 0 ? 0 : 1)
