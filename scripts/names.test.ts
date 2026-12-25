@@ -23,6 +23,8 @@ const names = [
   // AI tools, and the tool that runs the Tasks
   "FleetCommand", "fleetctl", "Claude", "Anthropic", "Antigravity", "OpenAI", "ChatGPT", "Codex", "Gemini",
   "Copilot", "OpenCode",
+  // remote desktop apps
+  "RustDesk", "TeamViewer", "AnyDesk", "Parsec", "Splashtop", "Moonlight",
 ];
 
 /** Found only as written here, because they are also ordinary words, or part of an address that must stay. */

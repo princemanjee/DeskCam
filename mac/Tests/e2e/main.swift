@@ -269,6 +269,13 @@ if let at = CommandLine.arguments.firstIndex(of: "--restarted") {
     }
     app.run()
 }
+if CommandLine.arguments.contains("--remembered") {
+    Task { @MainActor in
+        do { try await runRemembered() } catch { print("stopped by an error: \(error)") }
+        exit(0)
+    }
+    app.run()
+}
 if CommandLine.arguments.contains("--receive-restarted") {
     Task { @MainActor in
         await runReceiveRestarted()
@@ -297,6 +304,10 @@ guard CGPreflightScreenCaptureAccess() else {
     print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)
 }
+guard !CommandLine.arguments.contains("--system") || AXIsProcessTrusted() else {
+    print("This terminal needs Accessibility in System Settings > Privacy & Security.")
+    exit(2)
+}
 if CommandLine.arguments.contains("--measure") {
     Task { @MainActor in
         do { try await runMeasure(CommandLine.arguments) } catch { print("stopped by an error: \(error)"); exit(1) }
@@ -305,8 +316,18 @@ if CommandLine.arguments.contains("--measure") {
     app.run()
 }
 Task { @MainActor in
-    do { 
-        if CommandLine.arguments.contains("--camera") { try await runCamera() } else if CommandLine.arguments.contains("--send") { try await runSend() } else if CommandLine.arguments.contains("--receive") { try await runReceive() } else { try await run() }
+    do {
+        if let at = CommandLine.arguments.firstIndex(of: "--system") {
+            try await runSystem(copy: URL(fileURLWithPath: CommandLine.arguments[at + 1]))
+        } else if CommandLine.arguments.contains("--camera") {
+            try await runCamera()
+        } else if CommandLine.arguments.contains("--send") {
+            try await runSend()
+        } else if CommandLine.arguments.contains("--receive") {
+            try await runReceive()
+        } else {
+            try await run()
+        }
     } catch { check(false, "stopped by an error: \(error)") }
     print(failures == 0 ? "e2e: all passed" : "e2e: \(failures) failed")
     exit(failures == 0 ? 0 : 1)
