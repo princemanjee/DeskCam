@@ -186,6 +186,9 @@ public final class Engine {
                 case .titleBar(let height):
                     self.measuredBar = height
                     self.applyTitleBar()
+                case .titleBarUnknown: // the last picture stays until it is known
+                    self.measuredBar = nil
+                    self.applyTitleBar()
                 case .closed:
                     self.lose("The window was closed.")
                 }

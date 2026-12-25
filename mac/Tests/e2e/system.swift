@@ -1,6 +1,8 @@
 // What DeskCam does together with macOS itself: starting again, being opened twice, Stop Sharing, full screen.
 // The first two drive a test copy of the real app with its own name and settings, so a DeskCam in use is left alone.
-// Buttons and menus are pressed through accessibility, so the terminal needs that permission too.
+// Buttons and menus are pressed through accessibility, so the terminal needs that permission too. For about 25 seconds
+// it opens Apple's picker and macOS's sharing panel once each, and one test window in full screen, which takes the
+// monitor for a few seconds.
 import AppKit
 import ApplicationServices
 import DeskCamApp
@@ -143,7 +145,7 @@ let copyID = "io.github.princemanjee.deskcam.e2e"
     settings.removePersistentDomain(forName: name)
     defer { settings.removePersistentDomain(forName: name) }
 
-    if !CommandLine.arguments.contains("--quick") { try await runCopy(copy) }
+    try await runCopy(copy)
 
     print("the picture after a restart")
     let engine = Engine(settings: settings)
@@ -164,7 +166,14 @@ let copyID = "io.github.princemanjee.deskcam.e2e"
 func nameToSystem() -> String? {
     typealias Ask = @convention(c) (pid_t) -> pid_t
     guard let found = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else { return nil }
-    return NSRunningApplication(processIdentifier: unsafeBitCast(found, to: Ask.self)(getpid()))?.localizedName
+    var path = [CChar](repeating: 0, count: 4096)
+    guard proc_pidpath(unsafeBitCast(found, to: Ask.self)(getpid()), &path, UInt32(path.count)) > 0 else { return nil }
+    var place = URL(fileURLWithPath: String(cString: path))
+    while place.pathExtension != "app" && place.path != "/" { place.deleteLastPathComponent() }
+    let app = Bundle(url: place)
+    return ["CFBundleDisplayName", "CFBundleName"].compactMap {
+        app?.localizedInfoDictionary?[$0] as? String ?? app?.object(forInfoDictionaryKey: $0) as? String
+    }.first
 }
 
 /// The button of macOS's panel, only while the panel is about this process: another app may be sharing too.

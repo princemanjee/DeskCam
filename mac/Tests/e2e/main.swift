@@ -279,6 +279,10 @@ guard CGPreflightScreenCaptureAccess() else {
     print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)
 }
+guard !CommandLine.arguments.contains("--system") || AXIsProcessTrusted() else {
+    print("This terminal needs Accessibility in System Settings > Privacy & Security.")
+    exit(2)
+}
 if CommandLine.arguments.contains("--measure") {
     Task { @MainActor in
         do { try await runMeasure(CommandLine.arguments) } catch { print("stopped by an error: \(error)"); exit(1) }
