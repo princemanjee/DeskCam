@@ -209,11 +209,14 @@ func nameToSystem() -> String? {
 
     // The panel comes when an app opens the picker while it is captured. DeskCam itself pauses first.
     SCContentSharingPicker.shared.isActive = true
-    SCContentSharingPicker.shared.present()
-    _ = await until(8) { stopSharingButton() != nil }
+    var asked = 0
+    repeat { // now and then macOS does not answer the first time
+        SCContentSharingPicker.shared.present()
+        asked += 1
+    } while await !until(4, { stopSharingButton() != nil }) && asked < 3
     await pause(0.7) // its opening animation; nobody presses faster
-    guard let button = stopSharingButton() else { return check(false, "macOS shows its panel for this app") }
-    check(engine.state == .running, "macOS shows its panel; the window is still shown")
+    guard let button = stopSharingButton() else { return check(false, "macOS shows its panel for this app: \(systemPanel().flatMap(\.words))") }
+    check(engine.state == .running, "macOS shows its panel (asked \(asked) times); the window is still shown")
     check(button.press(), "Stop Sharing takes the press")
     check(await until { engine.state == .stopped }, "Stop Sharing pressed: DeskCam is stopped (\(engine.state))")
     await pause(0.3)
@@ -252,20 +255,35 @@ func nameToSystem() -> String? {
         }
         return runs.map { "\($0.rows) \($0.name)" }.joined(separator: ", ")
     }
+    /// What could make a good picture fail, said only then.
+    func why() -> String {
+        if isContent(seen.last) { return parts(seen.last) }
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+        if let to = ProcessInfo.processInfo.environment["DESKCAM_SHOT"] {
+            let shot = Process()
+            shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            shot.arguments = ["-x", to]
+            try? shot.run()
+            shot.waitUntilExit()
+        }
+        return "\(parts(seen.last)); \(engine.state), on the Space in front: \(w.isOnActiveSpace), visible: \(w.occlusionState.contains(.visible)), "
+            + "in front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "nobody"), last input \(Int(idle)) s ago, "
+            + "display asleep: \(CGDisplayIsAsleep(CGMainDisplayID()) != 0)"
+    }
     var from = seen.count
     w.toggleFullScreen(nil)
     check(await until(6) { w.styleMask.contains(.fullScreen) && w.frame.width == w.screen?.frame.width }, "it fills the monitor: \(w.frame)")
     await pause(1.5)
-    check(isContent(seen.last), "all of its content, and no title bar: \(parts(seen.last))")
+    check(isContent(seen.last), "all of its content, and no title bar: \(why())")
     var way = seen.since(from)
     check(!way.joined().contains { $0.isTitleBar }, "no title bar in the \(way.count) frames on the way")
 
     engine.stop()
     from = seen.count
     engine.choose(try await filter(for: w))
-    check(await until { seen.count > from && isContent(seen.last) }, "chosen while it is in full screen: the same: \(parts(seen.last))")
+    check(await until { seen.count > from && isContent(seen.last) }, "chosen while it is in full screen: the same: \(why())")
     await pause(1.2)
-    check(isContent(seen.last), "and it stays so: \(parts(seen.last))")
+    check(isContent(seen.last), "and it stays so: \(why())")
 
     from = seen.count
     w.toggleFullScreen(nil)
