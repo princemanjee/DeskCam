@@ -30,6 +30,25 @@ target_link_libraries(composer_tests PRIVATE core ${YUV})
 target_compile_options(composer_tests PRIVATE -fsanitize=address,undefined)
 target_link_options(composer_tests PRIVATE -fsanitize=address,undefined)
 
+add_executable(shadow_tests tests/shadow_tests.cpp src/shadow.cpp)
+target_include_directories(shadow_tests PRIVATE src)
+target_link_libraries(shadow_tests PRIVATE core)
+target_compile_options(shadow_tests PRIVATE -fsanitize=address,undefined)
+target_link_options(shadow_tests PRIVATE -fsanitize=address,undefined)
+
+# The windows and monitors of a Wayland desktop.
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
+add_library(screen STATIC src/shadow.cpp src/pw_stream.cpp)
+target_include_directories(screen PUBLIC src)
+target_link_libraries(screen PUBLIC core PkgConfig::PIPEWIRE)
+
+# These need a running PipeWire, which tests/session.sh starts for them.
+add_library(made_up_screen STATIC tests/made_up_screen.cpp)
+target_link_libraries(made_up_screen PUBLIC screen)
+add_executable(pw_stream_tests tests/pw_stream_tests.cpp)
+target_link_libraries(pw_stream_tests PRIVATE made_up_screen)
+
 add_library(camera STATIC src/composer.cpp src/loopback.cpp)
 target_include_directories(camera PUBLIC src)
 target_link_libraries(camera PUBLIC core ${YUV})
