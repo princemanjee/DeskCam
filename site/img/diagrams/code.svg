@@ -25,9 +25,9 @@ svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well
 <rect x="682" y="70" width="180" height="82" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="772" y="107" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Shared memory</text>
 <text x="772" y="127" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the newest picture</text>
-<path d="M772 158L772 226M772 226L767.5 219.4M772 226L776.5 219.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <rect x="560" y="192" width="320" height="112" rx="18" style="fill:var(--well)"/>
 <text x="576" y="220" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">deskcam_source.dll</text>
+<path d="M772 158L772 226M772 226L767.5 219.4M772 226L776.5 219.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <rect x="682" y="232" width="180" height="58" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="772" y="257" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Hands it out</text>
 <text x="772" y="277" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">30 a second</text>

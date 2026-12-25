@@ -6,6 +6,10 @@
 @font-face { font-family: "Archivo"; src: url("fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 @font-face { font-family: "Hanken Grotesk"; src: url("fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Martian Mono"; src: url("fonts/martian-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+/* Until those arrive: the computer's own font, made as wide as they are, so that no line breaks elsewhere. */
+@font-face { font-family: "Wide for now"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"); size-adjust: 120.6%; }
+@font-face { font-family: "Text for now"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto"); font-weight: 100 500; size-adjust: 101.2%; }
+@font-face { font-family: "Text for now"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold"); font-weight: 501 900; size-adjust: 95.2%; }
 
 :root {
   color-scheme: light dark;
@@ -27,8 +31,8 @@
   --yellow: #ffc24b;
   --on-orange: #1d0a03;
 
-  --display: "Archivo", "Arial Black", sans-serif;
-  --text: "Hanken Grotesk", "Segoe UI", sans-serif;
+  --display: "Archivo", "Wide for now", "Arial Black", sans-serif;
+  --text: "Hanken Grotesk", "Text for now", "Segoe UI", sans-serif;
   --mono: "Martian Mono", Consolas, Menlo, monospace;
   --gap: clamp(1rem, 2.2vw, 1.75rem);
   --side: clamp(1rem, 4vw, 3rem);
@@ -118,7 +122,7 @@ h3 { font-family: var(--display); font-stretch: 108%; font-weight: 700; font-siz
 .open .words { width: min(42%, 30rem); }
 .open h1 { margin-bottom: 1.5rem; }
 .open .art {
-  position: absolute; z-index: -1; right: clamp(-6rem, -4vw, -1rem); top: 50%; width: min(68%, 58rem); aspect-ratio: 3 / 2; transform: translateY(-53%);
+  position: absolute; z-index: -1; right: clamp(-6rem, -4vw, -1rem); top: 50%; width: min(64%, 58rem); aspect-ratio: 3 / 2; transform: translateY(-53%);
   -webkit-mask: linear-gradient(90deg, transparent, #000 16% 88%, transparent), linear-gradient(transparent, #000 14% 84%, transparent); -webkit-mask-composite: source-in;
   mask: linear-gradient(90deg, transparent, #000 16% 88%, transparent), linear-gradient(transparent, #000 14% 84%, transparent); mask-composite: intersect;
 }
@@ -138,7 +142,7 @@ h3 { font-family: var(--display); font-stretch: 108%; font-weight: 700; font-siz
 .seen { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--gap); }
 .seen .panel { display: flex; flex-direction: column; justify-content: center; gap: 2rem; }
 .show { padding: clamp(.6rem, 1.2vw, 1rem); }
-.show .screen { display: grid; border-radius: .9rem; overflow: hidden; background: #000; }
+.show .screen { display: grid; border-radius: .9rem; overflow: hidden; background: #000; color: #f1f5f1; }
 .show .screen img { grid-area: 1 / 1; width: 100%; visibility: hidden; }
 .show:has(#pic-hidden:checked) .p-hidden, .show:has(#pic-shown:checked) .p-shown, .show:has(#pic-narrow:checked) .p-narrow { visibility: visible; }
 .show .choice { margin-top: clamp(.6rem, 1.2vw, 1rem); }
@@ -185,9 +189,8 @@ section { padding-block: clamp(2.5rem, 5.5vw, 5rem); }
 .numbers dd { font: 780 clamp(1.8rem, 3vw, 2.5rem)/1.05 var(--display); font-stretch: 116%; letter-spacing: -.03em; }
 .numbers dt { font-size: .95rem; color: var(--quiet); }
 .shot { padding: .6rem; }
-.shot { align-self: stretch; }
-.shot img { border-radius: 1rem; width: 100%; height: 100%; object-fit: cover; }
-.link-up .yellow { width: 26%; height: 52%; left: 45%; top: -8%; }
+.shot img { border-radius: 1rem; width: 100%; }
+.link-up .yellow { width: 26%; height: 45%; left: 45%; top: -1.4rem; }
 .link-up .teal { width: 26%; right: -5%; bottom: -12%; }
 
 /* Diagrams. scripts/guides.ts puts the drawing in the page. One with two versions shows the one that fits. */
@@ -196,7 +199,7 @@ section { padding-block: clamp(2.5rem, 5.5vw, 5rem); }
 .diagram .roomy { display: none; }
 @container (min-width: 40rem) { .diagram .roomy { display: block; } .diagram .narrow { display: none; } }
 .way .diagram svg.roomy, .steps .diagram svg { max-width: none; }
-.prose .diagram { margin-top: 1.6rem; padding: clamp(.8rem, 2vw, 1.4rem); border: 1px solid var(--rule); border-radius: 1rem; }
+.prose .diagram { margin-block: 1.6rem; }
 .prose p:has(> .diagram) { max-width: none; }
 
 /* Tables, here and in the guides */
@@ -249,6 +252,7 @@ tbody tr { border-top: 1px solid var(--rule); }
 .prose > .cover { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); gap: clamp(1.4rem, 3vw, 2.6rem); align-items: center; }
 .cover h1 { font-size: clamp(2.2rem, 4.2vw, 3.3rem); }
 .cover p { font-size: 1.15rem; line-height: 1.5; }
+.prose > .cover + p { margin-top: 2rem; }
 .prose .cover img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin: 0; border-radius: 1.2rem; }
 .prose h2 { font-size: clamp(1.4rem, 2.6vw, 1.95rem); margin-top: 2.8rem; line-height: 1.08; }
 .prose h3 { margin-top: 1.9rem; }
@@ -273,12 +277,15 @@ pre code { padding: 0; background: none; overflow-wrap: normal; }
   .guides { justify-content: space-between; }
   .modes { margin-left: auto; }
 }
-@media (max-width: 56rem) {
+@media (max-width: 62rem) {
   /* The artwork goes under the words, from edge to edge. */
   .open { flex-direction: column; min-height: 0; padding-block: 1.5rem 1rem; }
   .open .words { width: 100%; max-width: 36rem; margin-right: auto; }
-  .open .art { position: static; order: 1; width: calc(100% + 2 * var(--side)); margin-top: -1rem; transform: none; }
-  .seen, .link-up { grid-template-columns: minmax(0, 1fr); }
+  .open .art { position: static; order: 1; width: calc(100% + 2 * var(--side)); margin-top: -.2rem; transform: none; }
+  .link-up { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 56rem) {
+  .seen { grid-template-columns: minmax(0, 1fr); }
   .panel.wide, .panel.slim { grid-column: 1 / -1; }
   .guide-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .guide { grid-template-columns: minmax(0, 1fr); }
