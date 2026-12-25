@@ -792,6 +792,7 @@ TEST(second_start_opens_the_picker_of_the_first)
 TEST(about_opens_once_and_the_picture_goes_on)
 {
     Pattern pattern;
+    pattern.Paint({ kRed, kGreen, kBlue, kWhite }); // An earlier test may have left others.
     DeskCamApp app;
     app.Choose(kPatternTitle);
     const DWORD process = app.process.dwProcessId;
