@@ -83,8 +83,8 @@ try {
   await run(inside("sudo chown \"$USER\" /dev/video60 && "
     + "source/linux/tests/gnome/session.sh build/gnome_tests source/linux/tests/gnome"));
 
-  const desktop = (way: string, tray = "") =>
-    run(inside(`source/linux/tests/gnome/session.sh ${tray} build/desktop_tests source/linux/tests/gnome build/deskcam ${way}`));
+  const desktop = (way: string, tray = "", program = "build/deskcam") =>
+    run(inside(`source/linux/tests/gnome/session.sh ${tray} build/desktop_tests source/linux/tests/gnome ${program} ${way}`));
   step("Using DeskCam by the tray");
   await desktop("tray", "--tray");
   step("Using DeskCam on a desktop without a tray");
@@ -118,6 +118,15 @@ try {
   await desktop("send", "--tray");
   await run(inside("sudo modprobe -r v4l2loopback"));
   await desktop("missing");
+  step("Installing the package, using it and removing it");
+  // First everything goes that stood in for it. On ARM the package asks for the module that is compiled here.
+  await run(inside("rm -rf ~/.config/DeskCam ~/.local/share/applications/io.github.princemanjee.deskcam.desktop && "
+    + "sudo rm /etc/modprobe.d/deskcam.conf && sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y v4l2loopback-dkms > /dev/null 2>&1 && "
+    + "cmake --build build --target deskcam icon_files > /dev/null && (cd build && cpack > /dev/null)"));
+  await run(inside("source/linux/tests/installed.sh install ~/build/deskcam_*.deb && sudo udevadm settle && sudo chown \"$USER\" /dev/video60 && "
+    + "source/linux/tests/installed.sh use"));
+  await desktop("installed", "--tray", "/usr/bin/deskcam");
+  await run(inside("source/linux/tests/installed.sh remove"));
 } catch (error) {
   console.error(stopped ? "Stopped." : `${error instanceof Error ? error.message : error}`);
   code = 1;

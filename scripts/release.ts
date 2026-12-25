@@ -1,5 +1,6 @@
 // Makes the download for the system it runs on, from a clean checkout of the current commit:
 //   bun run release   build/release/DeskCam-<version>-<system>.zip, and its SHA-256 beside it
+//   bun run release --linux   on the Mac: the same for Linux, DeskCam-<version>-linux-x64.deb
 // It publishes nothing. All steps of a release: docs/releasing.md.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -9,6 +10,7 @@ import { version } from "../package.json";
 const root = resolve(import.meta.dir, "..");
 const out = join(root, "build", "release");
 const isMac = process.platform === "darwin";
+const isLinux = process.argv.includes("--linux"); // The download for Linux, which containers on the Mac build and check.
 
 function stop(why: string): never {
   throw new Error(why);
@@ -51,6 +53,15 @@ function packWindows(checkout: string, work: string, zip: string) {
   if (!readFileSync(join(unpacked, "DeskCam.exe")).includes(Buffer.from(version, "utf16le"))) stop(`DeskCam.exe is not version ${version}`);
 }
 
+/** The package as `bun run linux:package` makes it, after looking at what is in it. */
+function packLinux(checkout: string, _work: string, deb: string) {
+  run([process.execPath, "run", "linux:package"], checkout, true);
+  const made = join(checkout, "build", "linux");
+  const want = `deskcam_${version.replace("-", "~")}_amd64.deb`;
+  if (readdirSync(made).join() !== want) stop(`${made} does not hold ${want} alone`);
+  copyFileSync(join(made, want), deb);
+}
+
 function packMac(checkout: string, work: string, zip: string) {
   run(["ditto", "-c", "-k", "--keepParent", "--norsrc", "--noextattr", join(checkout, "build", "DeskCam.app"), zip], work);
 
@@ -65,25 +76,26 @@ function packMac(checkout: string, work: string, zip: string) {
   if (!existsSync(join(app, "Contents/Resources/LICENSE.txt"))) stop("DeskCam.app has no licence in it");
 }
 
-if (!isMac && process.platform !== "win32") stop("There is a download for Windows and for the Mac only.");
+if (isLinux && !isMac) stop("The download for Linux is made on the Mac.");
+if (!isMac && process.platform !== "win32") stop("Downloads are made on Windows and on the Mac, also the one for Linux.");
 if (run(["git", "status", "--porcelain"], root)) stop("Commit your changes first: the download is made from the commit.");
 if (!existsSync(join(root, "docs", "releases", `${version}.md`))) stop(`Write docs/releases/${version}.md first.`);
 
 const commit = run(["git", "rev-parse", "HEAD"], root);
-const name = `DeskCam-${version}-${isMac ? `mac-${process.arch}` : `windows-${process.arch}`}.zip`;
+const name = `DeskCam-${version}-${isLinux ? "linux-x64.deb" : `${isMac ? "mac" : "windows"}-${process.arch}.zip`}`;
 const work = realpathSync(mkdtempSync(join(tmpdir(), "deskcam-release-")));
 try {
   const checkout = join(work, "DeskCam");
   run(["git", "clone", "--quiet", "--no-checkout", root, checkout], work);
   run(["git", "checkout", "--quiet", "--detach", commit], checkout);
-  run([process.execPath, "run", "check"], checkout, true);
+  run([process.execPath, "run", isLinux ? "linux:check" : "check"], checkout, true);
 
-  const zip = join(work, name);
-  (isMac ? packMac : packWindows)(checkout, work, zip);
+  const file = join(work, name);
+  (isLinux ? packLinux : isMac ? packMac : packWindows)(checkout, work, file);
 
   mkdirSync(out, { recursive: true });
-  const hash = new Bun.CryptoHasher("sha256").update(readFileSync(zip)).digest("hex");
-  copyFileSync(zip, join(out, name));
+  const hash = new Bun.CryptoHasher("sha256").update(readFileSync(file)).digest("hex");
+  copyFileSync(file, join(out, name));
   writeFileSync(join(out, `${name}.sha256`), `${hash}  ${name}\n`);
   console.log(`\n${join(out, name)}\nSHA-256 ${hash}\nfrom commit ${commit}. Nothing was published.`);
 } finally {

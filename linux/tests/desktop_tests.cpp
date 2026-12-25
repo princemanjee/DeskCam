@@ -3,8 +3,8 @@
 //   desktop_tests <folder of app.js and the others> <deskcam> <way>
 // The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
 // `webcam` (as `tray`, with an installed camera), `copies` (two cameras, for DeskCam and its test copy), `receive` (the
-// same with the tray, and with a system that only pretends to sleep), `send` (the two test copies, with the tray) or
-// `missing` (no camera module). `x11` is another desktop: inside of x11.sh, with our own list.
+// same with the tray, and with a system that only pretends to sleep), `send` (the two test copies, with the tray),
+// `missing` (no camera module) or `installed` (the package, with the tray). `x11` is another desktop: inside of x11.sh, with our own list.
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "desktop.h"
@@ -829,6 +829,22 @@ TEST(x11_a_window_picked_in_our_list_is_in_the_camera_with_and_without_its_bar)
     CHECK(Row(app, 2) != 235);
 }
 
+// The package, started as a person starts it: by its entry in the list of apps.
+TEST(installed_starts_from_the_list_of_apps_and_shows_a_window)
+{
+    TestWindow window({ 640, 360 });
+    QProcess::execute(QStringLiteral("gio"), { QStringLiteral("launch"), QStringLiteral("/usr/share/applications/%1.desktop").arg(QLatin1String(kAppId)) });
+    CHECK(Within(5s, [] { return Listed(); }));
+    ExpectLines(kNoSource, __LINE__);
+    CHECK_EQ(Running(), 1);
+    PickWindow(); // The dialog says that DeskCam asks, which it has from the same entry.
+    Reader app;
+    ExpectMiddle(app, kBlueYuv, __LINE__);
+    Click(kQuit);
+    ExpectMiddle(app, kBlackYuv, __LINE__);
+    CHECK(Within(3s, [] { return Running() == 0; }));
+}
+
 // A real program that draws its own bar, which is red, and its own shadow.
 TEST(x11_a_bar_that_the_app_draws_stays_without_the_shadow)
 {
@@ -850,7 +866,7 @@ int main(int argc, char** argv)
     folder = QString::fromLocal8Bit(argv[1]);
     program = QString::fromLocal8Bit(argv[2]);
     const std::string way = argv[3];
-    tray = way == "tray" || way == "webcam" || way == "receive" || way == "send";
+    tray = way == "tray" || way == "webcam" || way == "receive" || way == "send" || way == "installed";
     // A fourth word is a part of a name, to run some of them.
     if (argc > 4) return check::RunAll(argv[4]);
     const int both = way == "tray" || way == "alone" ? check::RunAll("both_") : 0;
