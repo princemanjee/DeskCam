@@ -1,5 +1,6 @@
-// `bun run linux:e2e`, on the Mac: tests the Linux camera device, and DeskCam itself on a GNOME that nobody sees, in a
-// virtual machine with Ubuntu's own kernel, because a container has no camera devices and no desktop. It makes the
+// `bun run linux:e2e`, on the Mac: tests the Linux camera device, and DeskCam itself on a GNOME and a Plasma that nobody
+// sees, with browsers and a call app that use its camera, in a virtual machine with Ubuntu's own kernel, because a
+// container has no camera devices. `bun run linux:desktop` is for what a container does have. It makes the
 // machine (linux/vm.yaml), copies this folder into it, builds and tests there, and deletes the machine, also after a
 // failure or Ctrl+C. No window opens on the Mac, and nothing in this folder changes. Only Lima's download of Ubuntu
 // stays, which makes the next run quicker.
@@ -126,6 +127,19 @@ try {
   await run(inside("source/linux/tests/installed.sh install ~/build/deskcam_*.deb && sudo udevadm settle && sudo chown \"$USER\" /dev/video60 && "
     + "source/linux/tests/installed.sh use"));
   await desktop("installed", "--tray", "/usr/bin/deskcam");
+  step("Calling with the camera, in two browsers and a call app");
+  // The browsers as Ubuntu installs them, which is with a sandbox that has to let the camera in.
+  await run(inside("(sudo snap install firefox && sudo snap install chromium) > snaps.log 2>&1 & "
+    + "cd && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends baresip-core baresip-ffmpeg imagemagick "
+    + "kwin-wayland plasma-workspace plasma-desktop xdg-desktop-portal-kde > plasma.log 2>&1 || { tail -n 20 plasma.log; exit 1; }; "
+    + "wait $! || { tail -n 5 snaps.log; exit 1; }"));
+  await desktop("calls", "--tray", "/usr/bin/deskcam");
+  step("Using DeskCam on Plasma");
+  const plasma = (scale: number, program: string) => run(inside(`source/linux/tests/plasma/session.sh ${scale} ${program}`));
+  await plasma(1, "build/gnome_tests source/linux/tests/gnome");
+  await plasma(1, "build/desktop_tests source/linux/tests/gnome /usr/bin/deskcam plasma");
+  step("Using DeskCam on Plasma with a scale of 125 %");
+  await plasma(1.25, "build/desktop_tests source/linux/tests/gnome /usr/bin/deskcam plasma plasma_");
   await run(inside("source/linux/tests/installed.sh remove"));
 } catch (error) {
   console.error(stopped ? "Stopped." : `${error instanceof Error ? error.message : error}`);

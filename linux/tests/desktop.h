@@ -13,6 +13,10 @@ namespace deskcam {
 inline QString folder; // Of window.js, dialog.js and the others.
 inline const QString kTitle = QStringLiteral("DeskCam test window");
 
+inline bool OnPlasma() { return qgetenv("XDG_CURRENT_DESKTOP") == "KDE"; }
+// Who answers this desktop's own dialog for sharing the screen.
+inline QString Dialog() { return OnPlasma() ? QStringLiteral("../plasma/dialog.js") : QStringLiteral("dialog.js"); }
+
 template <class F> bool Within(std::chrono::milliseconds time, F done)
 {
     using Clock = std::chrono::steady_clock;

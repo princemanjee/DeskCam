@@ -36,6 +36,11 @@ within() { # what, seconds, command...
 }
 on_bus() { busctl --user status "$1"; }
 
+# Plasma shares windows only when it draws them with OpenGL, for which it wants a graphics card. This one of the kernel is
+# made up, and the processor does its work. As on a desktop, it belongs to the user who is logged in.
+sudo modprobe vgem
+sudo udevadm settle
+sudo chown "$USER" /dev/dri/*
 systemd-run --user --quiet --unit=deskcam-test-kwin \
   kwin_wayland --virtual --width 1920 --height 1080 --scale "$scale" --socket "$WAYLAND_DISPLAY" --no-lockscreen --no-global-shortcuts
 within "Plasma's window manager" 30 on_bus org.kde.KWin

@@ -6,7 +6,7 @@ base: template:_images/ubuntu-26.04
 vmType: vz
 cpus: 4
 memory: 4GiB
-disk: 12GiB
+disk: 20GiB # The two browsers and Plasma come later, in the script.
 mounts: []
 containerd:
   system: false

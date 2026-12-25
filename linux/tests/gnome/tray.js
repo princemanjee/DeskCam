@@ -26,11 +26,19 @@ const processOf = service => call(kBus, '/org/freedesktop/DBus', kBus, 'GetConne
 const own = GLib.getenv('DESKCAM_TEST_PROCESS'); // Which one, when two have an icon.
 // GNOME writes <name on the bus>@<path>, Xfce <name on the bus><path>.
 const parts = icon => /^([^@/]+)@?(.*)$/.exec(icon).slice(1);
+// Plasma keeps icons of its own there.
+const ours = icon => {
+    try {
+        return property(...parts(icon), kItem, 'Id').startsWith('DeskCam');
+    } catch {
+        return false; // It went away while it was looked at.
+    }
+};
 let icons = [];
 for (let i = 0; i < 50 && !icons.length; i++) {
     // The tray lists the icon of a program that was killed for a while longer.
     icons = property(kWatcher, '/StatusNotifierWatcher', kWatcher, 'RegisteredStatusNotifierItems').filter(icon => lives(parts(icon)[0])
-        && (!own || String(processOf(parts(icon)[0])) === own));
+        && (!own || String(processOf(parts(icon)[0])) === own) && ours(icon));
     if (!icons.length)
         GLib.usleep(100000);
 }
