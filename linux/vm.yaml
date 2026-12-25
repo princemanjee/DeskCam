@@ -20,6 +20,11 @@ provision:
       export DEBIAN_FRONTEND=noninteractive
       # The options of docs/linux-spec.md, there before the module is.
       echo 'options v4l2loopback devices=1 video_nr=60 exclusive_caps=1 card_label=DeskCam' > /etc/modprobe.d/deskcam.conf
+      # While GNOME is installed, the message bus is told to read its settings again and never answers. The system gives
+      # it 90 seconds, and then goes on all the same.
+      mkdir -p /run/systemd/system/dbus-broker.service.d
+      printf '[Service]\nTimeoutStartSec=5\n' > /run/systemd/system/dbus-broker.service.d/short.conf
+      systemctl daemon-reload
       apt-get update
       # The signed module is for x86-64 only. On ARM it is compiled here, for the kernel that runs.
       apt-get install -y --no-install-recommends \
