@@ -13,7 +13,7 @@ Status: accepted, 2026-12-24. Written down afterwards, the same day, from the de
 
 ## Why
 
-- **Off by default:** nothing is to be sent unless it was switched on. The design put "should sending resume after a restart?" to the owner with the advice no. No separate answer is recorded; the owner said "Build, no OBS" to the design as a whole.
+- **Off by default:** nothing is to be sent unless it was switched on. The design put "should sending resume after a restart?" to the owner with the advice no. No separate answer is recorded; the owner said "Build" to the design as a whole.
 - **Tailscale's word and not the sender's:** what the other end says about itself proves nothing.
 - **Allowed once, on top of the identity:** no reason recorded. If Tailscale ever renamed the fields for tags or sharing, the comparison of users and this approval would be all that is left.
 - **User ids as whole 64 bit numbers:** many JSON readers turn them into doubles, and then two different users could look equal. A sample tests it.

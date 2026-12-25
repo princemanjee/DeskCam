@@ -221,7 +221,7 @@ H.264, 8 bit, 4:2:0, whole frames (no fields), profile Baseline, Main or High, i
 
 Notes for the encoders:
 
-- **Windows:** encoders already write Annex B. Some write the SPS and PPS only once: AMD's left them out of the second key frame here. The sender then puts its saved copy in front.
+- **Windows:** encoders already write Annex B. Some write the SPS and PPS only once: that of one graphics card left them out of the second key frame here. The sender then puts its saved copy in front.
 - **Mac:** VideoToolbox gives each unit with a 4 byte big-endian length, and the SPS and PPS apart from it (`CMVideoFormatDescriptionGetH264ParameterSetAtIndex`). The sender writes start codes in place of the lengths, with SPS and PPS before a key frame. The receiver does the reverse.
 - Set both encoder and decoder to low delay (`kVTVideoEncoderSpecification_EnableLowLatencyRateControl`, `CODECAPI_AVLowLatencyMode`), so that one frame in gives one frame out.
 

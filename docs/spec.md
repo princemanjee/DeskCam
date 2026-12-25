@@ -2,7 +2,7 @@
 
 How it came about: [history.md](history.md). What is promised here but was never shown to work: [unfinished.md](unfinished.md). Every Task and commit: [breakdown.md](breakdown.md).
 
-DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a tray app for Windows 11 (build 22000 or later).
+DeskCam shows one window, one monitor or one camera of this computer as a webcam named **DeskCam**. It is a tray app for Windows 11 (build 22000 or later).
 
 ## What v1 does
 
@@ -13,6 +13,7 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 - **Switch live.** Choosing another source changes the picture inside a running call. The call does not have to reselect the camera.
 - **Start / stop.** *Stop camera* removes the camera from Windows; *Start camera* brings it back with the same source.
 - **Resolution.** 1280x720 (default) or 1920x1080, both at 30 fps. The choice is remembered.
+- **About DeskCam** (after v1) says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
 - **Quit.** The camera disappears, and no DeskCam process is left. The same is true if DeskCam crashes.
 - **Idle cost.** DeskCam captures only while an app is reading the camera, the picker is open, or another machine uses the picture that DeskCam sends.
 - **Receive from my machines** (after v1). Off at every start. While on, the camera shows the picture of another machine of the same owner in place of a source on this PC. A new machine is allowed once. Rules: [protocol.md](protocol.md).
@@ -39,6 +40,44 @@ DeskCam shows one window or one monitor as a webcam named **DeskCam**. It is a t
 | Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. *Send to* says so and lists nothing. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
 | A window blocks capture (DRM, password managers) | It is black. This is Windows policy. |
+
+## A camera as the source
+
+Not built yet. Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
+
+### On both
+
+- **One source at a time.** A camera takes the place of the window or monitor, also during a call.
+- **Never offered:** a camera whose name is `DeskCam` or `DeskCam test copy`, or begins with one of these followed by ` (`.
+- **Format.** From the formats the camera offers, take the best by these rules, in this order:
+  1. 29 or more pictures a second before fewer. If none has 29, the fastest.
+  2. At least as wide and as high as the frame size before smaller.
+  3. 16:9 before other shapes.
+  4. Among those that are large enough, the smallest. Otherwise the largest.
+  5. The rate nearest to 30.
+  6. Uncompressed before compressed.
+- When the frame size changes while the camera is open, choose again, and reopen the camera only if the format differs.
+- **Another shape** is shown whole and centred, with black bars. Nothing is cropped, stretched or turned.
+- **Hide title bar** does nothing to a camera. The setting stays as it is for the next window.
+- **Never mirrored**, in the camera, the preview or what is sent. Text held up to the camera can be read.
+- **No picture for 5 seconds**, at the start or later, counts as a failure.
+- Opening and closing a camera never blocks the menu, the picker or the frames.
+- The chosen camera is not remembered after a restart, like every other source.
+
+### Windows
+
+- **The list:** monitors, windows, then cameras, as `Camera: <name>`. The second of two equal names gets ` (2)`. A camera is known by its symbolic link, not its name. The list is read again when the picker comes to the front and when a device comes or goes.
+- **The camera is on** only while it is selected in the open picker, or while it is the source, Receive is off and an app reads DeskCam. It goes off within 3 seconds after the app stops reading.
+- The picker and the running picture share one open camera. Previewing the camera that is on air must not open it twice.
+- **Switching:** as for a window. The old picture may stay for 400 ms, then it is black until the camera gives its first picture.
+
+| Case | Picture | What DeskCam says |
+| --- | --- | --- |
+| Unplugged | Black. The source is cleared, and plugging it in again does not bring it back. | Notification: *The camera was unplugged* / *The camera shows black. Choose another source from the DeskCam menu.* None while Receive is on. |
+| Cannot be opened, or gives no picture | Black. DeskCam tries again every 2 seconds while the picture is needed. | *`<name>` gives no picture. Another app may be using it.* |
+| Refused by the privacy settings | Black. The same retry. | *Windows does not let DeskCam use the camera. Turn on Settings > Privacy & security > Camera > Let desktop apps access your camera.* |
+
+The last two texts are shown in the preview, the first line of the menu and the tooltip, and once as a notification until a picture comes or another source is chosen.
 
 ## Setup
 
@@ -73,5 +112,23 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 | Sending, and pictures start again after a pause | Black until there is a new one, never the picture of before. |
 | Sending, and the connection is lost, or a machine slept | It tries again by itself until *Stop sending*. |
 | The other machine refuses, is busy, switches Receive off or does not answer the first time | Sending is switched off, and the menu says why. |
+
+### A camera as the source on the Mac
+
+Not built yet. The rules *On both* above apply.
+
+- **The menu:** *Choose camera*, a submenu below *Choose window or monitor...*. It lists the cameras by name, with a check mark at the current one, or *No camera found*. A click shows that camera and opens the preview. A camera is known by its `uniqueID`.
+- **Permission** is asked at that click, and only if macOS has not asked before. Opening the menu, starting DeskCam, windows and monitors never ask. Until the answer, the source of before goes on.
+- **The camera is on** only while the preview is open and not minimised, or while the other machine asks for pictures. This also holds when DeskCam is not sending, unlike for a window. Otherwise the frames go on, black.
+- **Choosing a window or monitor** while a camera is shown does not pause the camera. It goes on until the pick, or after a cancel.
+- **Switching:** the last picture stays until the camera gives its first one.
+- **Sending** needs no change to [the protocol](protocol.md). The other machine sets the frame size and switches the camera on and off by using its own.
+
+| Case | Result |
+| --- | --- |
+| Permission refused, now or before | The source of before stays. The menu says: *DeskCam may not use the camera. Allow it in System Settings > Privacy & Security > Camera, then choose it again.* |
+| Unplugged | Black, frames go on: *The camera was unplugged. Choose another source.* |
+| Cannot be opened, stops with an error, or gives no picture | Black, frames go on: *The camera gives no picture. Choose another source.* *Stop* and *Start* try it again. |
+| Unplugged or without a picture while sending | The other machine sees black, and the connection stays. |
 
 Not in this version: a camera for call apps, receiving, start at login.

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 156" width="880" height="156">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<rect x="0" y="4" width="316" height="148" rx="18" style="fill:var(--well)"/>
+<text x="16" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your Mac</text>
+<rect x="14" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="80" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
+<text x="80" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
+<rect x="170" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="236" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="236" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">sends the picture</text>
+<path d="M149 92L167 92M167 92L160.4 96.5M167 92L160.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="361" y="78" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">Tailscale</text>
+<path d="M322 92L400 92M400 92L393.4 96.5M400 92L393.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="361" y="114" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
+<rect x="406" y="4" width="474" height="148" rx="18" style="fill:var(--well)"/>
+<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your PC</text>
+<rect x="420" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="486" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="486" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
+<rect x="577" y="50" width="132" height="84" rx="12" style="fill:var(--orange)"/>
+<text x="643" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--on-orange)">Camera</text>
+<text x="643" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--on-orange)">named DeskCam</text>
+<rect x="734" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="800" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your call app</text>
+<text x="800" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">shows it</text>
+<path d="M555 92L574 92M574 92L567.4 96.5M574 92L567.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M712 92L731 92M731 92L724.4 96.5M731 92L724.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

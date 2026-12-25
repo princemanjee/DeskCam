@@ -39,6 +39,43 @@ function follow(link: string, root: string, from: string, problems: string[]): s
   return `${source}/${statSync(join(root, target)).isDirectory() ? "tree" : "blob"}/main/${target}${anchor}`;
 }
 
+/** Width and height of a WebP, PNG or SVG file. With them on the <img>, the page keeps its place while it loads. */
+export function sizeOf(file: string): { width: number; height: number } {
+  const b = readFileSync(file);
+  if (b.toString("latin1", 1, 4) === "PNG") return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+  if (b.toString("latin1", 8, 12) === "WEBP") {
+    const kind = b.toString("latin1", 12, 16);
+    if (kind === "VP8 ") return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+    if (kind === "VP8L") return { width: (b.readUInt32LE(21) & 0x3fff) + 1, height: ((b.readUInt32LE(21) >>> 14) & 0x3fff) + 1 };
+    if (kind === "VP8X") return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 };
+  }
+  const svg = b.toString("utf8").match(/<svg\b[^>]*\swidth="(\d+)" height="(\d+)"/);
+  if (svg) return { width: Number(svg[1]), height: Number(svg[2]) };
+  throw new Error(`${file}: this kind of picture has no known size`);
+}
+
+/**
+ * Puts the drawing in place of each <img src="img/diagrams/NAME.svg">, so that it takes the mode, colours and fonts
+ * of the page. When there is a NAME-narrow.svg too, style.css shows the one that fits. The alt text stays the text
+ * for screen readers; an empty one hides the drawing from them.
+ */
+export function inlineDiagrams(html: string, root: string): string {
+  return html.replace(/<img\b[^>]*\ssrc="img\/diagrams\/([\w-]+)\.svg"[^>]*>/g, (img, name) => {
+    const file = (n: string) => join(root, "site", "img", "diagrams", `${n}.svg`);
+    if (!existsSync(file(name))) return img; // checkLinks names it
+    const draw = (n: string, kind: string) =>
+      readFileSync(file(n), "utf8")
+        .replace(/<style>[\s\S]*?<\/style>\n/, "")
+        .replace(/<svg xmlns="[^"]*"/, `<svg class="${kind}" style="--full:${sizeOf(file(n)).width}px" aria-hidden="true"`)
+        .trim();
+    const narrow = existsSync(file(`${name}-narrow`));
+    const alt = img.match(/\salt="([^"]*)"/)?.[1];
+    const label = alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"';
+    const drawings = narrow ? `${draw(name, "roomy")}${draw(`${name}-narrow`, "narrow")}` : draw(name, "always");
+    return `<span class="diagram" ${label}>${drawings}</span>`;
+  });
+}
+
 export function buildGuides(root: string, out: string): string[] {
   const problems: string[] = [];
   const index = readFileSync(join(root, "site", "index.html"), "utf8");
@@ -63,10 +100,20 @@ export function buildGuides(root: string, out: string): string[] {
           const src = img.getAttribute("src")!;
           const file = join(root, "docs", "guides", src);
           if (isOutside(src) || !existsSync(file)) return void problems.push(`${from}: the picture ${src} is not in the repository`);
-          mkdirSync(join(out, "img", "guides"), { recursive: true });
-          copyFileSync(file, join(out, "img", "guides", basename(file)));
-          img.setAttribute("src", `img/guides/${basename(file)}`);
-          img.setAttribute("loading", "lazy");
+          // A picture of the site is there already.
+          const inSite = relative(join(root, "site"), file).replaceAll("\\", "/");
+          if (inSite.startsWith("..")) {
+            mkdirSync(join(out, "img", "guides"), { recursive: true });
+            copyFileSync(file, join(out, "img", "guides", basename(file)));
+            img.setAttribute("src", `img/guides/${basename(file)}`);
+          } else {
+            img.setAttribute("src", inSite);
+          }
+          const size = sizeOf(file);
+          img.setAttribute("width", String(size.width));
+          img.setAttribute("height", String(size.height));
+          // The one at the top is seen at once.
+          if (basename(file) !== `guide-${guide.file}.webp`) img.setAttribute("loading", "lazy");
         },
       })
       // A wide table or a long command scrolls by itself, also with the keyboard.
@@ -77,10 +124,12 @@ export function buildGuides(root: string, out: string): string[] {
         },
       })
       .on("pre", { element: (pre) => void pre.setAttribute("tabindex", "0") })
-      .transform(html);
+      .transform(html)
+      // The guide's own picture goes beside its title and first words.
+      .replace(/^(<h1[\s\S]*?<\/h1>)\n<p>(<img\b[^>]*img\/guide-[^>]*>)<\/p>\n(<p>[\s\S]*?<\/p>)/, '<header class="cover">\n<div>$1\n$3</div>\n$2\n</header>');
 
     const title = plain(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? guide.name);
-    const about = plain(html.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? "").replace(/\s+/g, " ");
+    const about = plain(html.match(/<p>(?!<img)([\s\S]*?)<\/p>/)?.[1] ?? "").replace(/\s+/g, " ");
     const inside = [...html.matchAll(/<h2 id="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/g)]
       .map(([, id, text]) => `<li><a href="#${id}">${plain(text)}</a></li>`)
       .join("\n");
@@ -90,11 +139,15 @@ export function buildGuides(root: string, out: string): string[] {
 
     writeFileSync(
       join(out, `${guide.file}.html`),
-      `<!doctype html>
+      inlineDiagrams(
+        `<!doctype html>
 <html lang="en">
 <head>
 ${part(index, "head")}<title>${title.includes("DeskCam") ? title : `${title} - DeskCam`}</title>
 <meta name="description" content="${attribute(about)}">
+<meta property="og:title" content="DeskCam: ${attribute(title)}">
+<meta property="og:description" content="${attribute(about)}">
+<meta property="og:url" content="https://cv.princerehman.com/DeskCam/${guide.file}.html">
 </head>
 <body>
 ${top}
@@ -118,6 +171,8 @@ ${after ? `<a href="${after.file}.html">Next: ${after.name}</a>` : `<a href="${s
 ${part(index, "foot")}</body>
 </html>
 `,
+        root,
+      ),
     );
   }
   return problems;
@@ -149,6 +204,12 @@ export function checkLinks(out: string): string[] {
     if (file.endsWith(".html")) {
       const text = readFileSync(join(out, file), "utf8");
       for (const [tag, name, , link] of text.matchAll(/<(\w+)\b[^>]*?\s(href|src)="([^"]*)"/g)) look(file, link, name !== "a");
+      // The picture for shared links needs its whole address, but it is a file of the site.
+      for (const [, link] of text.matchAll(/<meta property="og:image" content="https:\/\/cv\.princerehman\.com\/DeskCam\/([^"]*)"/g)) look(file, link, true);
+      for (const [img] of text.matchAll(/<img\b[^>]*>/g)) {
+        if (!/\swidth="\d+"/.test(img) || !/\sheight="\d+"/.test(img)) problems.push(`${file}: ${img} has no width and height, so the page would jump`);
+        if (!/\salt="/.test(img)) problems.push(`${file}: ${img} has no alt text`);
+      }
     } else if (file.endsWith(".css")) {
       for (const [, link] of readFileSync(join(out, file), "utf8").matchAll(/(?:url\(|@import\s+)["']?([^"')]+)/g)) look(file, link, true);
     }

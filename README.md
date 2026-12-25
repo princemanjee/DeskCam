@@ -1,6 +1,6 @@
 # DeskCam
 
-Turn any Windows desktop window or monitor into a webcam for call apps such as Zoom, Discord and Teams. A small tray app, not a studio.
+Turn any Windows desktop window or monitor into a webcam for your call apps. A small tray app, not a studio.
 
 The owner has seen the camera working in a call app, but which one is not recorded. What else was tried: [docs/verification.md](docs/verification.md).
 
@@ -23,13 +23,13 @@ If a call app was already running and does not list DeskCam, reopen its camera m
 The picture of a window leaves out its title bar and frame. The window on the desktop does not change, and monitors are always shown whole. To get the whole window back, turn off **Hide title bar** in the tray menu. DeskCam remembers the choice.
 
 - **Ordinary windows** are cut to their content exactly. A menu bar goes with the title bar.
-- **Windows that draw their own title bar** (Chrome, Discord, Notepad, Terminal and most Electron apps) are asked which part of them is the title bar, with the question Windows itself asks when you drag a window. Tabs in the title bar go with it.
+- **Windows that draw their own title bar** (browsers, chat apps, newer text editors and many other modern apps) are asked which part of them is the title bar, with the question Windows itself asks when you drag a window. Tabs in the title bar go with it.
 
 What DeskCam cannot know:
 
-- Some windows do not say how high their own title bar is. DeskCam then cuts as much as the height of Windows' caption buttons (30 pixels at 100 %), so the lower part of a taller bar stays. Seen with Task Manager, which runs as administrator and does not answer other programs, and with FleetCommand.
+- Some windows do not say how high their own title bar is. DeskCam then cuts as much as the height of Windows' caption buttons (30 pixels at 100 %), so the lower part of a taller bar stays. Seen with a system tool that runs as administrator and does not answer other programs, and with one other app.
 - A window with a normal style but no visible title bar, which also does not say so, loses that same height from its content.
-- An app may name a little more than you see. A maximised Notepad loses about 8 pixels above its menu.
+- An app may name a little more than you see. A maximised text editor lost about 8 pixels above its menu.
 
 For less than half a second after a window is maximised, restored or moved to a monitor with another scale, the picture may leave out a few lines of content, so that no strip of title bar is seen.
 
@@ -69,7 +69,7 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 | Command | What it does |
 | --- | --- |
 | `bun run build` | Builds `build\DeskCam.exe` and `build\deskcam_source.dll`. Keep the two together. |
-| `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. Some connect to themselves on 127.0.0.1. |
+| `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. Some connect to themselves on 127.0.0.1. Also fails when this file, `docs/` or `site/` names another product; the list is in `scripts/names.test.ts`. |
 | `bun run site:build` | Builds the product page from `site/` and the guides from `docs/guides/` into `build\site`, and checks their links. |
 | `bun run site:serve` | The same, then shows it at <http://localhost:4173/DeskCam/>. |
 | `bun run site:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
@@ -131,7 +131,7 @@ DeskCam.exe (your session)                      deskcam_source.dll (Windows came
 window or monitor                               media source, NV12, 30 fps
 or H.264 from your other machine
   > Windows.Graphics.Capture, or decoder          > Windows virtual camera
-  > GPU: scale, black bars, NV12                      > Zoom, Discord, Teams, Chrome, Camera
+  > GPU: scale, black bars, NV12                      > call apps, browsers, Camera
   > shared memory  ------------------------------^
 ```
 
@@ -155,7 +155,7 @@ macOS asks for no permission: your pick is the permission. While DeskCam capture
 
 Good to know:
 
-- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it (Safari, Finder, Notes). Apps that place their own window buttons, such as Claude and Antigravity, lose only the standard 32 points; the lower 12 to 16 points of their bar stay. A window that has a title bar but no close, minimise and zoom buttons, as some dialogs, keeps its bar.
+- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard 32 points; the lower 12 to 16 points of their bar stay. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups of the window are not in the picture.
 

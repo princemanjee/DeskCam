@@ -2,6 +2,8 @@
 
 [Quick Start](quick-start.md) | [Install](install.md) | **User Guide** | [Developer Guide](developer-guide.md)
 
+![Artwork: an open book of frosted glass with a yellow disc above it.](../../site/img/guide-user-guide.webp)
+
 What DeskCam does, how to use it, and where it stops. If you have not started it yet, begin with the [Quick Start](quick-start.md).
 
 - [What DeskCam is](#what-deskcam-is)
@@ -43,6 +45,10 @@ You can switch during a call. The call keeps its camera and shows the new source
 
 ### The menu
 
+![A drawing of the menu on Windows. Its lines are in the table below. Resolution opens a choice of 1280 x 720 and 1920 x 1080. Allowed machines opens a list to remove a machine from.](../../site/img/diagrams/menu-pc.svg)
+
+This is a drawing. The grey line at the top names your own window or monitor.
+
 | Item | What it does |
 | --- | --- |
 | The grey line at the top | What is chosen now |
@@ -53,6 +59,7 @@ You can switch during a call. The call keeps its camera and shows the new source
 | **Send to** | Sends the picture to another computer of yours: [see below](#send-from-a-windows-pc). While it is on, **Stop sending** is here instead, and the icon is orange with an arrow. |
 | **Receive from my machines** | Shows the picture that your Mac or another PC sends: [see below](#send-from-a-mac-to-a-pc) |
 | **Allowed machines** | The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one. |
+| **About DeskCam** | Says what DeskCam is and which version you have, with a link to its page |
 | **Quit** | Ends DeskCam. The camera is gone. |
 
 **Change the resolution before a call, not during it.** The camera is taken away and added again, so a running call has to select DeskCam once more.
@@ -64,6 +71,10 @@ You can switch during a call. The call keeps its camera and shows the new source
 - **A minimised window** is not drawn by Windows, so the last picture stays. If it was minimised already when you chose it, or when the call app opened the camera, the picture is black. Restore the window.
 - **A closed window** turns the picture black, and the camera stays. Choose another source.
 - **A monitor** is always shown whole, with everything that appears on it. Pick a window when you want to show only that window.
+
+![A real picture from DeskCam: a narrow test window, whole, with black bars on both sides.](../../site/img/narrow-window.webp)
+
+This is a real picture from DeskCam, of a narrow test window.
 
 ### Hide title bar
 
@@ -95,9 +106,15 @@ DeskCam is a camera icon in the menu bar. It has no icon in the Dock.
 
 Choose **Choose window or monitor...**. Apple's own picker opens. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
 
+![The real preview window of DeskCam on a Mac, showing a test window.](../../site/img/mac-preview.webp)
+
 If you cancel, DeskCam goes on with the source it had.
 
 ### The Mac menu
+
+![A drawing of the menu on the Mac. Its lines are in the table below. Send to opens a list of your other computers, with the offline ones in grey.](../../site/img/diagrams/menu-mac.svg)
+
+This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 
 | Item | What it does |
 | --- | --- |
@@ -108,6 +125,7 @@ If you cancel, DeskCam goes on with the source it had.
 | **Send to** | Sends the picture to another computer of yours. While it is on, **Stop sending** is here instead. |
 | **Hide title bar** | Leaves the title bar out of the picture |
 | **1280 x 720**, **1920 x 1080** | The size of the picture. While you send, the PC decides. |
+| **About DeskCam** | Opens a small window that says what DeskCam is and which version you have, with a link to its page |
 | **Quit DeskCam** | Ends DeskCam |
 
 ### Good to know on the Mac
@@ -120,6 +138,8 @@ If you cancel, DeskCam goes on with the source it had.
 ## Send from a Mac to a PC
 
 This puts a window of your Mac into a call on your Windows PC.
+
+![The way of the picture. On your Mac: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On your PC: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it.](../../site/img/diagrams/mac-to-pc.svg)
 
 You need:
 

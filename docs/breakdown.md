@@ -36,9 +36,9 @@ All ten Tasks are done.
 
 ### Feature 3: repository and site
 
-**Sprint: on GitHub, private**
+**Sprint: online, private**
 
-**T4. Put DeskCam on GitHub.** Merge `14a24f8`. The repository itself was made by the First Mate, without a commit.
+**T4. Put DeskCam in a private repository online.** On `main` at `0a61d3f`, without a merge commit. The repository itself was made apart from the Task.
 
 | Item | Work | Commit |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 **Sprint: written before either side**
 
-**T6. One written protocol and sample messages.** Merge `37fb7b8`.
+**T6. One written protocol and sample messages.** On `main` at `4034015`, without a merge commit.
 
 | Item | Work | Commit |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 **Sprint: both sides at the same time** (with feature 7)
 
-**T8. The Mac sends its picture to the PC.** Merge `3d0ae04`.
+**T8. The Mac sends its picture to the PC.** On `main` at `6e6e344`, without a merge commit.
 
 | Item | Work | Commit |
 | --- | --- | --- |
@@ -94,7 +94,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 **Sprint: both sides at the same time** (with feature 6)
 
-**T7. The PC receives a picture and shows it as the DeskCam camera.** Merge `ba6e5c8`.
+**T7. The PC receives a picture and shows it as the DeskCam camera.** On `main` at `8575c2b`, without a merge commit.
 
 | Item | Work | Commit |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 **Sprint: the first real run**
 
-**T9. The first real Mac-to-PC run, Mac side.** Merge `9be2dd8`.
+**T9. The first real Mac-to-PC run, Mac side.** Merge `3f08586`.
 
 | Item | Work | Commit |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 **Sprint: rough edges**
 
-**T10. Rough edges of sending from the Mac to the PC.** Merge `78ed455`.
+**T10. Rough edges of sending from the Mac to the PC.** On `main` at `8110e83`, without a merge commit.
 
 | Item | Work | Commit |
 | --- | --- | --- |
@@ -136,42 +136,24 @@ Proposals only; none was created. Each is the first commit on `main` with the wh
 | --- | --- | --- |
 | `f1-windows-camera` | `c4171f9` | A window or monitor as a camera on Windows, whole windows, no network |
 | `f2-hide-title-bar` | `ed688e8` | The same without title bars: the whole Windows app before the site, the Mac and the network |
-| `f3-site` | `14a24f8` | The same with the page and its publish script |
+| `f3-site` | `0a61d3f` | The same with the page and its publish script |
 | `f4-mac-app` | `477c00f` | And the Mac app with its preview, no network |
-| `f5-protocol` | `37fb7b8` | And the written protocol with its samples, used by no app yet |
-| `f6-mac-sends` | `3d0ae04` | And a Mac that sends; nothing on Windows receives |
-| `f7-pc-receives` | `ba6e5c8` | And a PC that receives: the whole path from Mac to PC |
-| `f8-real-link` | `78ed455` | And a picture that keeps up on slow links, measured between real machines |
+| `f5-protocol` | `4034015` | And the written protocol with its samples, used by no app yet |
+| `f6-mac-sends` | `6e6e344` | And a Mac that sends; nothing on Windows receives |
+| `f7-pc-receives` | `8575c2b` | And a PC that receives: the whole path from Mac to PC |
+| `f8-real-link` | `8110e83` | And a picture that keeps up on slow links, measured between real machines |
 
 The commit just before each feature is in [history.md](history.md#choose-a-commit).
 
 ## Every commit on main
 
-Up to `def6038` there are 105: 35 with work, 13 merges and 57 that only touch the plan.
+Up to `8110e83`, the end of T10, there are 38:
 
-**Work:** the 34 in the tables above that are not merges, and `9bd2d52`, which started the repository with a README, before any Task.
+- **35 with work:** the 34 in the tables above that are not merges, and `9bd2d52`, which started the repository with a README, before any Task.
+- **3 merges:** `477c00f` (T5 into `main`), `7c90cea` (`main` into T7, with work of its own, T7.W4) and `3f08586` (`main` into T9).
 
-**Merges:**
-
-| Merges | What |
-| --- | --- |
-| `14a24f8`, `477c00f`, `37fb7b8`, `3d0ae04`, `ba6e5c8`, `9be2dd8`, `78ed455` | T4, T5, T6, T8, T7, T9 and T10 into `main`, in this order |
-| `7c90cea` | `main` into T7, with work of its own (T7.W4) |
-| `2b44ee0`, `3f08586`, `48fb3a1`, `f03b8b7` | `main` into T8, T9, T10 and T10 again |
-| `b2c4e43` | T9 into T10 |
-
-**Plan only:** these change nothing outside `.fleet-plan` and `.fleet-decisions`.
+This lists those after it:
 
 ```
-087f496 b87f38e 28dc278 a0b5447 ff6aaef 2966629 06b509a 287c257 717cd3c aa312b0 8a0d48e 6fde6eb
-15504ef e64c310 3b2b550 a26b220 963f291 adb1a71 d0cc7dd ff4060d 084a4dc 2f09694 1674f01 90feb71
-daffa91 2df911f c2d86bc 015ce77 b81d8cc 045231b 44ffdb6 234e9be dd8fd76 dcfda09 1979eef 4ce4703
-4c018eb 1f5b0d2 5a0c040 ed96adc fa6ba1e 97ba5f1 0d26e52 addbd2f 7b348c5 a4eaf15 1c146fd e6f1006
-32b05e2 d65e661 1a8565b 322c058 cc6989d 9701ec9 e01198a 09c2307 def6038
-```
-
-FleetCommand adds such commits all the time. This lists those after `def6038` that did more:
-
-```
-git log --oneline --no-merges def6038..main -- . ':!.fleet-plan' ':!.fleet-decisions'
+git log --oneline 8110e83..main
 ```

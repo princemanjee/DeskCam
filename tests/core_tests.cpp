@@ -1,11 +1,13 @@
 #include "check.h"
 #include "core/bit_rate.h"
+#include "core/about.h"
 #include "core/crop.h"
 #include "core/frame_channel.h"
 #include "core/geometry.h"
 #include "core/title_strip.h"
 
 #include <atomic>
+#include <fstream>
 #include <thread>
 #include <vector>
 
@@ -29,6 +31,21 @@ void Publish(FrameWriter& w, Size s, uint8_t v)
     auto frame = Solid(s, v);
     w.Publish(s, frame.data(), s.width, frame.data() + s.width * s.height, s.width);
 }
+}
+
+// About
+
+TEST(about_says_what_the_document_says)
+{
+    std::ifstream file(DESKCAM_ABOUT);
+    bool text = false, page = false;
+    for (std::string line; std::getline(file, line);) {
+        if (line.ends_with('\r')) line.pop_back();
+        text |= line == kAboutText;
+        page |= line == "<" + std::string(kAboutPage) + ">";
+    }
+    CHECK(text);
+    CHECK(page);
 }
 
 // Geometry

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 528" width="360" height="528">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<path d="M46 40V524M314 40V524" style="fill:none;stroke:var(--rule);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="2" y="4" width="88" height="36" rx="10" style="fill:var(--well)"/>
+<text x="46" y="27" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">Sender</text>
+<rect x="270" y="4" width="88" height="36" rx="10" style="fill:var(--well)"/>
+<text x="314" y="27" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">Receiver</text>
+<text x="180" y="73" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">HELLO</text>
+<path d="M54 82L306 82M306 82L299.4 86.5M306 82L299.4 77.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="100" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">after both asked Tailscale</text>
+<text x="180" y="131" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">WAIT</text>
+<path d="M306 140L54 140M54 140L60.6 135.5M54 140L60.6 144.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="158" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">only for a new machine</text>
+<text x="180" y="189" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">WELCOME</text>
+<path d="M306 198L54 198M54 198L60.6 193.5M54 198L60.6 202.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="216" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the sender is let in</text>
+<text x="180" y="247" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">CAMERA</text>
+<path d="M306 256L54 256M54 256L60.6 251.5M54 256L60.6 260.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="274" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the size, and if it is in use</text>
+<text x="180" y="305" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">FRAME</text>
+<path d="M54 314L306 314M306 314L299.4 318.5M306 314L299.4 309.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="332" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">H.264, while it is in use</text>
+<text x="180" y="363" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">KEY</text>
+<path d="M306 372L54 372M54 372L60.6 367.5M54 372L60.6 376.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="390" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">when it needs a key frame</text>
+<text x="180" y="421" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">PING</text>
+<path d="M54 430L306 430M306 430L299.4 434.5M306 430L299.4 425.5M54 430L60.6 425.5M54 430L60.6 434.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="448" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">after 2 seconds of silence</text>
+<text x="180" y="479" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">CLOSE</text>
+<path d="M54 488L306 488M306 488L299.4 492.5M306 488L299.4 483.5M54 488L60.6 483.5M54 488L60.6 492.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="180" y="506" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">with a reason</text>
+</svg>

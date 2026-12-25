@@ -1,6 +1,7 @@
 // DeskCam: the tray icon, its menu, and what the menu does.
 #include "app/receiver.h" // First: winsock2.h must come before windows.h.
 
+#include "app/about.h"
 #include "app/engine.h"
 #include "app/feed_sender.h"
 #include "app/ids.h"
@@ -158,7 +159,7 @@ int App::Run(HINSTANCE instance)
 
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
-        if (PickerMessage(message)) continue;
+        if (PickerMessage(message) || AboutMessage(message)) continue;
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
@@ -212,6 +213,7 @@ LRESULT App::Handle(HWND window, UINT message, WPARAM wp, LPARAM lp)
         case IDM_HIDE_TITLE_BAR: ToggleTitleBar(); break;
         case IDM_RECEIVE: receiver_ ? StopReceiving() : StartReceiving(); break;
         case IDM_STOP_SENDING: StopSending(); break;
+        case IDM_ABOUT: OpenAbout(instance_); break;
         case IDM_QUIT: Quit(); break;
         default:
             if (LOWORD(wp) >= IDM_SEND_FIRST && LOWORD(wp) <= IDM_SEND_LAST) SendTo(LOWORD(wp) - IDM_SEND_FIRST);
@@ -322,6 +324,7 @@ void App::Menu()
         AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(machines), L"Allowed machines");
     }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, IDM_ABOUT, L"About DeskCam");
     AppendMenuW(menu, MF_STRING, IDM_QUIT, L"Quit");
     SetMenuDefaultItem(menu, IDM_CHOOSE, FALSE);
 
@@ -512,6 +515,7 @@ void App::Quit()
 {
     ClosePicker();
     SetEvent(quitting_.get());
+    CloseAbout();
     question_ = nullptr;
     sender_ = nullptr;
     receiver_ = nullptr;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(DeskCam LANGUAGES CXX RC)
+project(DeskCam VERSION 1.0.0 LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,16 +31,19 @@ add_library(feed STATIC src/app/receiver.cpp src/app/feed_sender.cpp src/app/h26
   src/app/machines.cpp src/app/tailscale.cpp)
 target_link_libraries(feed PUBLIC core mfplat mfuuid wmcodecdspuuid strmiids ws2_32 iphlpapi shell32 ole32 windowsapp)
 
+configure_file(src/app/version.h.in version.h @ONLY)
 add_executable(DeskCam WIN32
   src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/live_picture.cpp src/app/capture.cpp src/app/sources.cpp
-  src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/question.cpp
+  src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/question.cpp src/app/about.cpp
   src/app/app.rc src/app/app.manifest)
+target_include_directories(DeskCam PRIVATE ${CMAKE_BINARY_DIR})
 target_link_libraries(DeskCam PRIVATE
-  feed comctl32 mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
+  feed comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)
 
 add_executable(core_tests tests/core_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
+target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${CMAKE_SOURCE_DIR}/docs/about.md\"")
 
 add_executable(protocol_tests tests/protocol_tests.cpp)
 target_link_libraries(protocol_tests PRIVATE core)
