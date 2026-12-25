@@ -340,7 +340,9 @@ Also shown:
 
 The check for an address in Tailscale's range is now written without `sscanf_s`. It is a little stricter: a space or a plus sign before a number is refused. New cases in `protocol_tests` cover that.
 
-Not shown: anything on Windows, so also whether the camera DLL is still byte for byte the same after `src/core` got its own CMake target. If it is not, DeskCam asks for the setup once more. Also not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
+On Windows the camera DLL is byte for byte the same as before, so DeskCam does not ask for the setup again. `deskcam_source.dll`, each from an empty `build` folder, has SHA-256 `a6ad52ab8df04ceefd193189a78882665e088a05fb58eba2b318a4bb088175c2` on `main` before L1 (`3f172d4`), on the branch (`878e7f7`, built twice) and on `main` after the merge (`ae855a6`). `bun run check` passes on the merged `main` too, with 27 tests of `receiver_tests`: the one more is not from L1.
+
+Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
 
 # The camera device on Linux: Try it results, 2026-12-25
 
@@ -373,6 +375,21 @@ Found by the tests, and now in the spec:
 
 Not shown: a real Linux computer; the signed module, which is for x86-64 only; a call app or browser that reads the camera; the package that installs the module and its options (the virtual machine sets the same options itself); that the logged-in user of a desktop may open the camera, because here the user was put into the group `video`; a computer that sleeps; anything on Windows, where nothing of this is built.
 
-On Windows the camera DLL is byte for byte the same as before, so DeskCam does not ask for the setup again. `deskcam_source.dll`, each from an empty `build` folder, has SHA-256 `a6ad52ab8df04ceefd193189a78882665e088a05fb58eba2b318a4bb088175c2` on `main` before L1 (`3f172d4`), on the branch (`878e7f7`, built twice) and on `main` after the merge (`ae855a6`). `bun run check` passes on the merged `main` too, with 27 tests of `receiver_tests`: the one more is not from L1.
+# Linux machines under Send to: Try it results, 2026-12-25
 
-Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
+L2 of [linux-spec.md](linux-spec.md). The Windows and Mac apps now list the owner's Linux machines. Done on the Mac Studio, with made-up answers from Tailscale. **Nothing was built or run on Windows yet.**
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. Mac: a made-up Linux machine of the owner is in the menu, one of another user is not | Pass | `e2e`, in the menu of the real app: *switched-off (offline)* in grey, *test-linux*, *test-receiver*, and nothing else. |
+| 1. Windows: the same | **Open:** the list passes, the menu was not opened | The code that makes the list is `src/core`, and its test passes on Linux. The answer of the stand-in that `e2e` uses on Windows, put through that code on the Mac, gives *test-linux*, *test-mac (offline)*, *test-receiver*. `e2e` on Windows now expects these three lines. |
+
+Also shown:
+
+- **The tests can fail.** Before the change, the new cases failed on the Mac and on Linux, because the owner's Linux machine was missing.
+- `bun run check` on the Mac, with `main` merged in: 111 Swift and 104 other tests pass. `bun run e2e`: all 147 checks, before that merge, which changed nothing in the Mac app.
+- `bun run linux:check`, with `main` merged in: 23 tests of `core_tests`, 11 of `protocol_tests`, 10 of `composer_tests`, 4 of `device_tests` and 104 others pass. Its container and image are removed.
+
+Found on the way: `linux:check` did not build on `main` (`89d0f27`), because the test harness (`tests/check.h`) had come to use `sscanf_s`, which exists only on Windows. It now reads "2/3", every third test from the second on, without it. That was tried on the Mac.
+
+Not shown: `bun run check` and `bun run e2e` on Windows, and whether the camera DLL is still byte for byte the same there; a real Linux machine in the list, as the owner's network has none; sending to one, for which there is no app yet.
