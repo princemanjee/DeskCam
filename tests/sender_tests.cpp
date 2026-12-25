@@ -640,7 +640,7 @@ TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
         return true;
     });
     CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
-    Sleep(4000); // To find out.
+    Sleep(3000); // To find out.
     const auto from = script.Frames().size();
     Sleep(4000);
     std::vector<uint64_t> late;
