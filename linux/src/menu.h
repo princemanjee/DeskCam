@@ -1,0 +1,69 @@
+// DeskCam as the user sees it: the tray icon, its menu, the window and About, and what they do.
+#pragma once
+#include "engine.h"
+#include "instance.h"
+#include "screen_source.h"
+
+#include <QActionGroup>
+#include <QMenu>
+#include <QPointer>
+#include <QSettings>
+#include <QSystemTrayIcon>
+#include <memory>
+
+class QDialog;
+
+namespace deskcam {
+
+class Window;
+
+// For Qt's main thread.
+class App : public QObject {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "io.github.princemanjee.deskcam")
+
+public:
+    // Offers the camera, puts the icon into the tray and opens the window.
+    App(const Instance& instance, Engine::OpenCamera open);
+    ~App() override;
+
+    QMenu& Menu() { return *trayMenu_; }
+    QWidget& ItsWindow();
+
+public slots:
+    // Opens the window, or brings it to the front. A second start of DeskCam calls it, with what the desktop gave it
+    // for that (XDG_ACTIVATION_TOKEN), or nothing.
+    Q_SCRIPTABLE void Show(const QString& activation);
+
+signals:
+    void quit(); // The camera is gone and the program can end.
+
+private:
+    void Fill(QMenu& menu);
+    void Choose();
+    void ToggleCamera();
+    void SetSize(Size size);
+    void ShowAbout();
+    void Quit();
+    void Follow(); // Shows what is the case now.
+    void SourceEnded(const QString& title, const QString& why);
+    void Notify(const QString& title, const QString& text);
+    QStringList Lines() const;
+
+    QSettings settings_;
+    Size size_;
+    QString sourceProblem_, cameraProblem_;
+    ScreenSource source_;
+    std::unique_ptr<Engine> engine_; // After the source, which it asks.
+
+    QList<QAction*> lines_; // The grey ones at the top.
+    QAction *choose_, *preview_, *toggle_, *hideBar_, *about_, *quit_;
+    QActionGroup* sizes_;
+    // The same items in both, but Qt gives one menu either to the tray or to a button.
+    std::unique_ptr<QMenu> trayMenu_, buttonMenu_;
+    std::unique_ptr<Window> window_;
+    std::unique_ptr<QSystemTrayIcon> tray_;
+    QPointer<QDialog> aboutDialog_;
+};
+
+}

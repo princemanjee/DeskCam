@@ -108,6 +108,11 @@ void ScreenSource::SetNeeded(bool needed)
     if (now_) now_->stream->SetActive(needed);
 }
 
+ScreenSource::Kind ScreenSource::Now() const
+{
+    return !now_ ? Kind::Nothing : now_->window ? Kind::Window : Kind::Monitor;
+}
+
 std::shared_ptr<const Image> ScreenSource::Newest() const
 {
     const std::lock_guard hold(lock_);

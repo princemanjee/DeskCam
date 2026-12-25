@@ -39,7 +39,7 @@ target_link_options(shadow_tests PRIVATE -fsanitize=address,undefined)
 # The windows and monitors of a Wayland desktop.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
-find_package(Qt6 REQUIRED COMPONENTS Core DBus)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui Widgets)
 add_library(screen STATIC src/shadow.cpp src/pw_stream.cpp src/portal.cpp src/screen_source.cpp)
 set_target_properties(screen PROPERTIES AUTOMOC ON)
 target_include_directories(screen PUBLIC src)
@@ -64,6 +64,20 @@ add_library(engine STATIC src/engine.cpp)
 target_link_libraries(engine PUBLIC camera screen)
 add_executable(engine_tests tests/engine_tests.cpp)
 target_link_libraries(engine_tests PRIVATE engine)
+
+# The app itself.
+add_library(app STATIC src/menu.cpp)
+set_target_properties(app PROPERTIES AUTOMOC ON)
+qt_add_resources(app deskcam BASE ${root}/src/app FILES ${root}/src/app/deskcam.ico)
+target_compile_definitions(app PUBLIC "DESKCAM_VERSION=\"${PROJECT_VERSION}\"")
+target_link_libraries(app PUBLIC engine Qt6::Widgets)
+add_executable(deskcam src/main.cpp)
+target_link_libraries(deskcam PRIVATE app)
+
+add_executable(app_tests tests/app_tests.cpp)
+target_link_libraries(app_tests PRIVATE app made_up_desktop)
+target_compile_definitions(app_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\"" "DESKCAM=\"$<TARGET_FILE:deskcam>\"")
+add_dependencies(app_tests deskcam)
 
 # These need the camera device, and the last one GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
 add_executable(gnome_tests tests/gnome_tests.cpp)
