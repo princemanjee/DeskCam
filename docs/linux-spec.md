@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**A proposal. Nothing is built.** The owner approves the [breakdown](#breakdown) first. The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is no app yet.** Of the [breakdown](#breakdown), only L1 is built: the shared code and its tests. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 

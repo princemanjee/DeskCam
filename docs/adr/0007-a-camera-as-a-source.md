@@ -1,6 +1,6 @@
 # ADR 7: A camera is a third kind of source, open only while its picture is needed
 
-Status: accepted, 2026-12-24. Not built yet. What it does: [spec](../spec.md).
+Status: accepted, 2026-12-24. Built on the Mac, not yet on Windows. What it does: [spec](../spec.md).
 
 ## Decision
 
@@ -42,8 +42,10 @@ Status: accepted, 2026-12-24. Not built yet. What it does: [spec](../spec.md).
 - Deliver 32BGRA as a `SourcePicture` whose content is the whole buffer, both scales 1, title bar 0.
 - `startRunning` blocks: keep the session on its own queue. Set the format there, and keep the device locked until the session runs, or macOS may change the format.
 - Switch `automaticallyAdjustsVideoMirroring` off, then `isVideoMirrored` off, where mirroring is supported.
-- `follow()`: for a camera, wanted means that the preview is shown and not minimised, or `status.wanted` is set. `PreviewWindow.isShown` stays true while the window is minimised, and `onChange` is not called then: add both for a camera, and leave windows and monitors as they are. Show the preview before `engine.choose`, so the camera starts once. `pause()` does nothing for a camera.
-- Lost: watch `isConnected` and `runtimeErrorNotification`.
+- `follow()`: for a camera, wanted means that the preview is shown and not minimised, or `status.wanted` is set. `pause()` does nothing for a camera.
+- Built otherwise than first written here: `engine.choose` gets `isWanted` with the camera and comes before the preview is shown. The other way round, the camera of before could go on for a moment.
+- Lost: `wasDisconnectedNotification` and `runtimeErrorNotification`, and `isConnected` to tell the two apart.
+- The code: `SystemCameras.swift` (AVFoundation), `CameraCapture.swift` (the way into the feed, and the 5 seconds), `CameraMenu.swift` (the list and the permission), `CameraFormat.swift` (the rules for the format).
 
 ## Tests without a real camera
 
@@ -73,10 +75,12 @@ What the sources say:
 - [`isConnected` never becomes true again](https://developer.apple.com/documentation/avfoundation/avcapturedevice/isconnected)
 - [Camera entitlement under the hardened runtime](https://developer.apple.com/documentation/security/hardened-runtime)
 
+Confirmed on macOS 27.2.1: listing cameras asks for no permission. It was tried with two virtual cameras, so that it lights nothing was not seen.
+
 Not confirmed, so try these first:
 
-- That listing cameras asks for no permission and lights nothing, on either system.
+- That listing cameras asks for no permission on Windows, and lights nothing on either system.
 - Which error Windows gives for a busy camera, and whether macOS refuses one at all.
 - That keeping the device locked until the session runs holds the format. Apple points to the lock but does not spell this out.
-- Whether a phone used as a camera needs another `Info.plist` key to be listed. No source was found.
+- That a phone used as a camera is listed. Apple's header `AVCaptureDevice.h` says that without the key `NSCameraUseContinuityCameraDeviceType` it counts as a built-in wide angle camera, which DeskCam looks for.
 - That macOS asks again after each build. This comes from developer forum posts, not from a promise by Apple.

@@ -57,7 +57,7 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 | `bun run site:build` | Builds the product page from `site/` and the guides from `docs/guides/` into `build\site`, and checks their links. |
 | `bun run site:serve` | The same, then shows it at <http://localhost:4173/DeskCam/>. |
 | `bun run site:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
-| `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. |
+| `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. It also sets up and removes a class and a folder of the copy's own, for which Windows may ask for administrator rights. With *Do not disturb* on, it cannot look at notifications on the screen, and says so. A second run waits for the first. |
 
 ### Try receiving without a second machine
 
@@ -108,7 +108,7 @@ or H.264 from your other machine
   > shared memory  ------------------------------^
 ```
 
-- `src/core` - frame geometry, the shared memory between the two sides, the messages between machines
+- `src/core` - frame geometry, the shared memory between the two sides, the messages between machines. All but the shared memory and the search for a title bar also builds on [Linux](#linux).
 - `src/source` - the camera DLL
 - `src/app` - tray, picker, capture, receiver, setup
 
@@ -118,13 +118,13 @@ One DeskCam can send its picture to another DeskCam of the same owner, over Tail
 
 ## Mac
 
-DeskCam for the Mac (macOS 15.2 or later) shows one window or monitor in a preview, exactly as a call would get it. **It is not a camera yet**: call apps do not list it. What that needs is in [ADR 2](docs/adr/0002-mac-app-without-permissions.md).
+DeskCam for the Mac (macOS 15.2 or later) shows one window, monitor or camera in a preview, exactly as a call would get it. **It is not a camera yet**: call apps do not list it. What that needs is in [ADR 2](docs/adr/0002-mac-app-without-permissions.md).
 
 1. Start `build/DeskCam.app`. A camera icon appears in the menu bar; there is no Dock icon.
-2. Click it, then **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
+2. Click it, then **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. Or open **Choose camera** and click a camera of this Mac. The preview opens.
 3. The same menu has **Stop** and **Start**, **Hide title bar**, 1280 x 720 or 1920 x 1080, **About DeskCam** and **Quit DeskCam**.
 
-macOS asks for no permission: your pick is the permission. While DeskCam captures, macOS shows its purple sharing button in the menu bar and on the window.
+For a window or monitor macOS asks for no permission: your pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it. While DeskCam captures a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.
 
 Good to know:
 
@@ -132,12 +132,13 @@ Good to know:
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
 - When the pointer brings out the title bar of a full-screen window, that bar covers the top of the content. It is cut off, except for a strip that is seen for about a tenth of a second while it slides in.
 - Sheets and pop-ups of the window are not in the picture.
+- A camera is on only while the preview is open and not minimised, or while the other computer uses the picture. It is not mirrored. **It has not been tried with a real camera yet**, only with made-up ones in the tests.
 
 ### Send to another computer
 
 Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
 
-1. Pick a window or monitor.
+1. Pick a window, monitor or camera.
 2. In the menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is off is grey.
 3. The first time, allow this Mac on the other computer.
 
@@ -155,9 +156,19 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 | --- | --- |
 | `bun run build` | Builds `build/DeskCam.app`. |
 | `bun run check` | Builds, and runs the tests that need no permission and show nothing on screen. |
-| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, and sends one to a test receiver through the real menu. Then it restarts and opens a test copy of the app, presses macOS's *Stop Sharing*, and puts a test window in full screen for a few seconds. Takes about a minute. The terminal needs Screen Recording and Accessibility. A DeskCam in use is not touched. |
-| `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. |
+| `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, sends one to a test receiver through the real menu, and tests the Mac's camera with made-up cameras. Then it restarts and opens a test copy of the app, presses macOS's *Stop Sharing*, and puts a test window in full screen for a few seconds. Takes about a minute and a half. The terminal needs Screen Recording and Accessibility. A DeskCam in use is not touched. |
+| `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. Its cameras are made up. |
 
 - `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second; who is on the other side (`Tailnet`), H.264 and the connection (`FeedSender`, `FeedLink`). `FrameSink` is where the preview and the sender plug in, and a camera could.
-- `mac/Sources/DeskCamApp` - menu, picker, capture, preview
+- `mac/Sources/DeskCamApp` - menu, picker, capture, cameras, preview
+- `mac/Tests/TestCameras` - made-up cameras. No test uses a real one, because macOS could count the request as that of your terminal.
 - `mac/Tests/TestReceiver` - the receiving side, for tests. It listens on this Mac only and is not part of the app.
+
+## Linux
+
+**There is no Linux app yet.** So far the code that it will share with the Windows app (`src/core`) builds and is tested there. The plan: [docs/linux-spec.md](docs/linux-spec.md).
+
+| Command | Where | What it does |
+| --- | --- | --- |
+| `bun run linux:check` | Mac | Runs `bun run check` for Linux in a container with a copy of this folder, then removes the container and its image. Needs [Docker](https://www.docker.com). The first run downloads Ubuntu 26.04 and a compiler; Docker keeps them in its build cache. |
+| `bun run check` | Linux | Builds the shared code and runs its tests, with every sample message. Needs [Bun](https://bun.sh), CMake, Ninja, Git and a C++20 compiler. |

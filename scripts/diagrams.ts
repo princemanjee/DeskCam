@@ -200,6 +200,7 @@ const macItems: Item[] = [
   { words: "Your window", grey: true },
   "line",
   { words: "Choose window or monitor..." },
+  { words: "Choose camera", more: true },
   { words: "Show preview" },
   { words: "Stop" },
   "line",
@@ -225,7 +226,10 @@ const [menuPc, menuPcNarrow] = menus(pcItems, [
   { line: 4, items: [{ words: "1280 x 720", tick: true }, { words: "1920 x 1080" }] },
   { line: 8, items: [{ words: "Remove my-mac" }] },
 ]);
-const [menuMac, menuMacNarrow] = menus(macItems, [{ line: 6, items: [{ words: "my-pc" }, { words: "my-laptop (offline)", grey: true }] }]);
+const [menuMac, menuMacNarrow] = menus(macItems, [
+  { line: 3, items: [{ words: "Built-in camera" }, { words: "My other camera" }] },
+  { line: 7, items: [{ words: "my-pc" }, { words: "my-laptop (offline)", grey: true }] },
+]);
 
 // The three steps of the product page. The words beside them say it all, so these have hardly any.
 const bar = (x: number, y: number, w: number, fill = "rule") => box(x, y, w, 7, fill, 3.5);

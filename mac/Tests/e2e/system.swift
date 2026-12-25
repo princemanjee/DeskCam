@@ -8,6 +8,7 @@ import ApplicationServices
 import DeskCamApp
 import DeskCamCore
 import ScreenCaptureKit
+import TestCameras
 
 /// One element of another app's screen, or one of its menu.
 struct Element {
@@ -114,7 +115,7 @@ let copyID = "io.github.princemanjee.deskcam.e2e"
 
 /// The app once more, in a process of its own: says what the picture of its window is like.
 @MainActor func runRemembered() async throws {
-    let engine = Engine(settings: UserDefaults(suiteName: "deskcam-e2e-system")!)
+    let engine = Engine(settings: UserDefaults(suiteName: "deskcam-e2e-system")!, cameras: TestCameras())
     let seen = Watcher()
     engine.feed.add(seen)
     let w = makeWindow(title: "DeskCam test, after a restart")
@@ -148,7 +149,7 @@ let copyID = "io.github.princemanjee.deskcam.e2e"
     try await runCopy(copy)
 
     print("the picture after a restart")
-    let engine = Engine(settings: settings)
+    let engine = Engine(settings: settings, cameras: TestCameras())
     engine.size = .hd1080
     engine.hideTitleBar = false
     var said = try await pictureAfterRestart()
@@ -230,7 +231,7 @@ func nameToSystem() -> String? {
 
 @MainActor func fullScreen(_ settings: UserDefaults) async throws {
     print("a full-screen window")
-    let engine = Engine(settings: settings)
+    let engine = Engine(settings: settings, cameras: TestCameras())
     let seen = Watcher()
     engine.feed.add(seen)
     let w = makeWindow(title: "DeskCam test, full screen")

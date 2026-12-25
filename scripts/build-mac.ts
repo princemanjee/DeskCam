@@ -66,7 +66,7 @@ if (process.argv.includes("--e2e")) {
   // One after the other: when two of them capture at once, macOS interrupts both.
   let worst = 0;
   const copy = await testCopy();
-  for (const args of [[], ["--send"], ["--receive"], ["--system", copy]]) {
+  for (const args of [[], ["--camera"], ["--send"], ["--receive"], ["--system", copy]]) {
     const p = Bun.spawn([join(bin, "e2e"), ...args], { stdout: "inherit", stderr: "inherit" });
     worst = Math.max(worst, await p.exited);
   }

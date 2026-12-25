@@ -31,11 +31,11 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 | A source is chosen while Receive is on | The source is shown and Receive is off. |
 | Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
-| A window blocks capture (DRM, password managers) | It is black. This is Windows policy. |
+| A window blocks capture (DRM, password managers) | It is black, also when it starts to block during a call. This is Windows policy. |
 
 ## A camera as the source
 
-Not built yet. Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
+Built on the Mac, not yet on Windows. Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
 
 ### On both
 
@@ -83,7 +83,7 @@ Audio, effects, overlays, scenes, more than one source at a time, recording, str
 
 The same picture as on Windows, without the camera: a menu bar app with a live preview.
 
-- **Pick a source** with Apple's picker, also while another source is shown. Cancelling keeps the source.
+- **Pick a source** with Apple's picker, also while another source is shown. Cancelling keeps the source. Or [choose a camera](#a-camera-as-the-source-on-the-mac).
 - **Follow the window**, hide its title bar (on by default, remembered; limits: see the README), black bars, 1280x720 (default) or 1920x1080 at 30 fps. While the other machine asks for pictures, it decides the size.
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
 - **About DeskCam** says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
@@ -115,7 +115,7 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 
 ### A camera as the source on the Mac
 
-Not built yet. The rules *On both* above apply.
+Built, but not yet tried with a real camera: [verification.md](verification.md). The rules *On both* above apply.
 
 - **The menu:** *Choose camera*, a submenu below *Choose window or monitor...*. It lists the cameras by name, with a check mark at the current one, or *No camera found*. A click shows that camera and opens the preview. A camera is known by its `uniqueID`.
 - **Permission** is asked at that click, and only if macOS has not asked before. Opening the menu, starting DeskCam, windows and monitors never ask. Until the answer, the source of before goes on.

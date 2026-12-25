@@ -228,13 +228,36 @@ Found and fixed: when a window left full screen, its title bar was in the pictur
 Found, and left as it is:
 
 - With the pointer at the top of the monitor, macOS slides the title bar over a full-screen window, also in the picture. DeskCam cuts it off, with the content under it. While it slides in, a strip of it was seen in three frames (0.1 s).
-- With a window chosen in Apple's picker, the panel behind macOS's purple menu bar icon did not name DeskCam. It named only RustDesk, which was recording the screen at the same time. So where a user finds *Stop Sharing* for DeskCam is not shown (O14).
+- With a window chosen in Apple's picker, the panel behind macOS's purple menu bar icon did not name DeskCam. It named only a remote desktop app, which was recording the screen at the same time. So where a user finds *Stop Sharing* for DeskCam is not shown (O14).
 
 Not explained:
 
 - **A black picture in full screen**, in one whole run of `e2e` shortly after midnight, also when the window was chosen again there. A run at 23:10 failed the same three checks, but what its picture was is not recorded; a pointer at the top of the monitor failed one of them too, which the test now allows for. Back as a window it was right. It did not come again in the whole runs after that (seven), nor in about ten of this part alone. While Mission Control was open, all pictures of that part were black too, but it was not seen open in that run. `e2e` now says what was in front and when the Mac was last used, should it come again.
 - *Stop Sharing* did nothing in two runs on 2026-12-24, when macOS was asking whether the terminal may go on recording the screen and the test pressed the button at once. It now waits until the panel is open. Which of the two it was is not known.
 - macOS does not always open its panel when it is asked, so the test asks up to three times.
+
+# The promises never shown on Windows: results, 2026-12-24
+
+The items N1 to N7 and N13 that [unfinished.md](unfinished.md) listed. All of it is in `bun run e2e`, with the test copy and its real camera, unless the line says otherwise. The owner's running DeskCam kept its process throughout, and the camera DLL is byte for byte the installed one.
+
+| Item | Date | Result | How it was shown |
+| --- | --- | --- | --- |
+| N1. A covered window | 2026-12-24 | Pass | Another window lay over all of the test window: 30 frames in a row still showed it whole, and what it drew under the cover was in the picture after 31 ms. |
+| N2. A window that blocks capture | 2026-12-24 | **Was broken in one case, fixed** | Black when it blocks from the start, with either of the two ways that Windows has. When a window began to block in the middle of a call with the second way (`WDA_EXCLUDEFROMCAPTURE`), Windows sent no more frames, and its last picture stayed on air. DeskCam now asks Windows whether the window blocks: black after 31 to 63 ms, and the picture is back after 62 to 94 ms when it stops. |
+| N3. A second app | 2026-12-24 | Pass | A second program opened the camera while the first was reading it: Windows refused it with `0xC00D3704`, and the first went on without a wrong frame. When the first had closed it, the second got its picture. |
+| N4. Notifications | 2026-12-24 | **Accepted by Windows, not seen on screen because *Do not disturb* was on** | Windows told DeskCam that each one was shown: when the source closed, when the sender was lost and when it stopped, and none for a window that closed while Receive was on. *Do not disturb* was on, and then Windows hides them at once; by the owner's decision, that setting was left as it was. With it off, the same test reads the words from the screen; that part has not run yet. |
+| N5. The resolution after a restart | 2026-12-24 | Pass | Three starts: 1280x720 at first, 1920x1080 after it was chosen, and 1280x720 again. Read from the camera each time. |
+| N6. `--uninstall` | 2026-12-24 | Pass, with the test copy's own ids | `DeskCam.exe --test-copy --install`, then `--uninstall`: its class in the registry, its DLL and its folder in Program Files came and went; its settings stayed. The owner's class and DLL were the same before and after. It is the same code with another class and folder; the camera itself was not removed, as every DeskCam shares it. **A loaded DLL was not tried:** the test for it was taken out of `tests/e2e_tests.cpp` and never run, because it rewrites the PC's whole system list of files to delete at the next restart (`PendingFileRenameOperations`). Until someone tries it by hand, the rename is untested. |
+| N7. No Tailscale | 2026-12-24 | Pass, with a stand-in for Tailscale | The process listened on no port at all, and the menu said *Cannot receive now* and *Black: Tailscale is not running or not connected.* When the stand-in answered again, it listened 1.9 s later. In `bun run check`: the same for no answer and for "Stopped", asked again after 3.0 s each time, and a connected machine is closed when the address goes away. |
+| N13. The Windows build | 2026-12-24 | Recorded | Windows 11 Pro 26H2, build 26300.10251. The results in this section are from it. |
+
+Before this, the tests skipped the search for Tailscale's address. Now they go through it, and only the address they listen on is another: 127.0.0.1.
+
+**`silence_on_either_side`** failed now and then (2 of 12 runs here) because of the test, not the receiver. The receiver pings after 100 ms of its own silence, but looks at its clock only when something arrives or 250 ms have passed. The test answered every ping and then also waited 100 ms, so the two missed each other by one tick of Windows' clock (16 ms), and a ping came only every 200 ms: five in a second was the most there could be, not one of ten. Now the test speaks every 20 ms and waits for a second with five pings in it, for at most 15 s. It still asks for five pings in one second and a connection that outlives the limit, and now also that silence is not closed too early. 24 runs at the same time all passed.
+
+**`a_refused_or_unanswered_machine_sends_nothing`** in `e2e` failed in one of the first three whole runs, and in none of 6 runs by itself. By the code, the question's window is gone a moment before the menu knows the answer, and the test read the menu once, at that moment. That was not seen happening. The tests now give the menu up to 3 s.
+
+Not tested: other apps' windows under a cover (some stop drawing then), a real app that blocks capture, the real Tailscale switched off, `--uninstall` while the camera service holds the DLL, and any older Windows build.
 
 # The Mac receives: Try it results, 2026-12-24
 
@@ -260,6 +283,30 @@ Also shown:
 Found on the way: after many test runs macOS gave pictures to only one capture on the whole Mac, and later to none. A small program without any code of DeskCam showed the same; single screenshots still worked. The cause is not known. Several test runs had crashed while they captured, which may have to do with it. After macOS's capture service (`replayd`) was restarted, with the owner's approval, everything worked again, also two captures at once. `e2e` no longer needs two captures at once.
 
 Not tested: a second computer, Windows as the sender, answering the question with the mouse (the test program pressed the buttons), real sleep, a relayed link, a monitor as the own source while receiving, and what receiving costs in processor time.
+
+# A camera on the Mac: Try it results, 2026-12-25
+
+Mac Studio, macOS 27.2.1. **No real camera was used, and macOS's real question for the permission was never shown.** This Mac has no camera, only two virtual ones of other programs, and using them needs a permission that only the owner can give. The steps ran in the real app in the test program, with its real menu, preview, encoder and connection. The cameras, and the answer to the question, were made up. `bun run check`: 111 Swift and 104 other tests pass, 25 of the Swift ones about cameras. `bun run e2e`: all 147 checks, with `main` merged in.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. Pick a camera: the preview shows it | Pass, with a made-up camera | `e2e --camera`: chosen in the menu, the preview opens, and its bar was seen moving in single pictures of the screen. A 640x480 picture is whole, with black bars. Pictures of the preview were looked at. |
+| 2. Send it to a test receiver | Pass, with a made-up camera | `e2e --camera`: it arrives, 30 frames in a second. The receiver sets the size, and switches the camera off and on. With the preview closed the camera stays on for the receiver. |
+| 3. Refuse the permission | Pass, with a made-up answer | `e2e --camera`: the real captured window stays, no camera goes on, and the menu and the preview say how to allow it. A window can be chosen as before. Allowed later, the camera comes without another question. |
+| 4. Take it away | Pass, with a made-up camera | `e2e --camera`: black here and at the receiver, *The camera was unplugged. Choose another source.*, frames and connection go on. |
+
+Also shown:
+
+- **Nobody looks, no camera:** minimised or closed, the preview switches the camera off, also when DeskCam does not send. A new choice with the preview closed does not switch the camera of before on again.
+- **No picture:** a camera that never gives one, or stops, has failed after its time (5 seconds; 0.4 in the tests). *Stop* and *Start* try it again.
+- **The format:** a test for each rule of the spec, on made-up lists of formats.
+- **The real list of cameras,** with DeskCam's own code in a small app of its own: 101 ms the first time, and macOS still said *not asked* afterwards. Opening a camera without the permission ended with *gives no picture*, and asked nothing.
+
+Found on the way: the message in the preview could not be read over a bright picture. It now has a dark background, and uses up to three lines.
+
+Not tested: opening a real camera, its real formats, mirroring, a real unplugging, a camera that another app uses, a phone as a camera, macOS's own question, and whether macOS asks again after each build.
+
+To try it with a real camera: `bun run build`, open `build/DeskCam.app`, **Choose camera**, click one, and answer macOS.
 
 # About on Windows: Try it results, 2026-12-24
 
@@ -292,3 +339,30 @@ Found on the way:
 - **The picker stopped presenting** on this Mac between the acceptance of 06:20 on 2026-12-25 and this run. Nothing in the code path changed. The earlier fix for this symptom was restarting macOS's capture service (`replayd`), with the owner's approval; that is filed as a decision for the owner, and nothing was restarted.
 - **One receive check flaked once:** in the first run, 1 of 62 pictures on the third machine was not this Mac's own window (the check counts any picture without blue). The second run had none. The picture was not kept, and the cause is not known.
 - A DeskCam process started on 24 December at 22:11 runs from `build/DeskCam.app` in this worktree. It is the owner's, and it was left alone.
+
+# Merge of `origin/main`, on 2026-12-25: check and e2e
+
+Mac Studio, macOS 27.2.1. The merge of `origin/main` into `fleet/cmd/P1.SS2.SH1.T2` (on top of `027f3a3`). `bun run check`: 98 Swift and 104 other tests pass. `bun run e2e`, 86 seconds: 168 checks pass and 2 fail. Both failures are the N12 picker checks (*the second time the picker opens*, and *macOS shows its panel for this app*), the same as before the merge. The receive, camera, send, N5 and full-screen checks all pass, and the receive check that flaked earlier passed again (62 of its own, 0 others).
+
+The N12 failure is still open; see *Promises on the Mac, on 027f3a3* above.
+
+# The shared code on Linux: Try it results, 2026-12-25
+
+L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/core` and its tests, in an Ubuntu 26.04 container on the Mac Studio (compiler 15.2, Bun 1.5.0).
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. `bun run linux:check` on the Mac passes, with every sample | Pass | On ARM: 17 tests of `core_tests`, 10 of `protocol_tests` and 104 others. The C++ reader and the one in TypeScript both read every sample. |
+| 2. `bun run check` on Windows passes as before | **Not shown** | This work was done on the Mac, without access to a Windows computer. |
+
+Also shown:
+
+- **The check can fail.** Before `identity.cpp` was changed, the build stopped at `sscanf_s`. With one letter added to the expected text of one sample, `linux:check` ended with an error.
+- **x86-64:** the same tests pass in a container for that processor, which the Mac imitates. `linux:check` itself uses the Mac's own kind, ARM.
+- **The Windows part of `src/core` and all of `core_tests`** compile and link with a Windows compiler on Linux, which is not the one that DeskCam is built with. They were not run.
+- **The Mac:** `bun run check` passes, 86 Swift and 104 other tests.
+- No container or image of these runs is left. Docker's build cache is, and makes the next run quick.
+
+The check for an address in Tailscale's range is now written without `sscanf_s`. It is a little stricter: a space or a plus sign before a number is refused. New cases in `protocol_tests` cover that.
+
+Not shown: anything on Windows, so also whether the camera DLL is still byte for byte the same after `src/core` got its own CMake target. If it is not, DeskCam asks for the setup once more. Also not shown: a real Linux computer, and another Linux than Ubuntu 26.04.

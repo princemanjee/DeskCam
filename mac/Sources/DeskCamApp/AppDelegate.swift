@@ -10,6 +10,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     public let receiver: FeedReceiver
     private let sendMenu: SendMenu
     private let receiveMenu: ReceiveMenu
+    private let cameraMenu: CameraMenu
     private var question: QuestionPanel?
     private lazy var preview = PreviewWindow(engine: engine)
     private var item: NSStatusItem!
@@ -18,17 +19,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     public override convenience init() {
         let tailscale = Tailscale(find: Self.findTailscale)
-        self.init(engine: Engine(), tailscale: tailscale, sender: FeedSender(tailscale: tailscale),
-                  receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines()))
+        let cameras = SystemCameras()
+        self.init(engine: Engine(cameras: cameras), tailscale: tailscale, sender: FeedSender(tailscale: tailscale),
+                  receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines()), cameras: cameras)
     }
 
-    /// For tests, with their own settings, machines and way to them.
-    public init(engine: Engine, tailscale: Tailscale, sender: FeedSender, receiver: FeedReceiver) {
+    /// For tests, with their own settings, cameras, machines and way to them.
+    public init(engine: Engine, tailscale: Tailscale, sender: FeedSender, receiver: FeedReceiver, cameras: Cameras) {
         self.engine = engine
         self.sender = sender
         self.receiver = receiver
         sendMenu = SendMenu(tailscale: tailscale, sender: sender)
         receiveMenu = ReceiveMenu(receiver: receiver)
+        cameraMenu = CameraMenu(cameras: cameras)
     }
 
     /// Tailscale's command on this Mac.
@@ -71,6 +74,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             self?.follow()
             if isOn { self?.preview.show() }
         }
+        cameraMenu.onChoose = { [weak self] in self?.use($0) }
+        cameraMenu.onRefused = { [weak self] in
+            self?.problem = CameraMenu.refusal
+            self?.show()
+            self?.preview.show()
+        }
         let events = NSWorkspace.shared.notificationCenter
         events.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
         events.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
@@ -83,9 +92,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         let sending = sender.current, receiving = receiver.current
         preview.isReceiving = receiving.isOn
         engine.sentSize = sending.wanted
-        // While Receive is on, nobody sees the own source here.
-        let isSeenHere = !receiving.isOn && (preview.isShown || !sending.isOn)
-        engine.isWanted = sending.wanted != nil || isSeenHere
+        engine.isWanted = isWanted(isCamera: engine.camera != nil, isShown: preview.isShown)
         askForPicture()
         ask(receiving)
         let isBusy = sending.isOn || receiving.isOn
@@ -97,6 +104,24 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             activity = nil
         }
         show()
+    }
+
+    /// Whether the source has to be captured. While DeskCam does not send, a window is captured also with the preview
+    /// closed. A camera is not: its light would be on for nobody.
+    private func isWanted(isCamera: Bool, isShown: Bool) -> Bool {
+        let sending = sender.current
+        // While Receive is on, nobody sees the own source here.
+        let isSeenHere = !receiver.current.isOn && (isShown || (!isCamera && !sending.isOn))
+        return sending.wanted != nil || isSeenHere
+    }
+
+    /// Shows the camera, and opens the preview.
+    private func use(_ camera: Camera) {
+        problem = nil
+        // The preview comes after it, or the camera of before could go on again for a moment.
+        engine.choose(camera, isWanted: isWanted(isCamera: true, isShown: !NSApp.isHidden))
+        preview.show()
+        follow()
     }
 
     /// The picture of another machine is wanted in the size chosen here, while the preview is shown.
@@ -141,6 +166,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         menu.addItem(withTitle: status, action: nil, keyEquivalent: "").isEnabled = false
         menu.addItem(.separator())
         add(menu, "Choose window or monitor...", #selector(choose))
+        cameraMenu.add(to: menu, current: engine.camera)
         add(menu, "Show preview", #selector(showPreview))
         if isOn {
             add(menu, "Stop", #selector(stop))
@@ -181,6 +207,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             SCContentSharingPicker.shared.isActive = true
             SCContentSharingPicker.shared.present()
         }
+    }
+
+    /// What was picked in Apple's picker. Public for tests, which cannot press its buttons.
+    public func use(_ filter: SCContentFilter) {
+        problem = nil
+        cameraMenu.forget()
+        engine.choose(filter)
+        preview.show()
+        follow()
     }
 
     @objc private func showPreview() { preview.show() }
@@ -234,8 +269,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 extension AppDelegate: SCContentSharingPickerObserver {
     nonisolated public func contentSharingPicker(_ picker: SCContentSharingPicker, didUpdateWith filter: SCContentFilter, for stream: SCStream?) {
         Task { @MainActor in
-            engine.choose(filter)
-            preview.show()
+            use(filter)
         }
     }
 
