@@ -44,8 +44,8 @@ expect "its version" "$(field Version)" "${version/-/\~}"
 dpkg --compare-versions "$(field Version)" le "${version%%-*}" || { echo "FAIL  $(field Version) is newer than ${version%%-*}"; failed=1; }
 
 depends=$(field Depends)
-# The camera module, for either kernel line. An up-to-date kernel brings its own, which only the third name tells.
-has "it asks for the camera module" "$depends" "linux-modules-v4l2loopback-generic | linux-modules-v4l2loopback-generic-hwe-26.04 | v4l2loopback-modules | v4l2loopback-dkms"
+# The camera module, for either kernel line. An up-to-date kernel brings its own, which has the third name too.
+has "it asks for the camera module" "$depends" "linux-modules-v4l2loopback-generic | linux-modules-v4l2loopback-generic-hwe-26.04 | v4l2loopback-dkms,"
 # The program loads this one by itself, so that no list of its libraries has it. Without it there is no window on Wayland.
 has "it asks for Qt's part for Wayland" "$depends" libqt6waylandclient6
 for library in libqt6widgets6 libqt6dbus6 libpipewire-0.3-0 libopenh264-8 libyuv0 libxcb-composite0; do

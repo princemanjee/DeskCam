@@ -38,10 +38,11 @@ set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA ${here}/postinst ${here}/postrm)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 # The camera module, signed by Ubuntu, for the kernel line that the computer has. The first two names bring the newest
-# kernel of their line with them. An up-to-date kernel already has its module, and then the third name is true and
-# nothing more is installed. The last one compiles it, where there is no signed one: on ARM.
-string(JOIN " | " module linux-modules-v4l2loopback-generic linux-modules-v4l2loopback-generic-hwe-26.04
-  v4l2loopback-modules v4l2loopback-dkms)
+# kernel of their line with them. Every signed module also calls itself v4l2loopback-dkms, so on an up-to-date kernel,
+# which has its module, nothing more is installed. The package of that name compiles it, where there is no signed one: on
+# ARM. Not v4l2loopback-modules, which only modules call themselves: on ARM, apt then installs the kernel of another
+# computer to get one.
+string(JOIN " | " module linux-modules-v4l2loopback-generic linux-modules-v4l2loopback-generic-hwe-26.04 v4l2loopback-dkms)
 # Qt's part for Wayland is loaded by Qt itself, so the list of libraries does not have it.
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6waylandclient6, ${module}")
 include(CPack)

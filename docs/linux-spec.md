@@ -361,10 +361,10 @@ Done in L2: `protocol.md`, section 3, tells the sender to list machines whose `O
 
 Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the desktop file, icon, module options and notices.
 
-`Depends`: the libraries, found by CPack, `libqt6waylandclient6`, and `linux-modules-v4l2loopback-generic | linux-modules-v4l2loopback-generic-hwe-26.04 | v4l2loopback-modules | v4l2loopback-dkms`.
+`Depends`: the libraries, found by CPack, `libqt6waylandclient6`, and `linux-modules-v4l2loopback-generic | linux-modules-v4l2loopback-generic-hwe-26.04 | v4l2loopback-dkms`.
 
 - **`libqt6waylandclient6`** has Qt's part for Wayland. Qt loads it by itself, so CPack does not find it, and Qt's other packages do not bring it.
-- **`v4l2loopback-modules`** is what every signed module calls itself too. An up-to-date kernel of either line brings its own module, and then nothing more is installed. Without this name, a computer on the second line would get a kernel of the first line beside its own as soon as the two differ: the first two packages bring their kernel with them.
+- **`v4l2loopback-dkms`** is what every signed module calls itself too. An up-to-date kernel of either line brings its own module, and then nothing more is installed. Not `v4l2loopback-modules`, their other name: on ARM, where only kernels for special computers have a signed module, `apt` then installed such a kernel (tried).
 - The version 0.9.0-beta.1 is written `0.9.0~beta.1`, which is older than 0.9.0. With a `-` it would be newer.
 
 - After installing: `modprobe v4l2loopback`. If that fails, the package still installs, and DeskCam says what to run.

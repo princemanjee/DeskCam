@@ -37,6 +37,9 @@ install)
   ok "apt install $2"
   grep '^DeskCam: ' "$log" || true
   [ "$(dpkg-query --show --showformat='${Status}' deskcam)" = "install ok installed" ] || fail "the package is not all there"
+  # A newer one of the same kind may come with the module, but not one that is made for other computers.
+  others=$(ls /lib/modules | grep -v -- "-$(uname -r | sed 's/.*-//')\$" || true)
+  [ -z "$others" ] || fail "it brought another kind of kernel" "$others"
   echo "      kernel $(uname -r); kernels before: $(xargs <<< "$kernels"); now: $(ls /lib/modules | xargs)"
   ;;
 use)
