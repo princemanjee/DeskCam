@@ -170,7 +170,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 ## Tags to fork from
 
-Proposals only; none was created. Each is the first commit on `main` with the whole feature.
+Created on 2026-12-25, in Task P3.SS1.SH1.T2. Each is the first commit on `main` with the whole feature.
 
 | Tag | Commit | What you get |
 | --- | --- | --- |
