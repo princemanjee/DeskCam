@@ -1,0 +1,556 @@
+# DeskCam for Linux, first version
+
+**A proposal. Nothing is built.** The owner approves the [breakdown](#breakdown) first. The choices in short: [ADR 8](adr/0008-linux-app.md).
+
+DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
+
+"Tried" means tried on 24 December 2026 for this document: [what was tried](#what-was-tried). Numbers in brackets lead to the [sources](#sources).
+
+- [What it does](#what-it-does)
+- [What it runs on](#what-it-runs-on)
+- [Choices and reasons](#choices-and-reasons)
+- [How to build each part](#how-to-build-each-part)
+- [Tests](#tests)
+- [What was tried](#what-was-tried)
+- [Not confirmed](#not-confirmed)
+- [Breakdown](#breakdown)
+- [For the owner to decide](#for-the-owner-to-decide)
+- [Sources](#sources)
+
+## What it does
+
+### The window
+
+One window, *DeskCam*, with a line that says what is shown, the live preview and two buttons: **Choose window or monitor...** and **Menu**. It opens at the start. Closing it leaves DeskCam in the tray. On a desktop without a tray, closing it quits.
+
+### The menu
+
+The tray icon and the **Menu** button show the same menu:
+
+| Item | What it does |
+| --- | --- |
+| Grey line | What is shown now, or why the picture is black |
+| **Choose window or monitor...** | Wayland: the desktop's own dialog. X11: our list, monitors first, then windows. |
+| **Choose camera** | A submenu with the installed cameras, or *No camera found* |
+| **Show preview** | Opens the window |
+| **Stop camera** / **Start camera** | Takes the camera away from call apps, or brings it back with the same source |
+| **Resolution** | 1280 x 720 (default) or 1920 x 1080, at 30 pictures a second. Remembered. |
+| **Hide title bar** | X11: on by default, remembered. Wayland: grey, *Hide title bar (not possible on Wayland)*. |
+| **Send to** / **Stop sending** | The owner's computers; one that is off is grey |
+| **Receive from my machines** | Off at every start |
+| **Allowed machines** | Removes a machine that was allowed. Only there when one was. |
+| **About DeskCam** | The words of [about.md](about.md), the version and the link |
+| **Quit** | Ends DeskCam |
+
+Send and Receive follow [protocol.md](protocol.md) without exception. Both are off at every start, also after a crash. While DeskCam sends, the icon has an arrow.
+
+DeskCam may send and receive at the same time, but **never sends on a picture that it received**. The other machine then gets this computer's own source, or black.
+
+### At the edges
+
+| Case | Result |
+| --- | --- |
+| The source window closes, or the desktop's *stop sharing* is used | Black. The menu and a notification ask for another source. |
+| The source window is minimised | The last picture stays |
+| The dialog is cancelled | The source of before goes on |
+| No app reads the camera, the window is closed and nobody asks for pictures | Nothing is captured, and an installed camera is off |
+| The resolution is changed while an app reads the camera | It changes when the app stops reading. The menu says so. |
+| Two apps open the camera | The second is refused |
+| DeskCam quits while an app reads the camera | Black |
+| DeskCam crashes while an app reads the camera | Black after 1 second |
+| The camera device is missing | DeskCam starts, says which command installs it, and can still preview, send and receive into the window |
+| DeskCam is started twice | The running copy opens its window |
+| The computer goes to sleep | Connections close with reason 9. A sender tries again after waking. |
+| A camera is unplugged, busy or without a picture | As [on the Mac](spec.md#a-camera-as-the-source-on-the-mac): black, and the menu says why |
+| Tailscale is not running | As on Windows: nothing listens, and DeskCam looks again every 3 seconds |
+
+**Not in this version:** sound, effects, more than one source, recording, start at login, encoding on the graphics card, other distributions, ARM computers.
+
+## What it runs on
+
+| | First version | Why |
+| --- | --- | --- |
+| Distribution | **Ubuntu 26.04 LTS** | Its own kernel packages have the loopback module, signed. [1] |
+| Desktops | **GNOME** and **KDE Plasma** on Wayland, **Xfce** on X11 | GNOME there has no X11 any more. [2] Xfce still runs on X11 [2], and only there can a title bar be hidden. |
+| Processor | **x86-64** | The signed module exists only for it. On ARM it has to be compiled on the computer (tried: it compiles and works). |
+| From others | [Tailscale](https://tailscale.com), only for Send and Receive | [protocol.md](protocol.md) |
+
+The code must also compile and pass its tests on ARM, because the containers on the Mac are ARM. That is a test, not a promise to users.
+
+Versions there, read from its packages: kernel 7.0, `v4l2loopback` 0.15.3, PipeWire 1.6.2, portal 1.21.1, Qt 6.10.2, OpenH264 2.6.0, compiler 15.2.
+
+**Later, not now.** Debian 13 has every library. Its loopback module is compiled on the computer. Fedora has no loopback module of its own, and its browser takes cameras from PipeWire. [3] Ubuntu 24.04 has version 0.12.7 of the module, which is too old.
+
+## Choices and reasons
+
+### 1. How a window or monitor is captured
+
+**Wayland: the ScreenCast portal.** The desktop shows its own dialog, and the user's pick is the permission. The picture comes as a PipeWire stream. [4] GNOME and Plasma both offer windows and monitors. [5] No administrator, and no list of our own.
+
+**X11: our own capture.** The Composite extension keeps the whole content of a window in a pixmap, also while it is covered. [6] Tried: a covered window came out complete, without its title bar. The portal is no way here: the two portals for such desktops in Ubuntu 26.04 (`gtk` and `xapp`) do not list ScreenCast in their own files.
+
+Turned down: the interfaces of each single desktop. Each works on one desktop only.
+
+### 2. How the camera is offered
+
+| | Kernel loopback device | PipeWire camera |
+| --- | --- | --- |
+| Seen by browsers | **Yes, by default** | Only behind a switch. It is off in both large engines, read in their source on 24 December 2026. [7] [8] |
+| Seen by other call apps | Those that read `/dev/video*`, the usual way | Those written for it |
+| Administrator | **Once**, to install the package | Never |
+| Tells us that an app reads it | Yes, by an event (tried) | Yes |
+
+**The kernel device**, because the camera must be seen. It needs `exclusive_caps=1`: one engine leaves out every device that also says that it takes pictures in. [8] With it, the device says "camera" only while DeskCam holds it.
+
+Its weak side: PipeWire lists the device only if it was a camera when the session began. Tried: a device that DeskCam opened later was not listed, also after a change event. It is a known open problem. [9] So an app that takes cameras from PipeWire may not show DeskCam.
+
+### 3. Hide title bar
+
+- **X11: known.** The window manager draws the bar around the app's window, and DeskCam takes only the app's window. The bar's height is in `_NET_FRAME_EXTENTS`. [10]
+- **X11, apps that draw their own bar: not known.** The bar stays. Only the shadow is cut, by `_GTK_FRAME_EXTENTS`.
+- **Wayland: not known.** The portal says the size and type of a stream, not which window it is or where its content starts. [4] Tried on GNOME: the title bar is part of the picture, for both kinds of apps.
+
+Turned down: guessing from the picture. A wrong guess cuts content.
+
+### 4. H.264
+
+**OpenH264**, for both directions. It is in Ubuntu [11] and has a BSD licence. Tried on an ARM container on the Mac, one thread:
+
+| | 1280x720 | 1920x1080 |
+| --- | --- | --- |
+| Encoding one picture | 1.9 ms | 4.0 ms, 8.5 at worst |
+| Decoding what it encoded | 1.1 ms | 2.1 ms |
+| Decoding a High profile stream from the Mac's encoder | | 6.3 ms, 13.8 at worst |
+
+A picture has 33 ms. What it encoded passed every check of `CheckPicture` in `src/core`, and hit 6 and 10 Mbit/s.
+
+**It holds each picture back until the next one** for Main and High streams, which the Mac sends. Tried: 90 pictures in, 89 out, each one late. Calling `FlushFrame` after a picture that gave no output cured it: 90 out, none late.
+
+Its own description promises only Baseline. [12] That it decodes Main and High is from the trial.
+
+Turned down:
+
+- The graphics card's encoder. It depends on the driver, cannot be tested in a container, and the speed is not needed.
+- The larger codec library in Ubuntu. It is built with `--enable-gpl` (read in the library itself), so DeskCam with it would have to follow the GPL.
+
+### 5. The tray
+
+**Qt's `QSystemTrayIcon`.** It speaks the D-Bus tray protocol that all three desktops can show. [13] [14]
+
+| Desktop | Tray |
+| --- | --- |
+| GNOME on Ubuntu | Yes: Ubuntu installs the extension for it with its desktop [15] |
+| GNOME elsewhere | Only after installing that extension |
+| KDE Plasma | Yes, built in |
+| Xfce | Yes, *Notification Area* in the panel [16] |
+
+Without a tray everything is in the window, so nothing is lost.
+
+### 6. Language, and what is shared
+
+**C++20, in `linux/`, with `src/core`.** Tried with the Linux compiler:
+
+| File in `src/core` | On Linux |
+| --- | --- |
+| `geometry`, `crop`, `json`, `feed_protocol` | Compile as they are |
+| `identity` | One line: `sscanf_s` exists only on Windows. With it changed, all 10 tests of `protocol_tests` pass, with every sample. |
+| `frame_channel`, `title_strip`, `camera_ids.h` | Windows only. Not built. |
+
+Nothing in `src/app` is shared. It is made of Windows interfaces. The timing rules of the sender and receiver are copied by reading `src/app/receiver.cpp` and `mac/Sources/DeskCamCore/FeedSender.swift`. What the Windows sender (P6.SS1.SH1.T1) puts into `src/core` is used as it is.
+
+### 7. Package
+
+**A `.deb`**, made by CPack [17], built in a container, attached to a release by hand. It can depend on the kernel module and carry its options. A sandboxed package cannot install a kernel module, and does not see the `tailscale` command.
+
+### 8. Licences
+
+DeskCam is to be MIT. It links all libraries dynamically, from Ubuntu's packages, and ships none of them.
+
+| Library | For | Licence | Beside MIT |
+| --- | --- | --- | --- |
+| Qt 6 (Core, Gui, Widgets, DBus) | Windows, tray, D-Bus | LGPL 3 [18] | Yes, linked dynamically, with a notice. No Qt module that is GPL only. |
+| PipeWire client | Screen on Wayland, cameras | MIT [19] | Yes |
+| libxcb, with composite, shm, randr, xfixes | Screen on X11 | MIT style | Yes |
+| libyuv | Scaling, camera formats | BSD, 3 clauses | Yes |
+| OpenH264 | H.264 | BSD, 2 clauses [12] | Yes. **Patents:** its maker covers the fees only for its own download [20], not for Ubuntu's build. |
+| `v4l2loopback` | The camera | GPL 2 or later [21] | Yes: a separate kernel module that we neither ship nor link. Do not copy its header; write the one event number we need. |
+
+The package lists them in `/usr/share/doc/deskcam/copyright`. This is a reading of the licences, not legal advice.
+
+## How to build each part
+
+### Files
+
+```
+linux/CMakeLists.txt
+linux/src/main.cpp          start, one running copy
+linux/src/menu.cpp          tray, menu, window, About
+linux/src/engine.cpp        which source, who needs it, 30 pictures a second
+linux/src/composer.cpp      scaling, black bars, BGRA to I420
+linux/src/loopback.cpp      the camera device
+linux/src/portal.cpp        the ScreenCast dialog
+linux/src/pw_stream.cpp     PipeWire: screen and cameras
+linux/src/x11_capture.cpp   windows and monitors on X11
+linux/src/h264.cpp          OpenH264, both ways
+linux/src/tailscale.cpp     runs the command
+linux/src/sender.cpp  linux/src/receiver.cpp
+linux/tests/                tests, the made-up portal, the test sender
+linux/package/              desktop file, icon, module options, notices
+linux/Dockerfile  linux/vm.yaml
+scripts/build-linux.ts      started by scripts/build.ts on Linux, as build-mac.ts is on the Mac
+```
+
+`src/core` gets a CMake target of its own that both systems use. The root `CMakeLists.txt` stays for Windows.
+
+Application id and name of the desktop file: `io.github.princemanjee.deskcam`, as on the Mac.
+
+### The path of a picture
+
+```
+source (BGRA)  > composer > I420, BT.709, video range > loopback device
+                                                      > preview
+                                                      > OpenH264 > other machine
+other machine  > OpenH264 > I420 ---------------------> loopback device, preview
+```
+
+- **I420 everywhere.** The encoder takes it, the decoder gives it, and the device takes it as `YU12`. A received picture needs no conversion.
+- Scale with libyuv (`ARGBScale`, `kFilterBox`). Its public conversion from BGRA uses BT.601, so write the BT.709 one ourselves. With R, G and B from 0 to 1: `L = 0.2126 R + 0.7152 G + 0.0722 B`, `Y = 16 + 219 L`, `Cb = 128 + 224 (B - L) / 1.8556`, `Cr = 128 + 224 (R - L) / 1.5748`. Cb and Cr take the mean of 2x2 pixels.
+- `FitRect` gives the black bars.
+- Each way out has its own size: the device its own, the sender the one that CAMERA asks for.
+- **A source is on only while one way out needs it:** an app reads the camera, the window is shown and not minimised, or the other machine asks for pictures.
+
+Threads: Qt's main thread has the menu and D-Bus, `pw_thread_loop` has PipeWire, one thread makes 30 pictures a second, one each sends and receives. They hand over the newest picture only. Nothing queues.
+
+### The camera device
+
+Module options, in `/usr/lib/modprobe.d/deskcam.conf`:
+
+```
+options v4l2loopback devices=1 video_nr=60 exclusive_caps=1 card_label=DeskCam
+```
+
+and `v4l2loopback` in `/usr/lib/modules-load.d/deskcam.conf`. The number 60 leaves the low ones to real cameras.
+
+1. Find the device: the `/dev/video*` whose `VIDIOC_QUERYCAP` says driver `v4l2 loopback` and card `DeskCam`. Never go by the number. The logged-in user may open it, by a rule of the system. [22]
+2. Set `V4L2_PIX_FMT_YUV420`, the size and `V4L2_COLORSPACE_REC709` with `VIDIOC_S_FMT` on the output side, and 1/30 with `VIDIOC_S_PARM`. Then write one black picture with `write()`. From then on call apps see a camera.
+3. **The black picture for a crash:** set the control `timeout_image_io` to 1, open the device a second time, set the same format, take one output buffer with `VIDIOC_REQBUFS` and `mmap`, fill it with black, `VIDIOC_QBUF`, close. Then set the control `timeout` to 1000. Look the controls up by name. A plain `write()` is refused here, and without this step the picture turns green, because all zeros is green.
+4. **Who reads:** subscribe to event `V4L2_EVENT_PRIVATE_START + 0x08E00001` with `V4L2_EVENT_SUB_FL_SEND_INITIAL`. Its first 32 bits are 1 while an app reads, else 0. Wait with `poll` and `POLLPRI`. It also comes when the reading app is killed.
+5. While an app reads, write 30 pictures a second, also when nothing changed. Otherwise write nothing.
+6. **Another size:** only while nobody reads: close, open, set the format again. While an app reads, `VIDIOC_S_FMT` fails. Until then the old size stays, and CAMERA names it to the sender.
+7. **Stop camera** and Quit: write one black picture, then close.
+
+If no such device exists, say: *The DeskCam camera is not installed. Run* `sudo apt install linux-main-modules-v4l2loopback-$(uname -r)`, *then restart.* If the module is loaded with a camera of another name, say that another program uses it, and change nothing.
+
+### Wayland
+
+In this order, with Qt's D-Bus on the session bus, service `org.freedesktop.portal.Desktop`:
+
+1. Once at the start: `org.freedesktop.host.portal.Registry.Register` with the application id. [23] If it is missing, go on.
+2. `ScreenCast.CreateSession`.
+3. `SelectSources`: `types` 3 (monitor and window) within `AvailableSourceTypes`, `multiple` false, `cursor_mode` 2 (the pointer is in the picture) if `AvailableCursorModes` has it, no `persist_mode`: the source is not remembered after a restart, as on Windows.
+4. `Start`. Response 0 has the stream, 1 is a cancel. Keep the old session until the new one has its first picture, then close it with `Session.Close`.
+5. `OpenPipeWireRemote`, then `pw_context_connect_fd`. Connect to `pipewire-serial` by `PW_KEY_TARGET_OBJECT` when the stream has it, else to the node number. [4]
+
+Each call answers by the `Response` signal of a `Request`. Subscribe before calling, with a `handle_token` of our own.
+
+The stream:
+
+- Ask for `BGRA`, then `BGRx`, any size, rate 0/1, `maxFramerate` 30/1.
+- Buffers: `MemFd` and `MemPtr` only, with `PW_STREAM_FLAG_MAP_BUFFERS`. Then no graphics card code is needed.
+- **Ask for `SPA_META_VideoCrop` and use it.** On GNOME the stream of a window is as large as its monitor, and only the crop says where the window is.
+- **Cut the shadow.** In `BGRA` the shadow is not opaque. From the middle of each side of the crop, go inwards to the first pixel with alpha 255. If a line has none, do not cut that side.
+- The size can change at any time: read the format again at every `param_changed`.
+- Nobody needs the source: `pw_stream_set_active(false)`. The session stays, so no dialog comes again.
+- A still window sends no pictures. Keep the last one.
+- **Gone:** the `Closed` signal of the session, or the stream in state error.
+
+### X11
+
+Used when Qt runs on `xcb` and `XDG_SESSION_TYPE` is not `wayland`.
+
+- **List:** `_NET_CLIENT_LIST` of the root window with `_NET_WM_NAME`, without our own window. Monitors from RandR 1.5.
+- **Window:** `RedirectWindow` with `Automatic`, then `NameWindowPixmap`. [6] Name it again after every `ConfigureNotify` with a new size and every `MapNotify`. Read it with `ShmGetImage` 30 times a second.
+- **Hide title bar on:** the app's window. Cut `_GTK_FRAME_EXTENTS` if it is there. **Off:** the window manager's frame, which is the ancestor directly below the root.
+- **Monitor:** `ShmGetImage` of the root window, at the monitor's place.
+- **Pointer:** from XFixes, drawn into the picture.
+- `UnmapNotify` is a minimised window: the last picture stays. `DestroyNotify`: gone.
+- A window can vanish between any two calls. Every X error is a normal answer, never an exit.
+
+### Installed cameras
+
+The rules are those of [the spec](spec.md#on-both), format order included.
+
+- Connect to the user's PipeWire. The registry lists nodes with `media.class` `Video/Source`; name them by `node.description`, know them by `object.serial`.
+- Leave out our own by its name, as in the spec, and also when `api.v4l2.path` is our device. PipeWire writes it `DeskCam (V4L2)`.
+- Read the formats from `EnumFormat` of the node. Take raw `YUY2`, `NV12`, `I420`, `BGRx` and `MJPG`. libyuv makes BGRA of each. Then it is a source like any other, not mirrored.
+- The node goes away in the registry: unplugged. Stream error, or 5 seconds without a picture: *gives no picture*.
+- No permission question: the app is not sandboxed.
+
+### Send and receive
+
+All of [protocol.md](protocol.md), with these answers for Linux:
+
+| | |
+| --- | --- |
+| The command | `/usr/bin/tailscale`, where Tailscale's package puts it, by `QProcess` without a shell, 5 seconds |
+| Rights | An ordinary user may ask `status` and `whois`. [24] Tried with 1.106.3 without a login: `status` answers, and `whois` for an unknown address ends with exit code 1, as on Windows. |
+| Firewall | Nothing to do: Tailscale lets in what comes over its own network card. [25] |
+| Bytes that wait in the send buffer | `ioctl(SIOCOUTQ)`. It counts what is on the wire too, like the Mac's number. |
+| Sleep | `PrepareForSleep` of `org.freedesktop.login1`, with a `delay` inhibitor for `sleep`. [26] Send CLOSE 9, then close the inhibitor. After waking, check the identity again. |
+| Own name in the other's list | Tailscale calls these machines `linux` |
+
+**Encoder:** `CAMERA_VIDEO_REAL_TIME`, `RC_BITRATE_MODE`, one layer, one slice, one thread, `uiIntraPeriod` 0, no frame skip, no scene change detection, `CONSTANT_ID`, BT.709 and video range in the stream. A key frame on request with `ForceIntraFrame(true)`. A new bit rate with `ENCODER_OPTION_BITRATE`. The bit rate follows the rules of `BitRate.swift`.
+
+**Decoder:** no error concealment. Call `DecodeFrameNoDelay`, and when it gives no picture, `FlushFrame` at once. Only after `CheckPicture`.
+
+**Receive into the camera** at the size of the device. "In use" is 1 while an app reads the camera or the window is shown and not minimised.
+
+### Change for every DeskCam
+
+`protocol.md`, section 3, tells the sender to list machines whose `OS` is `windows` or `macOS`. It must say `linux` too, and the Windows and Mac apps must do it. The messages do not change, so the version stays 1. Until then a Linux machine can send to the others, but none can send to it.
+
+### Settings
+
+`QSettings("DeskCam", "DeskCam")`, in `~/.config/DeskCam/`: `Height`, `HideTitleBar`, and `AllowedMachines` with `StableID`, `UserID` and name for each. The source and the two switches are never stored.
+
+**One running copy:** the D-Bus name `io.github.princemanjee.deskcam`. A second start calls `Show` on it and ends.
+
+**Test copy:** `deskcam --test-copy`, as on Windows: another D-Bus name, another settings file, the device `DeskCam test copy`, `127.0.0.1` in place of Tailscale. The normal app never does that.
+
+### Package
+
+Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the desktop file, icon, module options and notices.
+
+`Depends`: the libraries, found by CPack, and `linux-modules-v4l2loopback-generic | linux-modules-v4l2loopback-generic-hwe-26.04 | v4l2loopback-dkms`.
+
+- After installing: `modprobe v4l2loopback`. If that fails, the package still installs, and DeskCam says what to run.
+- After removing: the module is unloaded if nobody uses it. The settings stay.
+- Ubuntu has two kernel lines, and the module must be of the line that runs. The builder tries both.
+
+## Tests
+
+| Where | What it shows |
+| --- | --- |
+| **Container on the Mac** (`bun run check` inside it) | All samples; composer; encoder and decoder against each other and `CheckPicture`; sender and receiver on 127.0.0.1; X11 capture with an invisible X server and a window manager; the Wayland path with a made-up portal and a PipeWire test source; an installed camera, also from PipeWire |
+| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window with its crop and shadow; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
+| **A real Linux computer, x86-64** | Everything in the next list |
+
+A container cannot have the camera: Docker's kernel is built without any video device support (tried). Both kinds run on the Mac, and nothing appears on the owner's screen.
+
+**Needs a real computer:**
+
+1. The signed module with Secure Boot on, and after a kernel update.
+2. The real dialog, and the tray, on GNOME, Plasma and Xfce.
+3. A window that is moved, resized, covered and minimised on Plasma, and with a display scale of 125 % and more.
+4. A real webcam: its light, its formats, unplugging.
+5. A real call app and both browsers, installed the way Ubuntu installs them.
+6. Send and receive with the owner's real Windows PC and Mac, for a minute each way.
+7. Real sleep and waking.
+8. What it costs in processor time on x86-64.
+
+The owner's Tailscale network has no Linux machine today. See [question 2](#for-the-owner-to-decide).
+
+## What was tried
+
+On 24 December 2026, in an Ubuntu 26.04 container and an Ubuntu 26.04 virtual machine (kernel 7.0, ARM) on the Mac. Both were deleted afterwards. No app was built.
+
+| Tried | Result |
+| --- | --- |
+| `src/core` with the Linux compiler | As in [choice 6](#6-language-and-what-is-shared) |
+| OpenH264 with the samples, both sizes, and a stream of the Mac's encoder | As in [choice 4](#4-h264) |
+| The loopback device, one writer, readers that come and go | Seen as output only, then as camera only once written to. One reader at a time; the second gets *busy*. The event came at every start, stop and kill. A size change failed while someone read, and worked otherwise. |
+| The writer dies while someone reads | After 1 second the prepared black picture. Without it, zeros, which is green. |
+| PipeWire and that device | A device written to before the session was listed, the other never |
+| GNOME 50 without a screen, two real windows, asked directly and not through the portal | Plain memory buffers work. Crop of 750x570 for a window of 700x520: 25 pixels of shadow on each side, not opaque. The title bar is in the picture. Closing the window ends the stream. |
+| X11 with an invisible server, a covered window | Its exact content without the title bar; `_NET_FRAME_EXTENTS` said 18 pixels |
+| The kernel of Docker on the Mac | `CONFIG_MEDIA_SUPPORT is not set` |
+
+## Not confirmed
+
+Try these first:
+
+- **The portal's dialog itself.** It needs a person's click. Only the stream behind it was tried, on GNOME.
+- **Plasma.** From its source: the picture of a window is its frame with title bar, and grows when a pop-up opens. [5] Not tried.
+- **Browsers on Ubuntu** come in a sandbox. That it lets them read `/dev/video60` was not checked.
+- **How call apps treat the colours** of the device. It says BT.709; nobody was seen reading that.
+- That the package for the second kernel line stays in step with its kernel.
+- The signed module itself: it is for x86-64, and the trial was on ARM with the compiled one, version 0.15.3. Also the option `video_nr=60`; the trial left the number open.
+- Speeds on x86-64. All numbers are from an ARM container on the Mac.
+- The H.264 of the Windows encoders in OpenH264. The samples and the Mac's stream worked.
+- Whether a minimised window on Wayland keeps its last picture.
+- Which desktop call apps take cameras from PipeWire.
+
+## Breakdown
+
+The ids are only for this list. Real ones come when the owner approves. Every Task ends with `bun run check` on the systems that it touched and with its results in `docs/verification.md`.
+
+### Feature 1: Linux can join in
+
+**Sprint 1: the ground.** L1 and L2 can run at the same time.
+
+**L1. The shared code builds and is tested on Linux.** Needs: nothing.
+
+| Item | Work |
+| --- | --- |
+| L1.W1 | `src/core` as its own CMake target; the portable line in `identity.cpp`; the tests of `core_tests` that need Windows in a file of their own |
+| L1.W2 | `linux/CMakeLists.txt`, `scripts/build-linux.ts`, and `scripts/build.ts` that starts it |
+| L1.W3 | `linux/Dockerfile`, and `bun run linux:check` on the Mac that runs `bun run check` inside it |
+
+*Try it:* 1. `bun run linux:check` on the Mac passes, with every sample. 2. `bun run check` on Windows passes as before.
+
+**L2. Every DeskCam lists Linux machines.** Needs: P6.SS1.SH1.T1 and T2, which change the same files.
+
+| Item | Work |
+| --- | --- |
+| L2.W1 | `protocol.md`, section 3: `linux`, and the path of the command on Linux |
+| L2.W2 | Windows and Mac: a machine with `OS` `linux` under **Send to**, with a test each |
+
+*Try it:* a made-up Linux machine of the owner is in both menus; one of another user is not.
+
+### Feature 2: a camera on Linux
+
+**Sprint 2: the picture.** L3 first, then L4 and L5 at the same time, then L6.
+
+**L3. The camera device.** Needs: L1.
+
+| Item | Work |
+| --- | --- |
+| L3.W1 | `composer.cpp`: scaling, bars, BT.709, tested to the pixel |
+| L3.W2 | `loopback.cpp`: all seven steps, with the black picture for a crash |
+| L3.W3 | `linux/vm.yaml` and `bun run linux:e2e`: starts the machine, loads the module, tests the device, deletes the machine |
+
+*Try it:* 1. A program in the virtual machine reads 30 pictures a second from *DeskCam*. 2. Kill the writer: black within 1.5 seconds. 3. Nobody reads: nothing is written.
+
+**L4. A window or monitor on Wayland.** Needs: L3.
+
+| Item | Work |
+| --- | --- |
+| L4.W1 | `pw_stream.cpp`: formats, crop, shadow, pause, end |
+| L4.W2 | `portal.cpp`, and the made-up portal for the tests |
+| L4.W3 | GNOME without a screen in `linux:e2e`: a real window, resized and closed |
+
+*Try it:* 1. The test window fills the picture, without shadow. 2. Close it: black, and a message. 3. Cancel the dialog: the source of before goes on.
+
+**L5. The app.** Needs: L3.
+
+| Item | Work |
+| --- | --- |
+| L5.W1 | `engine.cpp`: one source, who needs it, 30 a second |
+| L5.W2 | Tray, menu, window with preview, notifications, one running copy, settings, test copy |
+| L5.W3 | About, with the words of `about.md` and a test that compares them |
+
+*Try it:* 1. Pick, stop, start, change the resolution, quit. 2. Restart: resolution kept, source not. 3. Without a tray, everything is in the window. 4. After Quit no process is left and no call app lists DeskCam.
+
+**L6. An installed camera as the source.** Needs: L4, L5.
+
+| Item | Work |
+| --- | --- |
+| L6.W1 | The list, without our own camera; the choice of format |
+| L6.W2 | Opening, unplugging, errors; off when nobody needs it |
+
+*Try it:* a made-up camera is shown, disappears with a message, and is closed 3 seconds after the last reader.
+
+### Feature 3: between machines
+
+**Sprint 3: both sides at the same time.**
+
+**L7. Linux receives.** Needs: L5.
+
+| Item | Work |
+| --- | --- |
+| L7.W1 | `tailscale.cpp`, the listener, the question, *Allowed machines* |
+| L7.W2 | The decoder with `FlushFrame`; the picture into the camera and the window |
+| L7.W3 | Sleep, silence, every reason in the menu |
+
+*Try it:* 1. The test sender's picture is in the camera at 30 a second. 2. Every bad sample closes the connection, and DeskCam goes on. 3. Restart: Receive is off.
+
+**L8. Linux sends.** Needs: L2, L5.
+
+| Item | Work |
+| --- | --- |
+| L8.W1 | The encoder; every picture passes `CheckPicture` |
+| L8.W2 | **Send to**, **Stop sending**, trying again, the icon |
+| L8.W3 | Skipping and the bit rate on a slow link |
+
+*Try it:* 1. L7's receiver shows the picture. 2. Another source while sending: the connection stays. 3. A received picture is never sent on. 4. Restart: Send is off.
+
+### Feature 4: X11 and Hide title bar
+
+**Sprint 4.**
+
+**L9. Windows and monitors on X11, without the title bar.** Needs: L5.
+
+| Item | Work |
+| --- | --- |
+| L9.W1 | Our list of monitors and windows, with the preview |
+| L9.W2 | Capture of a window and a monitor, with the pointer |
+| L9.W3 | Hide title bar, on and off |
+
+*Try it:* 1. A covered test window is complete, without its bar, to the pixel. 2. Off: the bar is there. 3. Resize for 10 seconds: no bar in any picture.
+
+### Feature 5: in the owner's hands
+
+**Sprint 5: one after the other.**
+
+**L10. The package.** Needs: L6 to L9.
+
+| Item | Work |
+| --- | --- |
+| L10.W1 | The `.deb`, with module options, desktop file, icon and notices |
+| L10.W2 | Install, use and remove it in the virtual machine; both kernel lines |
+
+*Try it:* a fresh Ubuntu 26.04, one `apt install ./deskcam.deb`, and DeskCam is a camera.
+
+**L11. The real computer.** Needs: L10 and a Linux computer.
+
+| Item | Work |
+| --- | --- |
+| L11.W1 | The eight points under [Tests](#tests) |
+| L11.W2 | Linux with Windows and with the Mac, both ways, a minute each, with pictures a second and delay |
+| L11.W3 | What fails is fixed, and its test added |
+
+*Try it:* the owner picks a window and sees it in a call.
+
+**L12. The page and guides.** Needs: L11.
+
+| Item | Work |
+| --- | --- |
+| L12.W1 | README, guides, product page, `about.md` and all three About dialogs |
+
+*Try it:* no page says that DeskCam is only for Windows and the Mac, and nothing is said that `verification.md` does not show.
+
+## For the owner to decide
+
+1. **Hide title bar and X11 (L9): in the first version?** Recommended: yes. It is the only way to hide a title bar on Linux at all. Without it, the first version is GNOME and Plasma only, and one Task shorter.
+2. **Which computer runs Ubuntu for L11?** Recommended: one of the Windows machines, started from a USB stick with Ubuntu 26.04. Nothing is installed on its disk, but a kernel update then stays untested. L1 to L10 need no Linux computer.
+
+## Sources
+
+Read on 24 December 2026. Browsers are not named here, by the owner's rule.
+
+1. [`linux-modules-v4l2loopback-generic`](https://packages.ubuntu.com/resolute/linux-modules-v4l2loopback-generic) in Ubuntu 26.04. The package that it brings calls itself *Signed v4l2loopback module*. Not found for ARM.
+2. [Ubuntu 26.04 release notes, Wayland session](https://documentation.ubuntu.com/release-notes/26.04/summary-for-lts-users/#wayland-session), also for the desktops that still run on X11; [GNOME 49 on its X11 session](https://release.gnome.org/49/developers/); [how long Ubuntu releases are supported](https://documentation.ubuntu.com/project/release-team/list-of-releases/)
+3. [Virtual cameras missing on Fedora](https://bugzilla.mozilla.org/show_bug.cgi?id=1946916). That Fedora 44 has no `v4l2loopback` was asked of its own package lists.
+4. [The ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html); [PipeWire streams](https://docs.pipewire.org/group__pw__stream.html)
+5. Plasma: [source types of its portal](https://invent.kde.org/plasma/xdg-desktop-portal-kde/-/blob/master/src/screencast.h), [what a window stream contains](https://invent.kde.org/plasma/kwin/-/blob/master/src/plugins/screencast/windowscreencastsource.cpp). GNOME: [its window stream](https://gitlab.gnome.org/GNOME/mutter/-/blob/main/src/backends/meta-stream-source-window.c).
+6. [The Composite extension](https://www.x.org/releases/current/doc/compositeproto/compositeproto.txt)
+7. First engine: the setting that ends in `camera.allow-pipewire` is `false` in [its default settings](https://searchfox.org/mozilla-central/source/modules/libpref/init/StaticPrefList.yaml); the [request to switch it on](https://bugzilla.mozilla.org/show_bug.cgi?id=2100117), opened in December 2026
+8. Second engine, files in its own source: the PipeWire camera is off by default in `media/capture/capture_switches.cc`. Devices with an output side are left out in `media/capture/video/linux/video_capture_device_factory_v4l2.cc`, and `YU12` is accepted in `v4l2_capture_delegate.cc` beside it.
+9. Open problems at [PipeWire](https://gitlab.freedesktop.org/pipewire/pipewire/-/issues/3659) and [WirePlumber](https://gitlab.freedesktop.org/pipewire/wireplumber/-/issues/772)
+10. [`_NET_FRAME_EXTENTS`](https://specifications.freedesktop.org/wm-spec/latest/ar01s05.html)
+11. [`libopenh264-8`](https://packages.ubuntu.com/resolute/libopenh264-8) in Ubuntu 26.04
+12. [OpenH264: profiles and licence](https://github.com/cisco/openh264)
+13. [`QSystemTrayIcon`](https://doc.qt.io/qt-6/qsystemtrayicon.html)
+14. [Qt's tray over D-Bus](https://github.com/qt/qtbase/blob/dev/src/gui/platform/unix/dbustray/qdbustrayicon.cpp)
+15. [Files of `gnome-shell-ubuntu-extensions`](https://packages.ubuntu.com/resolute/amd64/gnome-shell-ubuntu-extensions/filelist), with `ubuntu-appindicators`; Ubuntu's desktop package brings it. [The same extension for other GNOME desktops](https://extensions.gnome.org/extension/615/appindicator-support/).
+16. [Xfce's notification area](https://docs.xfce.org/xfce/xfce4-panel/systray). That it shows D-Bus icons was not tried.
+17. [CPack for `.deb`](https://cmake.org/cmake/help/latest/cpack_gen/deb.html)
+18. [Qt licences](https://doc.qt.io/qt-6/licensing.html)
+19. [PipeWire's licence](https://gitlab.freedesktop.org/pipewire/pipewire/-/blob/master/COPYING). The licences of libxcb and libyuv are in their Ubuntu packages, under `/usr/share/doc`.
+20. [OpenH264: questions about patents](https://www.openh264.org/faq.html)
+21. [`v4l2loopback`](https://github.com/v4l2loopback/v4l2loopback): options in its README, the reader event and the timeout picture in `v4l2loopback.c`
+22. [The system's rule for video devices](https://github.com/systemd/systemd/blob/main/rules.d/70-uaccess.rules.in)
+23. [The portal's registry for apps without a sandbox](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.host.portal.Registry.html)
+24. [Who may ask Tailscale what](https://github.com/tailscale/tailscale/blob/v1.106.3/ipn/ipnauth/ipnauth.go)
+25. [Tailscale's firewall rules](https://github.com/tailscale/tailscale/blob/v1.106.3/util/linuxfw/iptables_runner.go)
+26. [Inhibitor locks](https://systemd.io/INHIBITOR_LOCKS/)
