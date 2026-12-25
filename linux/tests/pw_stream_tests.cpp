@@ -54,11 +54,11 @@ struct Watcher {
                 const auto image = stream->Newest();
                 if (!image) return false;
                 got = std::to_string(image->size.width) + "x" + std::to_string(image->size.height) + " of "
-                    + std::to_string(image->bgra.empty() ? 0 : image->bgra[0]);
+                    + std::to_string(image->bgra[0]);
                 if (!(image->size == size)) return false;
-                for (size_t i = 0; i < image->bgra.size(); i += 4)
+                for (size_t i = 0; i < size_t(size.width) * size.height * 4; i += 4)
                     if (image->bgra[i] != colour || image->bgra[i + 2] != colour) return false;
-                return image->bgra.size() == size_t(size.width) * size.height * 4;
+                return true;
             }))
             return;
         check::Fail(__FILE__, line, "got " + got);

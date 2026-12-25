@@ -1,0 +1,46 @@
+#!/bin/bash
+# session.sh <program> [argument...]
+# Starts GNOME without a screen, with one monitor of 1920x1080 that nobody sees, and runs a program in it. Only for the
+# virtual machine of `bun run linux:e2e`: it changes settings of the user, and leaves the desktop running.
+set -e
+
+# The portal starts only in a graphical session, which nobody logged in to here.
+units=~/.config/systemd/user
+mkdir -p "$units" ~/.local/share/applications
+printf '%s\n' '[Unit]' 'BindsTo=graphical-session.target' 'Before=graphical-session.target' > "$units/deskcam-test.target"
+# What the package will install, so that the dialog can say who asks.
+printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=DeskCam' 'Exec=/usr/bin/true' \
+  > ~/.local/share/applications/io.github.princemanjee.deskcam.desktop
+
+export WAYLAND_DISPLAY=deskcam-test XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland GSK_RENDERER=cairo
+systemctl --user daemon-reload
+systemctl --user set-environment WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland \
+  GSK_RENDERER=cairo
+systemctl --user start pipewire.service wireplumber.service
+gsettings set org.gnome.desktop.interface toolkit-accessibility true # For dialog.js.
+gsettings set org.gnome.desktop.session idle-delay 0
+
+if ! systemctl --user --quiet is-active deskcam-test-shell; then
+  systemctl --user reset-failed deskcam-test-shell 2> /dev/null || true
+  systemd-run --user --quiet --unit=deskcam-test-shell --setenv=XDG_CURRENT_DESKTOP=GNOME \
+    gnome-shell --headless --wayland --no-x11 --wayland-display=$WAYLAND_DISPLAY --virtual-monitor 1920x1080
+fi
+
+# It starts with the overview of all windows, which takes the keyboard.
+closed=
+for _ in $(seq 100); do
+  if gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+    --method org.freedesktop.DBus.Properties.Set org.gnome.Shell OverviewActive '<false>' > /dev/null 2>&1; then
+    closed=1
+    break
+  fi
+  sleep 0.2
+done
+if [ -z "$closed" ]; then
+  echo "GNOME does not start:"
+  journalctl --user --unit=deskcam-test-shell --no-pager | tail -n 20
+  exit 1
+fi
+systemctl --user start deskcam-test.target
+systemctl --user restart xdg-desktop-portal.service
+exec "$@"

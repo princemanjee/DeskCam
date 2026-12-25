@@ -3,7 +3,6 @@
 #include "shadow.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cerrno>
 #include <cstring>
 #include <mutex>
@@ -63,7 +62,6 @@ struct PwStream::Impl {
     Size size;
     bool seeThrough = false; // Whether the fourth byte says something.
     bool connected = false, first = false, over = false;
-    std::shared_ptr<Image> before; // Its memory is used again when nobody holds it.
 
     mutable std::mutex lock;
     std::shared_ptr<Image> newest;
@@ -169,19 +167,15 @@ struct PwStream::Impl {
             part = Inside(crop->region, size);
         if (seeThrough) part = WithoutShadow(all, part);
 
-        std::shared_ptr<Image> image = std::move(before);
-        if (image && image.use_count() == 1)
-            std::atomic_thread_fence(std::memory_order_acquire); // Its last reader is done.
-        else
-            image = std::make_shared<Image>();
-        image->size = { part.width, part.height };
         const size_t row = size_t(part.width) * 4;
-        image->bgra.resize(row * part.height);
+        auto image = std::make_shared<Image>();
+        image->bgra = std::make_unique_for_overwrite<uint8_t[]>(row * part.height);
+        image->size = { part.width, part.height };
         for (size_t y = 0; y < part.height; ++y)
             std::memcpy(&image->bgra[y * row], all.bgra + (part.y + y) * all.stride + size_t(part.x) * 4, row);
         {
             const std::lock_guard hold(lock);
-            before = std::exchange(newest, std::move(image));
+            std::swap(newest, image); // The one of before goes after the lock.
         }
         if (!std::exchange(first, true) && events.first) events.first();
     }

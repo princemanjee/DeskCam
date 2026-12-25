@@ -7,15 +7,14 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace deskcam {
 
 // A picture of its own, without what is around the window. It never changes.
 struct Image {
-    std::vector<uint8_t> bgra;
+    std::unique_ptr<uint8_t[]> bgra;
     Size size;
-    Picture View() const { return { bgra.data(), size.width * 4, size }; }
+    Picture View() const { return { bgra.get(), size.width * 4, size }; }
 };
 
 class PwStream {

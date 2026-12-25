@@ -4,7 +4,7 @@
 if [ -z "$DESKCAM_TEST_SESSION" ]; then
   folder=$(mktemp -d) || exit 1
   env -u WAYLAND_DISPLAY -u DISPLAY -u PIPEWIRE_REMOTE DESKCAM_TEST_SESSION=1 HOME="$folder" \
-    XDG_RUNTIME_DIR="$folder" XDG_CONFIG_HOME="$folder/config" XDG_STATE_HOME="$folder/state" \
+    LC_ALL=C.UTF-8 XDG_RUNTIME_DIR="$folder" XDG_CONFIG_HOME="$folder/config" XDG_STATE_HOME="$folder/state" \
     dbus-run-session -- "$0" "$@"
   code=$?
   rm -rf "$folder"

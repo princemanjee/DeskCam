@@ -39,15 +39,19 @@ target_link_options(shadow_tests PRIVATE -fsanitize=address,undefined)
 # The windows and monitors of a Wayland desktop.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
-add_library(screen STATIC src/shadow.cpp src/pw_stream.cpp)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus)
+add_library(screen STATIC src/shadow.cpp src/pw_stream.cpp src/portal.cpp src/screen_source.cpp)
+set_target_properties(screen PROPERTIES AUTOMOC ON)
 target_include_directories(screen PUBLIC src)
-target_link_libraries(screen PUBLIC core PkgConfig::PIPEWIRE)
+target_link_libraries(screen PUBLIC core PkgConfig::PIPEWIRE Qt6::Core Qt6::DBus)
 
-# These need a running PipeWire, which tests/session.sh starts for them.
-add_library(made_up_screen STATIC tests/made_up_screen.cpp)
-target_link_libraries(made_up_screen PUBLIC screen)
+# These need a message bus and a running PipeWire, which tests/session.sh starts for them.
+add_library(made_up_desktop STATIC tests/made_up_screen.cpp tests/made_up_portal.cpp)
+target_link_libraries(made_up_desktop PUBLIC screen)
 add_executable(pw_stream_tests tests/pw_stream_tests.cpp)
-target_link_libraries(pw_stream_tests PRIVATE made_up_screen)
+target_link_libraries(pw_stream_tests PRIVATE made_up_desktop)
+add_executable(portal_tests tests/portal_tests.cpp)
+target_link_libraries(portal_tests PRIVATE made_up_desktop)
 
 add_library(camera STATIC src/composer.cpp src/loopback.cpp)
 target_include_directories(camera PUBLIC src)
