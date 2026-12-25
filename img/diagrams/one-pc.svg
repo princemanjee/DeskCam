@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 124" width="880" height="124">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<rect x="2" y="22" width="192" height="80" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="98" y="58" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
+<text x="98" y="78" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
+<rect x="230" y="22" width="192" height="80" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="326" y="58" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="326" y="78" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">fits it to the frame</text>
+<rect x="458" y="22" width="192" height="80" rx="12" style="fill:var(--orange)"/>
+<text x="554" y="58" text-anchor="middle" style="font:700 16px var(--text);fill:var(--on-orange)">Camera</text>
+<text x="554" y="78" text-anchor="middle" style="font:400 14px var(--text);fill:var(--on-orange)">named DeskCam</text>
+<rect x="686" y="22" width="192" height="80" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="782" y="58" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your call app</text>
+<text x="782" y="78" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">shows it to the others</text>
+<path d="M200 62L224 62M224 62L217.4 66.5M224 62L217.4 57.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M428 62L452 62M452 62L445.4 66.5M452 62L445.4 57.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M656 62L680 62M680 62L673.4 66.5M680 62L673.4 57.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

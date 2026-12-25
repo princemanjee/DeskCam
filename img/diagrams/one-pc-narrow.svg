@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 376" width="320" height="376">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<rect x="30" y="8" width="260" height="66" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="160" y="37" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
+<text x="160" y="57" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
+<rect x="30" y="106" width="260" height="66" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="160" y="135" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="160" y="155" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">fits it to the frame</text>
+<rect x="30" y="204" width="260" height="66" rx="12" style="fill:var(--orange)"/>
+<text x="160" y="233" text-anchor="middle" style="font:700 16px var(--text);fill:var(--on-orange)">Camera</text>
+<text x="160" y="253" text-anchor="middle" style="font:400 14px var(--text);fill:var(--on-orange)">named DeskCam</text>
+<rect x="30" y="302" width="260" height="66" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="160" y="331" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your call app</text>
+<text x="160" y="351" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">shows it to the others</text>
+<path d="M160 79L160 101M160 101L155.5 94.4M160 101L164.5 94.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M160 177L160 199M160 199L155.5 192.4M160 199L164.5 192.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M160 275L160 297M160 297L155.5 290.4M160 297L164.5 290.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg>

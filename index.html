@@ -9,12 +9,18 @@
 <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="mode.js"></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DeskCam">
+<meta property="og:image" content="https://cv.princerehman.com/DeskCam/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DeskCam: put one window on camera. Artwork of a glass window whose light runs into a camera lens.">
+<meta name="twitter:card" content="summary_large_image">
 <!--/head-->
 <title>DeskCam: put one window on camera</title>
 <meta name="description" content="DeskCam turns a window or a monitor into a webcam for your calls. Public beta for Windows 11, with a Mac app that sends its picture to your PC.">
 <meta property="og:title" content="DeskCam: put one window on camera">
 <meta property="og:description" content="Turn a window or a monitor into a webcam for your calls. Public beta.">
-<meta property="og:image" content="https://cv.princerehman.com/DeskCam/img/title-bar-hidden.png">
 <meta property="og:url" content="https://cv.princerehman.com/DeskCam/">
 </head>
 <body>
@@ -48,7 +54,11 @@
 <main id="main" class="page">
 
 <div class="wrap open">
-  <div>
+  <div class="art">
+    <img class="when-light" src="img/hero-light.webp" width="1500" height="1000" loading="lazy" fetchpriority="high" alt="Artwork: a window of frosted glass, with light running from it into a camera lens.">
+    <img class="when-dark" src="img/hero-dark.webp" width="1500" height="1000" loading="lazy" fetchpriority="high" alt="Artwork: a window of frosted glass, with light running from it into a camera lens.">
+  </div>
+  <div class="words">
     <h1>Put one window on camera.</h1>
     <p class="lead">You want to show your work on a call, not your whole desktop. DeskCam turns the window you pick into a webcam. Choose it in your call app like any other camera.</p>
     <p class="does">
@@ -57,13 +67,20 @@
     </p>
     <p class="note quiet">For Windows 11. There is a Mac app too: it shows a preview and sends its picture to your PC, but it is not a camera on the Mac itself.</p>
   </div>
-  <div class="stage">
+</div>
+
+<section class="wrap" aria-labelledby="see">
+  <div class="head">
+    <h2 id="see">What your call sees</h2>
+    <p class="quiet">The content of your window, whole, and nothing around it.</p>
+  </div>
+  <div class="stage seen">
     <span class="shape yellow"></span><span class="shape round teal"></span><span class="shape round orange"></span>
     <figure class="show glass">
       <div class="screen">
-        <img class="p-hidden" src="img/title-bar-hidden.png" width="1280" height="720" alt="DeskCam's picture of a test window, filling the frame. The title bar is not in it.">
-        <img class="p-shown" src="img/title-bar-shown.png" width="1280" height="720" alt="The same window with its title bar in the picture, and thin black bars at the sides.">
-        <img class="p-narrow" src="img/narrow-window.png" width="1280" height="720" alt="The same window made narrow. All of it is in the picture, with black bars on both sides.">
+        <img class="p-hidden" src="img/title-bar-hidden.webp" width="1280" height="720" loading="lazy" alt="DeskCam's picture of a test window, filling the frame. The title bar is not in it.">
+        <img class="p-shown" src="img/title-bar-shown.webp" width="1280" height="720" loading="lazy" alt="The same window with its title bar in the picture, and thin black bars at the sides.">
+        <img class="p-narrow" src="img/narrow-window.webp" width="1280" height="720" loading="lazy" alt="The same window made narrow. All of it is in the picture, with black bars on both sides.">
       </div>
       <fieldset class="choice">
         <legend class="unseen">Picture to show</legend>
@@ -73,17 +90,56 @@
       </fieldset>
       <figcaption class="quiet">Real frames from DeskCam, taken on a Mac with a test window.</figcaption>
     </figure>
+    <div class="panel glass">
+      <div><h3>The title bar stays out</h3><p>Your viewers see the content, not the window around it. The window on your desktop does not change. Want the whole window back? Turn off <strong>Hide title bar</strong> in the menu.</p></div>
+      <div><h3>The picture follows the window</h3><p>Move it or resize it, and all of its content stays in the frame. Where the window does not fill the frame, you get black bars, never a stretched picture.</p></div>
+    </div>
   </div>
-</div>
+</section>
 
 <section class="wrap" aria-labelledby="how">
   <div class="head"><h2 id="how">On camera in three steps</h2></div>
   <div class="stage steps-stage">
     <span class="shape yellow"></span><span class="shape round orange"></span>
     <ol class="steps glass">
-      <li><h3>Pick a window or a monitor</h3><p>DeskCam opens with a list of what is on your desktop and a live preview of your choice.</p></li>
-      <li><h3>Choose DeskCam as the camera</h3><p>It is in your call app's camera list. If it is not, reopen the list or restart the app.</p></li>
-      <li><h3>Switch whenever you like</h3><p>Pick another window during the call. The picture changes and the camera stays connected.</p></li>
+      <li><span class="diagram" aria-hidden="true"><svg class="always" style="--full:280px" aria-hidden="true" viewBox="0 0 280 150" width="280" height="150">
+<rect x="2" y="2" width="276" height="146" rx="14" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<rect x="20" y="24" width="84" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="20" y="48" width="66" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="12" y="68" width="112" height="30" rx="8" style="fill:var(--orange)"/>
+<rect x="20" y="80" width="60" height="7" rx="3.5" style="fill:var(--on-orange)"/>
+<rect x="20" y="112" width="90" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="20" y="130" width="58" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="138" y="18" width="124" height="114" rx="10" style="fill:var(--well)"/>
+<rect x="210" y="18" width="52" height="34" rx="1" style="fill:var(--yellow)"/>
+<circle cx="180" cy="86" r="19" style="fill:var(--teal)"/>
+<circle cx="210" cy="94" r="25" style="fill:var(--orange)"/>
+<path d="M100 84v25l6 -5l4 10l5 -2l-4 -10h8z" style="fill:var(--ink);stroke:var(--glass-solid);stroke-width:2;stroke-linejoin:round"/>
+</svg></span><div><h3>Pick a window or a monitor</h3><p>DeskCam opens with a list of what is on your desktop and a live preview of your choice.</p></div></li>
+      <li><span class="diagram" aria-hidden="true"><svg class="always" style="--full:280px" aria-hidden="true" viewBox="0 0 280 150" width="280" height="150">
+<rect x="2" y="2" width="276" height="146" rx="14" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="20" y="33" text-anchor="start" style="font:400 15px var(--text);fill:var(--quiet)">Camera</text>
+<rect x="12" y="48" width="256" height="42" rx="10" style="fill:var(--orange)"/>
+<path d="M25 69l5 6l10 -12" style="fill:none;stroke:var(--on-orange);stroke-width:2.75;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="52" y="75" text-anchor="start" style="font:700 17px var(--text);fill:var(--on-orange)">DeskCam</text>
+<rect x="52" y="107" width="116" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="52" y="129" width="82" height="7" rx="3.5" style="fill:var(--rule)"/>
+</svg></span><div><h3>Choose DeskCam as the camera</h3><p>It is in your call app's camera list. If it is not, reopen the list or restart the app.</p></div></li>
+      <li><span class="diagram" aria-hidden="true"><svg class="always" style="--full:280px" aria-hidden="true" viewBox="0 0 280 150" width="280" height="150">
+<rect x="2" y="8" width="104" height="60" rx="10" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<rect x="12" y="19" width="44" height="7" rx="3.5" style="fill:var(--rule)"/>
+<circle cx="54" cy="47" r="13" style="fill:var(--teal)"/>
+<rect x="2" y="82" width="104" height="60" rx="10" style="fill:var(--glass-solid);stroke:var(--orange);stroke-width:1.5"/>
+<rect x="12" y="93" width="44" height="7" rx="3.5" style="fill:var(--rule)"/>
+<circle cx="54" cy="121" r="13" style="fill:var(--orange)"/>
+<path d="M112 38H122Q134 38 134 50V62" style="fill:none;stroke:var(--rule);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M112 112H122Q134 112 134 100V75" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M134 75L158 75M158 75L151.4 79.5M158 75L151.4 70.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="166" y="27" width="112" height="84" rx="14" style="fill:var(--glass-solid);stroke:var(--ink);stroke-width:1.5"/>
+<circle cx="222" cy="69" r="31" style="fill:var(--well)"/>
+<circle cx="222" cy="69" r="20" style="fill:var(--orange)"/>
+<path d="M200 124H244" style="fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+</svg></span><div><h3>Switch whenever you like</h3><p>Pick another window during the call. The picture changes and the camera stays connected.</p></div></li>
     </ol>
   </div>
 </section>
@@ -96,14 +152,13 @@
   <div class="stage does-grid">
     <span class="shape round teal"></span><span class="shape round orange"></span><span class="shape yellow"></span>
     <div class="panel wide glass">
-      <div><h3>The picture follows the window</h3><p>Move it or resize it, and all of its content stays in the frame. Where the window does not fill the frame, you get black bars, never a stretched picture.</p></div>
-      <img src="img/narrow-window.png" width="1280" height="720" loading="lazy" alt="A narrow test window in DeskCam's wide picture, whole, with black bars on both sides.">
+      <img src="img/one-window.webp" width="1400" height="788" loading="lazy" alt="Artwork: one glass window glows in the middle of many dim ones.">
+      <div><h3>One window out of many</h3><p>Pick a window and the call gets that window. Cover it with another one, and its picture stays whole.</p></div>
     </div>
-    <div class="panel slim glass"><h3>The title bar stays out</h3><p>Your viewers see the content, not the window around it. The window on your desktop does not change. Want the whole window back? Turn off <strong>Hide title bar</strong> in the menu.</p></div>
     <div class="panel slim glass"><h3>Quit means gone</h3><p>When you quit DeskCam, the camera goes with it. Nothing keeps running.</p></div>
-    <div class="panel third glass"><h3>Idle until it is needed</h3><p>With no app using the camera, DeskCam measured 0.00 % of one processor core on the test PC.</p></div>
-    <div class="panel third glass"><h3>Two sizes</h3><p>1280 x 720 or 1920 x 1080, both at 30 frames a second.</p></div>
-    <div class="panel third glass"><h3>One administrator step</h3><p>Windows needs it once, to add the camera. After that, DeskCam runs as you.</p></div>
+    <div class="panel slim glass"><h3>Idle until it is needed</h3><p>With no app using the camera, DeskCam measured 0.00 % of one processor core on the test PC.</p></div>
+    <div class="panel slim glass"><h3>Two sizes</h3><p>1280 x 720 or 1920 x 1080, both at 30 frames a second.</p></div>
+    <div class="panel slim glass"><h3>One administrator step</h3><p>Windows needs it once, to add the camera. After that, DeskCam runs as you.</p></div>
   </div>
 </section>
 
@@ -114,7 +169,7 @@
   </div>
   <div class="stage link-up">
     <span class="shape yellow"></span><span class="shape round teal"></span>
-    <figure class="shot glass"><img src="img/mac-preview.png" width="960" height="568" loading="lazy" alt="The preview window of DeskCam for the Mac, showing the test window."></figure>
+    <div class="shot glass"><img src="img/mac-to-pc.webp" width="1600" height="900" loading="lazy" alt="Artwork: three coloured discs travel from the screen of a glass laptop to a glass monitor with a camera lens above it."></div>
     <div class="panel glass">
       <p>The two connect over Tailscale, your own private network, with both computers signed in as you. The PC asks before it accepts a computer for the first time.</p>
       <dl class="numbers">
@@ -124,6 +179,59 @@
       <p class="quiet">The average and the median of one 40-second run at 1280 x 720, between one Mac and one PC on a direct connection.</p>
       <p>Sending and receiving are off every time DeskCam starts. You turn them on.</p>
     </div>
+    <div class="way glass"><span class="diagram" role="img" aria-label="The way of the picture. On your Mac: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On your PC: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."><svg class="roomy" style="--full:880px" aria-hidden="true" viewBox="0 0 880 156" width="880" height="156">
+<rect x="0" y="4" width="316" height="148" rx="18" style="fill:var(--well)"/>
+<text x="16" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your Mac</text>
+<rect x="14" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="80" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
+<text x="80" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
+<rect x="170" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="236" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="236" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">sends the picture</text>
+<path d="M149 92L167 92M167 92L160.4 96.5M167 92L160.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="361" y="78" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">Tailscale</text>
+<path d="M322 92L400 92M400 92L393.4 96.5M400 92L393.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="361" y="114" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
+<rect x="406" y="4" width="474" height="148" rx="18" style="fill:var(--well)"/>
+<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your PC</text>
+<rect x="420" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="486" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="486" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
+<rect x="577" y="50" width="132" height="84" rx="12" style="fill:var(--orange)"/>
+<text x="643" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--on-orange)">Camera</text>
+<text x="643" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--on-orange)">named DeskCam</text>
+<rect x="734" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="800" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your call app</text>
+<text x="800" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">shows it</text>
+<path d="M555 92L574 92M574 92L567.4 96.5M574 92L567.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M712 92L731 92M731 92L724.4 96.5M731 92L724.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg><svg class="narrow" style="--full:320px" aria-hidden="true" viewBox="0 0 320 568" width="320" height="568">
+<rect x="0" y="0" width="320" height="212" rx="18" style="fill:var(--well)"/>
+<text x="16" y="28" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your Mac</text>
+<rect x="30" y="42" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="160" y="70" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
+<text x="160" y="90" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
+<rect x="30" y="130" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="160" y="158" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="160" y="178" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">sends the picture</text>
+<path d="M160 109L160 127M160 127L155.5 120.4M160 127L164.5 120.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M160 218L160 262M160 262L155.5 255.4M160 262L164.5 255.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="174" y="236" text-anchor="start" style="font:700 15px var(--text);fill:var(--ink)">Tailscale</text>
+<text x="174" y="254" text-anchor="start" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
+<rect x="0" y="268" width="320" height="300" rx="18" style="fill:var(--well)"/>
+<text x="16" y="296" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your PC</text>
+<rect x="30" y="310" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="160" y="338" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
+<text x="160" y="358" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
+<rect x="30" y="398" width="260" height="64" rx="12" style="fill:var(--orange)"/>
+<text x="160" y="426" text-anchor="middle" style="font:700 16px var(--text);fill:var(--on-orange)">Camera</text>
+<text x="160" y="446" text-anchor="middle" style="font:400 14px var(--text);fill:var(--on-orange)">named DeskCam</text>
+<rect x="30" y="486" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="160" y="514" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your call app</text>
+<text x="160" y="534" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">shows it</text>
+<path d="M160 377L160 395M160 395L155.5 388.4M160 395L164.5 388.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M160 465L160 483M160 483L155.5 476.4M160 483L164.5 476.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg></span></div>
   </div>
 </section>
 
@@ -166,10 +274,10 @@
   <div class="stage guide-stage">
     <span class="shape round teal"></span><span class="shape yellow"></span>
     <ul class="guide-list">
-      <li><a class="panel glass" href="quick-start.html"><h3>Quick Start</h3><p>From the download to your first picture.</p></a></li>
-      <li><a class="panel glass" href="install.html"><h3>Install</h3><p>Setup, the warnings you will see, and how to remove it.</p></a></li>
-      <li><a class="panel glass" href="user-guide.html"><h3>User Guide</h3><p>Everything in the menu, and what to do when something looks wrong.</p></a></li>
-      <li><a class="panel glass" href="developer-guide.html"><h3>Developer Guide</h3><p>Build it, test it, and fork it from the feature you need.</p></a></li>
+      <li><a class="glass" href="quick-start.html"><img src="img/guide-quick-start.webp" width="1344" height="576" loading="lazy" alt=""><h3>Quick Start</h3><p>From the download to your first picture.</p></a></li>
+      <li><a class="glass" href="install.html"><img src="img/guide-install.webp" width="1344" height="576" loading="lazy" alt=""><h3>Install</h3><p>Setup, the warnings you will see, and how to remove it.</p></a></li>
+      <li><a class="glass" href="user-guide.html"><img src="img/guide-user-guide.webp" width="1344" height="576" loading="lazy" alt=""><h3>User Guide</h3><p>Everything in the menu, and what to do when something looks wrong.</p></a></li>
+      <li><a class="glass" href="developer-guide.html"><img src="img/guide-developer-guide.webp" width="1344" height="576" loading="lazy" alt=""><h3>Developer Guide</h3><p>Build it, test it, and fork it from the feature you need.</p></a></li>
     </ul>
   </div>
 </section>
