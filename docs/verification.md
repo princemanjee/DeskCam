@@ -377,12 +377,12 @@ Not shown: a real Linux computer; the signed module, which is for x86-64 only; a
 
 # Linux machines under Send to: Try it results, 2026-12-25
 
-L2 of [linux-spec.md](linux-spec.md). The Windows and Mac apps now list the owner's Linux machines. Done on the Mac Studio, with made-up answers from Tailscale. **Nothing was built or run on Windows yet.**
+L2 of [linux-spec.md](linux-spec.md). The Windows and Mac apps now list the owner's Linux machines. Done on the Mac Studio, with made-up answers from Tailscale, and on the Windows PC (Windows 11 build 26300) with the same stand-in.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
 | 1. Mac: a made-up Linux machine of the owner is in the menu, one of another user is not | Pass | `e2e`, in the menu of the real app: *switched-off (offline)* in grey, *test-linux*, *test-receiver*, and nothing else. |
-| 1. Windows: the same | **Open:** the list passes, the menu was not opened | The code that makes the list is `src/core`, and its test passes on Linux. The answer of the stand-in that `e2e` uses on Windows, put through that code on the Mac, gives *test-linux*, *test-mac (offline)*, *test-receiver*. `e2e` on Windows now expects these three lines. |
+| 1. Windows: the same | Pass | `bun run e2e` on the PC, 19 tests, 0 failed, including `send_a_window_to_another_deskcam`, which opens the real *Send to* menu of the test copy and compares its lines with *test-linux*, *- test-mac (offline)*, *test-receiver*. The owner's own DeskCam was running during the run and was not touched. |
 
 Also shown:
 
@@ -392,7 +392,9 @@ Also shown:
 
 Found on the way: `linux:check` did not build on `main` (`89d0f27`), because the test harness (`tests/check.h`) had come to use `sscanf_s`, which exists only on Windows. It now reads "2/3", every third test from the second on, without it. That was tried on the Mac.
 
-Not shown: `bun run check` and `bun run e2e` on Windows, and whether the camera DLL is still byte for byte the same there; a real Linux machine in the list, as the owner's network has none; sending to one, for which there is no app yet.
+- On Windows, with `main` merged in (`adf0c59`): `bun run check` passes, 106 bun tests and every C++ suite with 0 failed. `bun run e2e`: 19 tests, 0 failed.
+
+Not shown: whether the camera DLL is still byte for byte the same on Windows; a real Linux machine in the list, as the owner's network has none; sending to one, for which there is no app yet.
 
 Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
 
