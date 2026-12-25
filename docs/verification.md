@@ -304,7 +304,7 @@ L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/co
 | Step | Result | How it was shown |
 | --- | --- | --- |
 | 1. `bun run linux:check` on the Mac passes, with every sample | Pass | On ARM: 17 tests of `core_tests`, 10 of `protocol_tests` and 104 others. The C++ reader and the one in TypeScript both read every sample. |
-| 2. `bun run check` on Windows passes as before | **Not shown** | This work was done on the Mac, without access to a Windows computer. |
+| 2. `bun run check` on Windows passes as before | Pass | Run afterwards, on Windows 11, on the branch (`878e7f7`): 32 tests of `core_tests`, 10 of `protocol_tests`, 26 of `receiver_tests`, 7 of `source_tests` and 104 others, none failed. |
 
 Also shown:
 
@@ -348,3 +348,7 @@ Found by the tests, and now in the spec:
 `bun run check` passes on the Mac with `main` merged in: 111 Swift and 104 other tests.
 
 Not shown: a real Linux computer; the signed module, which is for x86-64 only; a call app or browser that reads the camera; the package that installs the module and its options (the virtual machine sets the same options itself); that the logged-in user of a desktop may open the camera, because here the user was put into the group `video`; a computer that sleeps; anything on Windows, where nothing of this is built.
+
+On Windows the camera DLL is byte for byte the same as before, so DeskCam does not ask for the setup again. `deskcam_source.dll`, each from an empty `build` folder, has SHA-256 `a6ad52ab8df04ceefd193189a78882665e088a05fb58eba2b318a4bb088175c2` on `main` before L1 (`3f172d4`), on the branch (`878e7f7`, built twice) and on `main` after the merge (`ae855a6`). `bun run check` passes on the merged `main` too, with 27 tests of `receiver_tests`: the one more is not from L1.
+
+Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
