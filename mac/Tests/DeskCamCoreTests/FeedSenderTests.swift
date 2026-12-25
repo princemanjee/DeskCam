@@ -334,8 +334,9 @@ import TestReceiver
         #expect(counts.count >= 4 && counts[counts.count - 4] == counts.last!, "it is still sending after 20 seconds")
         #expect(frames.count { $0.isKey } == 1, "it was made coarse again, as a key frame")
         #expect(frames.allSatisfy { $0.bytes <= 200_000 }, "the largest frame has \(frames.map(\.bytes).max() ?? 0) bytes")
-        // On a fast link this picture ends at 0.5, and after its first second on this link it is at 2.4 to 4.
-        #expect((blurs.last ?? 99) <= 1, "blur \(blurs.last ?? 99) in the end")
+        // On a fast link this picture ends at 0.4 to 0.5. After its first second on this link it is at 2.4 to 4, and
+        // after three seconds, where the sender used to stop, at 0.9 or more.
+        #expect((blurs.last ?? 99) <= 0.6, "blur \(blurs.last ?? 99) in the end")
     }
 
     @Test func withoutASourceItSendsBlack() async throws {
