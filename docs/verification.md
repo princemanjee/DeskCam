@@ -381,7 +381,7 @@ Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
 
 Measured with `bun run measure` (see the README), which now runs every way. Three computers of the owner: the PC (Windows 11 build 26300), a laptop with the same Windows, and the Mac Studio (macOS 27.2.1), over the real Tailscale, always on a direct link. The PC and the Mac are on the home network. The laptop was somewhere else, on the internet: about 30 ms there and back with jumps to 110, about 10 Mbit/s to it and 5 from it.
 
-The apps were test copies with settings of their own, driven through their real menus. The owner's DeskCam kept its process on the PC and the Mac. On the PC it has Receive on and so holds port 47653, so all runs used test port 47655 on both ends. The protocol was not changed.
+The apps were test copies with settings of their own. On Windows the source, *Send to* and Receive were chosen in the real windows and menus, and so was Receive on the Mac. The Mac's source and the machine it sends to were set by the test program. The owner's DeskCam kept its process on the PC and the Mac. On the PC it has Receive on and so holds port 47653, so all runs between two computers used test port 47655 on both ends. The protocol was not changed.
 
 A busy window (small scrolling text and a grainy moving picture, all of it changing at once every 5 seconds) was sent for a minute in each run. It shows the clock of the computer that sends, and the two clocks were compared over ssh, to within 1 ms between the PC and the Mac and to within 15 ms with the laptop.
 
@@ -393,7 +393,7 @@ A busy window (small scrolling text and a grainy moving picture, all of it chang
 | Windows to Mac | 1920x1080 | 29.9 | 58 ms | 69 ms | 404 ms |
 | Windows (PC) to Windows (laptop), over the internet | 1280x720 | 27.9 | 68 ms | 141 ms | 815 ms |
 | Windows (laptop) to Windows (PC), over the internet | 1280x720 | 28.8 | 72 ms | 81 ms | 287 ms |
-| Mac to Mac, **two copies on one Mac** | 1280x720 | 30.0 | 24 ms | 40 ms | 156 ms |
+| Mac to Mac, **two copies on one Mac**, over 127.0.0.1 with made-up answers from Tailscale | 1280x720 | 30.0 | 24 ms | 40 ms | 156 ms |
 
 The delay ends where the picture arrives: on the PC in the camera *DeskCam test copy*, as a call app reads it; on the Mac when the picture is handed to the preview, so without the time to draw it; on the laptop in the memory that the camera reads.
 
@@ -401,7 +401,7 @@ The delay ends where the picture arrives: on the PC in the camera *DeskCam test 
 | --- | --- | --- |
 | 1. Each way that two real machines can show runs for a minute at about 30 pictures a second | Pass between the PC and the Mac and between the PCs, 27 to 30 a second | The table. Received pictures were looked at for Mac to Windows, Windows to Mac and PC to laptop: whole, sharp, without a title bar. |
 | 2. No page or guide says that a machine cannot send or receive | Pass | The product page and its table, the guides, README, `about.md`, both About dialogs and the menu drawings were corrected. `scripts/directions.test.ts` keeps it so. |
-| 3. `bun run check` | @CHECK@ | |
+| 3. `bun run check` | Pass | On the PC 105 C++ tests, on the Mac 111 Swift tests, and 106 others on both. |
 
 **Both at once.** For a minute both computers sent their own window and showed the other one's, at 1280x720:
 

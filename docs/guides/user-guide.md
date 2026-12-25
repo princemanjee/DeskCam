@@ -123,7 +123,7 @@ The first time, macOS asks whether DeskCam may use the camera. Windows and monit
 
 ### The Mac menu
 
-![A drawing of the menu on the Mac. Its lines are in the table below. Choose camera opens a list of the cameras of this Mac. Send to opens a list of your other computers, with the offline ones in grey.](../../site/img/diagrams/menu-mac.svg)
+![A drawing of the menu on the Mac. Its lines are in the table below. Choose camera opens a list of the cameras of this Mac. Send to opens a list of your other computers, with the offline ones in grey. Allowed machines opens a list to remove a machine from.](../../site/img/diagrams/menu-mac.svg)
 
 This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 
