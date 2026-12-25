@@ -263,9 +263,10 @@ TEST(both_a_closed_source_is_black_with_a_message_and_a_notification)
     Reader app;
     ExpectMiddle(app, kBlueYuv, __LINE__);
     window.Close();
+    // On the screen. First, because the desktop takes it away after some seconds, and the rest stays.
+    User(QStringLiteral("app.js"), { QStringLiteral("notification"), QStringLiteral("The source is gone") });
     ExpectMiddle(app, kBlackYuv, __LINE__);
     ExpectLines("The window was closed or is no longer shared. Choose another source.", __LINE__);
-    User(QStringLiteral("app.js"), { QStringLiteral("notification"), QStringLiteral("The source is gone") }); // On the screen.
 }
 
 TEST(both_a_second_start_opens_the_window_of_the_first)
