@@ -257,9 +257,9 @@ const [menuMac, menuMacNarrow] = menus(macItems, [
 ]);
 const [menuLinux, menuLinuxNarrow] = menus(linuxItems, [
   { line: 3, up: 32, items: [{ words: "Built-in camera" }, { words: "My other camera" }] },
-  { line: 6, items: [{ words: "1280 x 720", tick: true }, { words: "1920 x 1080" }] },
-  { line: 9, items: [{ words: "my-pc" }, { words: "my-mac (offline)", grey: true }] },
-  { line: 11, up: -18, items: [{ words: "Remove my-pc" }] },
+  { line: 6, up: 24, items: [{ words: "1280 x 720", tick: true }, { words: "1920 x 1080" }] },
+  { line: 9, up: 10, items: [{ words: "my-pc" }, { words: "my-mac (offline)", grey: true }] },
+  { line: 11, up: -14, items: [{ words: "Remove my-pc" }] },
 ]);
 
 // The three steps of the product page. The words beside them say it all, so these have hardly any.

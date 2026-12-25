@@ -12,7 +12,7 @@ Features 1 to 8 were built on 23 and 24 December 2026, and feature 9 on 24 and 2
 
 **The plan files were taken out of the history** before the repository was made public. The commits that only changed the plan are gone, and so are most merges, which had nothing else left to join. The numbers here are those of the history as it is now.
 
-**Not described here:** the other work that reached `main` after feature 8, such as the new site, About, sending from Windows, receiving on the Mac and the first parts for Linux. `git log --first-parent 8110e83..main` lists it.
+**Not described here:** the other work that reached `main` after feature 8, such as the new site, About, sending from Windows, receiving on the Mac and the app for Linux. `git log --first-parent 8110e83..main` lists it.
 
 ## Choose a commit
 
