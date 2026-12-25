@@ -46,7 +46,14 @@ func isCamera(_ c: [Colour]) -> Bool {
     check(await until { status == CameraMenu.refusal }, "refused: \(status)")
     await pause(0.5)
     check(isWhole(seen.last) && app.engine.camera == nil && cameras.on.isEmpty, "the window stays, and no camera is on")
-    if let folder { try await save(preview, folder + "/refused.png") }
+    if let folder {
+        try await save(preview, folder + "/refused.png")
+        let large = preview.frame
+        preview.setContentSize(NSSize(width: 320, height: 180))
+        await pause(0.3)
+        try await save(preview, folder + "/refused-small.png")
+        preview.setFrame(large, display: true)
+    }
     app.use(try await filter(for: w))
     check(status.hasPrefix("Showing"), "a window can be chosen as before: \(status)")
 
