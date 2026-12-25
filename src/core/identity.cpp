@@ -115,7 +115,7 @@ Peers OwnMachines(const Json& status)
         if (!IsId(peer["UserID"]) || peer["UserID"].text != me["UserID"].text) continue;
         if (!IsText(peer["ID"]) || peer["ID"].text == me["ID"].text) continue;
         if (!IsEmptyList(peer["Tags"]) || shared) continue;
-        if (os.kind != Kind::Text || (os.text != "windows" && os.text != "macOS")) continue;
+        if (os.kind != Kind::Text || (os.text != "windows" && os.text != "macOS" && os.text != "linux")) continue;
 
         Peer p;
         p.id = peer["ID"].text;
