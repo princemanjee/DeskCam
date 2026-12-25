@@ -28,7 +28,7 @@ Publishing does not turn Pages on and does not change who can see the repository
 ## Rules
 
 - What the page says stays within [verification.md](verification.md).
-- It names no other product, except what a reader must install or run.
+- It names no other product, except what a reader must install or run. The same goes for the README and everything in `docs/`. `bun run check` looks for the names listed in `scripts/names.test.ts`.
 - Nothing is loaded from another site: no trackers, scripts or fonts. The build fails if something is.
 - Links inside the site are relative, because the site is under `/DeskCam/`. The build fails on a link that starts with `/`, leads nowhere, or names a heading that is not there.
 - In a guide, link to another guide or a file of the repository by its path, as for reading it in the repository. The build turns the first into a link to that page, and the second into a link to the file on `main`.
@@ -53,8 +53,10 @@ Every colour in `style.css` is a pair, `light-dark(light, dark)`, and a mode onl
 
 Text on glass must keep a contrast of 4.5 to 1 in each mode, over the shapes too. So the coloured shapes stay behind panels, and no text without a panel may run over them. When you move a shape or change a colour, look at all modes, wide and on a phone.
 
-## GitHub Pages
+## Where it is hosted
 
-- A Pages site can be read by anyone on the internet, also when its repository is private. ([Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site))
+The host of the repository also serves the site, from the `gh-pages` branch. It calls this Pages.
+
+- A Pages site can be read by anyone on the internet, also when its repository is private. ([Creating a site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site))
 - On the free plan the repository must be public to have one.
-- This repository has no workflow of its own, but GitHub deploys every Pages site with an Actions run, also when the source is a branch. ([Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site))
+- This repository has no workflow of its own, but the host deploys every Pages site with an automatic run of its own, also when the source is a branch. ([Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site))

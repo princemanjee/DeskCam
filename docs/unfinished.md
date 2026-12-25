@@ -1,6 +1,6 @@
 # What is unfinished or untested
 
-As of commit `78ed455`, the last change to the apps. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
+As of commit `8110e83`, the end of T10. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
 
 - **Needed:** [spec.md](spec.md) promises it, and it does not work or no record shows it working. A stand-in counts as proof, unless it replaces the very thing that is promised.
 - **Optional:** everything else.
@@ -29,7 +29,6 @@ As of commit `78ed455`, the last change to the apps. Taken from [verification.md
 
 | # | What | Evidence |
 | --- | --- | --- |
-| O1 | Zoom, Discord and Teams are not confirmed by name. The owner saw the picture in one call app and did not say which. | verification.md, step 4; the README names all three in its first line |
 | O2 | The Mac's picture was never looked at in a call app on the PC, only by a program that reads the camera | verification.md, *A busy picture* |
 | O3 | A real loss of the network, a real relay and lost packets. A break of ten seconds and slow links were made by a program on the Mac. | the same |
 | O4 | On a slow link the picture stands still for 0.4 to 0.7 s when everything changes, and is up to 1.4 s late in the first second | the same |
@@ -41,6 +40,6 @@ As of commit `78ed455`, the last change to the apps. Taken from [verification.md
 | O10 | macOS before 27.2.1 was never tried. The README says 15.2 or later. | verification.md, *DeskCam for the Mac* |
 | O11 | The site was never published, and `site:publish --yes` only ran against a repository made by its test. | `scripts/pages.test.ts`; the owner: "private for now" |
 | O12 | The design of the Mac app and the feed is not in the repository, although its Task asked for it in `docs/`. ADR 3 to 5 now hold its reasons. | Task P1.SS1.SH1.T3; no commit has the file |
-| O13 | That the title bar was gone on the PC in the second real run is written only in the plan, not in verification.md | acceptance of P1.SS1.SH1.T9 in `.fleet-plan/plan.json` |
+| O13 | That the title bar was gone on the PC in the second real run is written only in the plan, which is not in this repository, and not in verification.md | acceptance of P1.SS1.SH1.T9 |
 
 Limits that are known and accepted, such as the lower part of some title bars that stays, are in the README and in [history.md](history.md).
