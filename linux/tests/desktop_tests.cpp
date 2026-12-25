@@ -3,8 +3,8 @@
 //   desktop_tests <folder of app.js and the others> <deskcam> <way>
 // The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
 // `webcam` (as `tray`, with an installed camera), `copies` (two cameras, for DeskCam and its test copy), `receive` (the
-// same with the tray, and with a system that only pretends to sleep) or `missing` (no camera module). `x11` is another
-// desktop: inside of x11.sh, with our own list.
+// same with the tray, and with a system that only pretends to sleep), `send` (the two test copies, with the tray) or
+// `missing` (no camera module). `x11` is another desktop: inside of x11.sh, with our own list.
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "desktop.h"
@@ -102,7 +102,9 @@ struct DeskCam {
     {
         if (!keepSettings) QFile::remove(SettingsFile(instance));
         process.setProcessChannelMode(QProcess::ForwardedChannels);
-        process.start(program, &instance == &kTestInstance ? QStringList{ QLatin1String(kTestCopyOption) } : QStringList());
+        process.start(program, &instance == &kNormalInstance ? QStringList()
+            : &instance == &kTestInstance ? QStringList{ QLatin1String(kTestCopyOption) }
+                                          : QStringList{ QLatin1String(kTestCopyOption), QLatin1String(kSecondOption) });
         CHECK(process.waitForStarted());
     }
     ~DeskCam()
@@ -295,7 +297,7 @@ TEST(tray_has_the_whole_menu)
     Ready deskcam;
     CHECK_EQ(User(QStringLiteral("tray.js"), { QStringLiteral("items") }),
              "(" + kNoSource + ")\nChoose window or monitor...\nChoose camera\nShow preview\nStop camera\nResolution\n"
-             "(Hide title bar (not possible on Wayland))\nReceive from my machines\nAbout DeskCam\nQuit");
+             "(Hide title bar (not possible on Wayland))\nSend to\nReceive from my machines\nAbout DeskCam\nQuit");
 }
 
 TEST(tray_stays_when_the_window_is_closed)
@@ -663,6 +665,120 @@ TEST(receive_tells_the_other_machine_before_the_computer_sleeps)
     ExpectLines(kReceiving, __LINE__);
 }
 
+// Sending, between the two test copies: each is another machine for the other. Both are used by their tray icon.
+
+namespace {
+const std::string kOtherCopy = kSecondTestInstance.camera, kSending = "Sending to test-receiver (direct)";
+
+// Whose tray icon the user is at.
+void At(const DeskCam& deskcam) { qputenv("DESKCAM_TEST_PROCESS", QByteArray::number(deskcam.process.processId())); }
+
+// The second copy, with Receive on and the first allowed.
+struct Other : DeskCam {
+    Other() : DeskCam(false, kSecondTestInstance)
+    {
+        At(*this);
+        CHECK(Within(5s, [] { return Listed(kOtherCopy); }));
+        ExpectLines(kNoSource, __LINE__);
+        QSettings settings(SettingsFile(kSecondTestInstance), QSettings::IniFormat);
+        settings.beginWriteArray(QStringLiteral("AllowedMachines"), 1);
+        settings.setArrayIndex(0);
+        settings.setValue(QStringLiteral("StableID"), QStringLiteral("nTESTSENDER"));
+        settings.setValue(QStringLiteral("UserID"), QStringLiteral("1"));
+        settings.setValue(QStringLiteral("Name"), QStringLiteral("test-sender"));
+        settings.endArray();
+        settings.sync();
+        Click(kReceive);
+        ExpectLines(kWaiting, __LINE__);
+    }
+};
+
+bool Offers(const std::string& item)
+{
+    return ("\n" + User(QStringLiteral("tray.js"), { QStringLiteral("items") }) + "\n").find("\n" + item + "\n") != std::string::npos;
+}
+// The first look asks Tailscale, and the answer is there a moment later.
+void Send(const std::string& first, const std::string& after = {})
+{
+    Offers("Send to");
+    Wait(1s);
+    Click(QStringLiteral("Send to"), QStringLiteral("test-receiver"));
+    ExpectLines(first + "\n" + kSending + after, __LINE__);
+}
+}
+
+// L8, steps 1, 2 and 4.
+TEST(send_a_window_to_the_other_copy_and_another_one_over_the_same_connection)
+{
+    TestWindow window({ 640, 360 });
+    Other other;
+    User(QStringLiteral("app.js"), { QStringLiteral("close") });
+    {
+        DeskCam deskcam(false, kTestInstance);
+        At(deskcam);
+        CHECK(Within(5s, [] { return Listed(kCopy); }));
+        ExpectLines(kNoSource, __LINE__);
+        CHECK(Offers("Send to") && !Offers("Stop sending"));
+        PickWindow();
+        User(QStringLiteral("app.js"), { QStringLiteral("close") });
+        CHECK(Within(5s, [] { return Stream() != "running"; })); // Nobody looks.
+        Reader app(kOtherCopy);
+        Send(kShown);
+        ExpectMiddle(app, kBlueYuv, __LINE__); // GNOME gives a still window again to whoever begins to look.
+        CHECK(Offers("Stop sending") && !Offers("Send to"));
+        window.Tell(QStringLiteral("colour #00ff00"));
+        ExpectMiddle(app, kGreenYuv, __LINE__);
+
+        window.Close();
+        ExpectMiddle(app, kBlackYuv, __LINE__);
+        ExpectLines("The window was closed or is no longer shared. Choose another source.\n" + kSending, __LINE__);
+        TestWindow second({ 640, 360 });
+        Click(kChoose);
+        Answer({ QStringLiteral("window"), kTitle });
+        ExpectLines(kShown + "\n" + kSending, __LINE__);
+        ExpectMiddle(app, kBlueYuv, __LINE__);
+        At(other);
+        ExpectLines(kReceiving, __LINE__); // It says it here if the connection ended in between.
+        At(deskcam);
+
+        Click(QStringLiteral("Stop sending"));
+        ExpectBlack(app);
+        ExpectLines(kShown, __LINE__);
+        Send(kShown);
+        ExpectMiddle(app, kBlueYuv, __LINE__);
+    } // Killed while it sends, as in a crash.
+    At(other);
+    ExpectLines(kWaiting + "\nBlack: The connection to test-sender was lost.", __LINE__);
+    DeskCam deskcam(true, kTestInstance);
+    At(deskcam);
+    ExpectLines(kNoSource, __LINE__);
+    CHECK(Offers("Send to") && !Offers("Stop sending"));
+    At(other);
+    Wait(2s);
+    ExpectLines(kWaiting + "\nBlack: The connection to test-sender was lost.", __LINE__); // Nobody came.
+}
+
+// Step 3.
+TEST(send_never_sends_on_what_is_received)
+{
+    Other other;
+    DeskCam deskcam(false, kTestInstance);
+    At(deskcam);
+    CHECK(Within(5s, [] { return Listed(kCopy); }));
+    ExpectLines(kNoSource, __LINE__);
+    Click(kReceive);
+    Reader app(kCopy), there(kOtherCopy);
+    Sender sender;
+    Allow();
+    UntilReceived(app);
+    Send(kReceiving, "\nIt gets: black, no source");
+    int pictures = 0;
+    for (const auto end = Clock::now() + 3s; Clock::now() < end; ++pictures) CHECK(there.Next()->Black());
+    std::printf("      %d pictures there, all black\n", pictures);
+    CHECK(pictures > 60);
+    UntilReceived(app);
+}
+
 TEST(missing_camera_says_what_to_run_and_the_window_goes_on)
 {
     TestWindow window({ 640, 360 });
@@ -734,7 +850,7 @@ int main(int argc, char** argv)
     folder = QString::fromLocal8Bit(argv[1]);
     program = QString::fromLocal8Bit(argv[2]);
     const std::string way = argv[3];
-    tray = way == "tray" || way == "webcam" || way == "receive";
+    tray = way == "tray" || way == "webcam" || way == "receive" || way == "send";
     // A fourth word is a part of a name, to run some of them.
     if (argc > 4) return check::RunAll(argv[4]);
     const int both = way == "tray" || way == "alone" ? check::RunAll("both_") : 0;

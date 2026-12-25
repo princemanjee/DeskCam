@@ -58,7 +58,7 @@ try {
   await run(["limactl", "--log-level=warn", "start", "--tty=false", `--name=${machine}`, "linux/vm.yaml"]);
 
   step("Building in it");
-  const files = Bun.spawn(["tar", "--no-xattrs", "-cf", "-", "linux", "src/core", "src/app/deskcam.ico", "tests", "docs/about.md", "package.json"], {
+  const files = Bun.spawn(["tar", "--no-xattrs", "-cf", "-", "linux", "src/core", "src/app/deskcam.ico", "src/app/sending.ico", "tests", "docs/about.md", "package.json"], {
     cwd: root, stdout: "pipe", stderr: "inherit", env: { ...process.env, COPYFILE_DISABLE: "1" },
   });
   await run(inside("mkdir source && tar -xf - -C source"), files.stdout);
@@ -112,6 +112,10 @@ try {
     + "printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/sleep 3\\n' | sudo tee /run/systemd/system/systemd-suspend.service.d/pretend.conf > /dev/null && "
     + "sudo systemctl daemon-reload"));
   await desktop("receive", "--tray");
+  step("Sending from one test copy to another");
+  await run(inside("sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback devices=2 video_nr=50,51 exclusive_caps=1,1 "
+    + "card_label='DeskCam test copy,DeskCam second test copy' && sudo udevadm settle && sudo chown \"$USER\" /dev/video50 /dev/video51"));
+  await desktop("send", "--tray");
   await run(inside("sudo modprobe -r v4l2loopback"));
   await desktop("missing");
 } catch (error) {

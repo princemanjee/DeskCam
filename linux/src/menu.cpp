@@ -41,6 +41,7 @@ std::unique_ptr<Screen> ScreenOfThisDesktop()
 }
 
 QIcon Icon() { return QIcon(QStringLiteral(":/deskcam.ico")); }
+QIcon SendingIcon() { return QIcon(QStringLiteral(":/sending.ico")); } // The same with an arrow.
 
 // The picture as call apps get it, on black.
 class PreviewPicture : public QWidget {
@@ -177,20 +178,22 @@ App::App(const Instance& instance, Engine::OpenCamera open)
       screen_(ScreenOfThisDesktop()), source_(*screen_), installed_(size_)
 {
     LoadResources();
-    engine_ = std::make_unique<Engine>(std::move(open), [this] {
+    const auto own = [this] {
         const auto camera = installed_.Newest();
         return camera ? camera : source_.Newest();
-    }, size_, [this] {
+    };
+    engine_ = std::make_unique<Engine>(std::move(open), own, size_, [this] {
         QMetaObject::invokeMethod(this, [this] { Follow(); }, Qt::QueuedConnection);
     });
     receiving_ = std::make_unique<Receiving>(instance, *engine_);
+    sending_ = std::make_unique<Sending>(instance, own);
 
     const auto item = [this](const QString& text, auto what) {
         auto* const action = new QAction(text, this);
         connect(action, &QAction::triggered, this, what);
         return action;
     };
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 8; ++i) { // Two for Receive, two for Send, and what is wrong with the camera.
         lines_ << new QAction(this);
         lines_.last()->setEnabled(false);
     }
@@ -245,7 +248,7 @@ App::App(const Instance& instance, Engine::OpenCamera open)
         installed_.Stop();
         sourceProblem_.clear();
         if (!engine_->Now().camera) engine_->StartCamera(); // As on Windows: who picks something wants it seen.
-        receiving_->SwitchOff();                            // The same.
+        if (!sending_->IsOn()) receiving_->SwitchOff();     // The same. While DeskCam sends, it is for the other machine.
         Follow();
     });
     connect(&source_, &Screen::failed, this,
@@ -266,6 +269,8 @@ App::App(const Instance& instance, Engine::OpenCamera open)
     connect(receiving_.get(), &Receiving::ended, this, [this](const QString& why) {
         Notify(QStringLiteral("The picture ended"), QStringLiteral("The camera shows black. ") + why);
     });
+    connect(sending_.get(), &Sending::changed, this, &App::Follow);
+    connect(sending_.get(), &Sending::stopped, this, [this](const QString& why) { Notify(QStringLiteral("Sending has stopped"), why); });
 
     // From the start, black until something is picked, so that a call app has it in its list already.
     engine_->StartCamera();
@@ -291,6 +296,7 @@ void App::Fill(QMenu& menu)
     menu.addMenu(QStringLiteral("Resolution"))->addActions(sizes_->actions());
     menu.addAction(hideBar_);
     menu.addSeparator();
+    sending_->AddTo(menu);
     receiving_->AddTo(menu);
     menu.addSeparator();
     menu.addActions({ about_, quit_ });
@@ -321,7 +327,7 @@ void App::ChooseCamera(quint64 serial)
     installed_.Choose(serial, source_.Newest());
     source_.Stop();
     if (!engine_->Now().camera) engine_->StartCamera();
-    receiving_->SwitchOff();
+    if (!sending_->IsOn()) receiving_->SwitchOff();
     Show({}); // As on the Mac: whoever chooses a camera sees it.
 }
 
@@ -389,6 +395,7 @@ void App::Quit()
     if (!engine_) return;
     delete aboutDialog_;
     window_->Connect(nullptr);
+    sending_->SwitchOff();
     receiving_->SwitchOff();
     engine_ = nullptr; // Black, and no camera.
     installed_.Stop();
@@ -400,13 +407,19 @@ void App::Quit()
 QStringList App::Lines() const
 {
     const auto kind = source_.Now();
-    QStringList lines = receiving_->IsOn() ? receiving_->Lines() : QStringList{
-        !sourceProblem_.isEmpty()       ? sourceProblem_
-        : installed_.Chosen()           ? installed_.Line()
-        : kind == Screen::Kind::Window  ? QStringLiteral("Showing a window")
-        : kind == Screen::Kind::Monitor ? QStringLiteral("Showing a monitor")
-                                        : QStringLiteral("No source. Choose a window or monitor.")
-    };
+    const QString showing = QStringLiteral("Showing ");
+    const QString own = !sourceProblem_.isEmpty() ? sourceProblem_
+        : installed_.Chosen()                     ? installed_.Line()
+        : kind == Screen::Kind::Window            ? showing + QStringLiteral("a window")
+        : kind == Screen::Kind::Monitor           ? showing + QStringLiteral("a monitor")
+                                                  : QString();
+    QStringList lines = receiving_->IsOn() ? receiving_->Lines()
+        : QStringList{ own.isEmpty() ? QStringLiteral("No source. Choose a window or monitor.") : own };
+    if (const QString line = sending_->Line(); !line.isEmpty()) lines << line;
+    if (sending_->IsOn() && receiving_->IsOn()) // The source is not the first line then.
+        lines << QStringLiteral("It gets: ") + (own.isEmpty() ? QStringLiteral("black, no source")
+            : own.startsWith(showing)                         ? own.mid(showing.size())
+                                                              : QStringLiteral("black. ") + own);
     const auto state = engine_->Now();
     if (!state.problem.empty()) {
         static const QRegularExpression sentence(QStringLiteral("(?<=\\.) "));
@@ -424,9 +437,12 @@ void App::Follow()
     if (!engine_) return;
     const auto state = engine_->Now();
     receiving_->Follow(state);
-    const bool needed = state.needed && !receiving_->IsOn(); // The source rests while another machine's picture is shown.
+    // The source rests while another machine's picture is shown here, but not while another machine shows the source.
+    const auto wanted = sending_->Wanted();
+    const bool shown = state.needed && !receiving_->IsOn(), needed = shown || wanted;
+    sending_->SetSourceOn(needed); // First: what the source has now is an old picture.
     source_.SetNeeded(needed);
-    installed_.SetSize(state.size);
+    installed_.SetSize(wanted && (!shown || wanted->height > state.size.height) ? *wanted : state.size);
     installed_.SetNeeded(needed);
     const QStringList lines = Lines();
     for (qsizetype i = 0; i < lines_.size(); ++i) {
@@ -435,7 +451,13 @@ void App::Follow()
     }
     toggle_->setText(state.camera ? QStringLiteral("Stop camera") : QStringLiteral("Start camera"));
     window_->Say(lines.join(QLatin1Char('\n')));
-    tray_->setToolTip(QStringLiteral("DeskCam: ") + lines.first());
+    const bool sending = sending_->IsOn();
+    tray_->setToolTip(QStringLiteral("DeskCam: ") + lines.first() + (sending ? QLatin1Char('\n') + sending_->Line() : QString()));
+    if (std::exchange(arrow_, sending) != sending) {
+        const QIcon icon = sending ? SendingIcon() : Icon();
+        tray_->setIcon(icon);
+        window_->setWindowIcon(icon);
+    }
 
     const QString before = std::exchange(cameraProblem_, QString::fromStdString(state.problem));
     if (!cameraProblem_.isEmpty() && cameraProblem_ != before && !window_->IsShown())
@@ -447,7 +469,7 @@ void App::SourceEnded(const QString& title, const QString& why)
     sourceProblem_ = why;
     Follow();
     // The camera shows another picture then, and this is said when that is over.
-    if (!receiving_->IsOn() || source_.Now() != Screen::Kind::Nothing || installed_.Chosen()) Notify(title, why);
+    if (!receiving_->IsOn() || sending_->IsOn() || source_.Now() != Screen::Kind::Nothing || installed_.Chosen()) Notify(title, why);
 }
 
 // Not by the tray icon, because there may be none.

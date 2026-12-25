@@ -333,6 +333,14 @@ TEST(a_still_window_gives_the_same_picture_and_not_a_copy)
     const auto before = watcher.capture->Newest();
     Wait(200ms);
     CHECK(watcher.capture->Newest() == before);
+
+    // But after a pause it is another one, so that nobody takes the old one for new, or waits forever.
+    watcher.capture->SetActive(false);
+    Wait(100ms);
+    CHECK(watcher.capture->Newest() == before);
+    watcher.capture->SetActive(true);
+    CHECK(Within(3s, [&] { return watcher.capture->Newest() != before; }));
+    watcher.ExpectWindow({ 400, 300 }, __LINE__);
 }
 
 TEST(the_pointer_is_in_the_picture_only_over_the_window_itself)

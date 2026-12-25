@@ -42,7 +42,10 @@ int main(int argc, char** argv)
     QApplication::setApplicationVersion(QStringLiteral(DESKCAM_VERSION));
     QApplication::setDesktopFileName(QLatin1String(kAppId));
     QApplication::setQuitOnLastWindowClosed(false);
-    const Instance& instance = QApplication::arguments().contains(QLatin1String(kTestCopyOption)) ? kTestInstance : kNormalInstance;
+    const QStringList words = QApplication::arguments();
+    const Instance& instance = !words.contains(QLatin1String(kTestCopyOption)) ? kNormalInstance
+        : words.contains(QLatin1String(kSecondOption))                         ? kSecondTestInstance
+                                                                               : kTestInstance;
 
     const Start start = Claim(instance, activation);
     if (start == Start::Second) return 0;

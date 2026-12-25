@@ -89,7 +89,7 @@ target_link_libraries(engine_tests PRIVATE engine)
 
 # Everything between two machines.
 pkg_check_modules(OPENH264 REQUIRED IMPORTED_TARGET openh264)
-add_library(feed STATIC src/h264.cpp src/machines.cpp src/receiver.cpp src/tailscale.cpp)
+add_library(feed STATIC src/h264.cpp src/machines.cpp src/receiver.cpp src/sender.cpp src/tailscale.cpp)
 target_link_libraries(feed PUBLIC engine PkgConfig::OPENH264 Qt6::Core)
 
 add_library(sender STATIC tests/sender.cpp)
@@ -106,13 +106,17 @@ target_compile_definitions(receiver_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tes
   "DESKCAM_TEST_SENDER=\"$<TARGET_FILE:deskcam_test_sender>\"")
 add_dependencies(receiver_tests deskcam_test_sender)
 
+add_executable(sender_tests tests/sender_tests.cpp)
+target_link_libraries(sender_tests PRIVATE feed sender)
+target_compile_definitions(sender_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\"")
+
 # The app itself. Its version is written in package.json only, as for the other two.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${root}/package.json)
 file(READ ${root}/package.json package)
 string(JSON version GET "${package}" version)
-add_library(app STATIC src/menu.cpp src/camera_menu.cpp src/receiving.cpp src/sleep.cpp src/x11_screen.cpp)
+add_library(app STATIC src/menu.cpp src/camera_menu.cpp src/receiving.cpp src/sending.cpp src/sleep.cpp src/x11_screen.cpp)
 set_target_properties(app PROPERTIES AUTOMOC ON)
-qt_add_resources(app deskcam BASE ${root}/src/app FILES ${root}/src/app/deskcam.ico)
+qt_add_resources(app deskcam BASE ${root}/src/app FILES ${root}/src/app/deskcam.ico ${root}/src/app/sending.ico)
 target_compile_definitions(app PUBLIC "DESKCAM_VERSION=\"${version}\"")
 target_link_libraries(app PUBLIC feed installed x11 Qt6::Widgets)
 add_executable(deskcam src/main.cpp)

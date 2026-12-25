@@ -22,8 +22,10 @@
 #include <QLabel>
 #include <QProcess>
 #include <QPushButton>
+#include <QTimer>
 #include <chrono>
 #include <cstring>
+#include <optional>
 #include <thread>
 
 using namespace deskcam;
@@ -142,16 +144,20 @@ struct Test {
         portal.node = window->Node(), portal.kind = kind;
         Click(kChoose);
         Paint(grey);
-        CHECK(Says(kind == 2 ? QStringLiteral("Showing a window") : QStringLiteral("Showing a monitor")));
+        CHECK(Within(3s, [&] { return Line().startsWith(kind == 2 ? QStringLiteral("Showing a window") : QStringLiteral("Showing a monitor")); }));
     }
     void Paint(uint8_t grey)
     {
+        painted = grey;
         CHECK(Within(3s, [&] { return window->Watched(); }));
         CHECK(window->Show([&](uint8_t* bgra, uint32_t stride) { std::memset(bgra, grey, size_t(stride) * 36); }));
+        starts = window->Starts();
     }
 
     // Before the portal: PipeWire's library asks that for the rights of its threads, and waits for them when it ends.
     std::unique_ptr<MadeUpScreen> window = std::make_unique<MadeUpScreen>(Size{ 64, 36 }, false);
+    std::optional<uint8_t> painted; // Last,
+    int starts = 0;                 // and for whom.
     MadeUpPortal portal;
     MadeUpNotifications notifications;
     MadeUpCamera camera;
@@ -168,7 +174,7 @@ TEST(it_starts_with_the_window_the_camera_and_no_source)
     CHECK(t.Says(kNoSource));
     CHECK_EQ(t.Items().join(QStringLiteral("; ")).toStdString(),
              std::string("(No source. Choose a window or monitor.); Choose window or monitor...; Choose camera; Show preview; Stop camera; "
-                         "Resolution; Receive from my machines; About DeskCam; Quit"));
+                         "Resolution; Send to; Receive from my machines; About DeskCam; Quit"));
     CHECK_EQ(t.Items(t.Item(QStringLiteral("Resolution"))->menu()).join(QStringLiteral("; ")).toStdString(),
              std::string("1280 x 720*; 1920 x 1080"));
 }
@@ -877,6 +883,336 @@ TEST(receive_says_goodbye_before_the_computer_sleeps)
     CHECK(t.Says(kReceiving));
     t.Click(kReceive);
     CHECK(Within(3s, [&] { return !login.Holds(); }));
+}
+
+// Sending. The other computer is a second DeskCam, with its own camera and settings.
+
+namespace {
+const QString kSendTo = QStringLiteral("Send to"), kStopSending = QStringLiteral("Stop sending"), kOtherName = QStringLiteral("test-receiver");
+const QString kSending = QStringLiteral("Sending to test-receiver (direct)");
+
+struct SendTest : ReceiveTest {
+    explicit SendTest(bool keepSettings = false) : ReceiveTest(true, keepSettings)
+    {
+        QSettings(QStringLiteral("DeskCam"), QLatin1String(kSecondTestInstance.settings)).clear();
+        Machines(QLatin1String(kSecondTestInstance.settings)).Add({ "nTESTSENDER", "1", "test-sender" });
+        // As GNOME does: whoever begins to look at a still window gets its picture.
+        QObject::connect(&desktop, &QTimer::timeout, [this] {
+            if (window && painted && window->Starts() != starts && window->Watched()) Paint(*painted);
+        });
+        desktop.start(20);
+        StartOther();
+    }
+    void StartOther()
+    {
+        other = std::make_unique<App>(kSecondTestInstance, there.Opener());
+        there.SetRead(true);
+        OtherItem(kReceive)->trigger();
+        CHECK(Within(3s, [&] { return OtherSays(kWaiting); }));
+    }
+    QAction* OtherItem(const QString& text) { return Item(text, &other->Menu()); }
+    bool OtherSays(const QString& start) { return other->ItsWindow().findChild<QLabel*>()->text().startsWith(start); }
+    // What a click on the menu shows, when Tailscale has answered.
+    bool Offers(const QString& machines)
+    {
+        emit app->Menu().aboutToShow();
+        return Within(3s, [&] { return Items(Item(kSendTo)->menu()).join(QStringLiteral("; ")) == machines; });
+    }
+    void Send()
+    {
+        CHECK(Offers(QStringLiteral("(test-mac (offline)); test-receiver")));
+        Item(kOtherName, Item(kSendTo)->menu())->trigger();
+        CHECK(Within(3s, [&] { return Line().contains(kSending); }));
+    }
+    bool OtherShows(int bright)
+    {
+        if (Within(4s, [&] { return std::abs(there.Middle() - bright) <= 3; })) return true;
+        std::printf("      the other camera has %d and not %d. Here: %s\n", there.Middle(), bright, Line().toUtf8().constData());
+        return false;
+    }
+    // Whether the icon is the one with the arrow.
+    bool Arrow() const
+    {
+        const QImage now = app->ItsWindow().windowIcon().pixmap(32).toImage();
+        const QImage plain = QIcon(QStringLiteral(":/deskcam.ico")).pixmap(32).toImage(), arrow = QIcon(QStringLiteral(":/sending.ico")).pixmap(32).toImage();
+        CHECK(!plain.isNull() && !arrow.isNull() && plain != arrow);
+        CHECK(now == plain || now == arrow);
+        return now == arrow;
+    }
+
+    MadeUpCamera there;
+    std::unique_ptr<App> other;
+    QTimer desktop;
+};
+}
+
+TEST(send_lists_the_own_computers_and_an_offline_one_is_grey)
+{
+    Test t;
+    QMenu* const list = t.Item(kSendTo)->menu();
+    CHECK_EQ(t.Items(list).join(QStringLiteral("; ")).toStdString(), std::string("(Looking for your machines...)"));
+    emit t.app->Menu().aboutToShow();
+    CHECK(Within(3s, [&] { return t.Items(list).join(QStringLiteral("; ")) == QStringLiteral("(test-mac (offline)); test-receiver"); }));
+    // The other menu has the same, and a list that did not change is not made anew: it can be open.
+    CHECK_EQ(t.Items(t.Item(kSendTo, t.Button(QStringLiteral("Menu"))->menu())->menu()).join(QStringLiteral("; ")).toStdString(),
+             std::string("(test-mac (offline)); test-receiver"));
+    const QPointer<QAction> first = list->actions().first();
+    emit list->aboutToShow();
+    Within(500ms, [] { return false; });
+    CHECK(first);
+
+    QFile none(QString::fromStdString(NoTailscaleFile()));
+    CHECK(none.open(QIODevice::WriteOnly));
+    emit list->aboutToShow();
+    CHECK(Within(3s, [&] { return t.Items(list).join(QStringLiteral("; ")) == QStringLiteral("(Tailscale is not running)"); }));
+    CHECK(none.remove());
+    emit list->aboutToShow();
+    CHECK(Within(3s, [&] { return t.Items(list).size() == 2; }));
+}
+
+// Try it, step 1.
+TEST(send_shows_the_picture_in_the_camera_of_the_other_computer)
+{
+    SendTest t;
+    t.Pick(255);
+    CHECK(!t.Arrow());
+    t.Send();
+    CHECK(t.OtherShows(235));
+    CHECK(t.OtherSays(kReceiving));
+    CHECK(t.Says(QStringLiteral("Showing a window\n") + kSending));
+    CHECK_EQ(t.Items().mid(0, 2).join(QStringLiteral("; ")).toStdString(), "(Showing a window); (" + kSending.toStdString() + ")");
+    CHECK(t.Arrow());
+    CHECK(t.Items().contains(kStopSending) && !t.Items().contains(kSendTo));
+    CHECK(t.Items(t.Button(QStringLiteral("Menu"))->menu()).contains(kStopSending));
+    t.Paint(125);
+    CHECK(t.OtherShows(124));
+
+    t.Click(kStopSending);
+    CHECK(Within(3s, [&] { return t.OtherSays(kWaiting) && t.there.Middle() == 16; }));
+    CHECK(t.Says(QStringLiteral("Showing a window")));
+    CHECK(!t.Arrow());
+    CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
+    CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), // Of the other one only.
+             std::string("The picture ended: The camera shows black. test-sender stopped sending."));
+}
+
+// Try it, step 2.
+TEST(send_keeps_the_connection_when_another_source_is_picked)
+{
+    SendTest t;
+    t.camera.SetRead(true);
+    MadeUpWebcam camera;
+    camera.SetGrey(125);
+    t.Send();
+    CHECK(t.OtherShows(16)); // No source yet.
+    t.Pick(255);
+    CHECK(t.OtherShows(235));
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(t.OtherShows(125));
+    CHECK(t.Says(QStringLiteral("Showing Made-up camera\n") + kSending));
+    t.Pick(255);
+    CHECK(t.OtherShows(235));
+    t.window.reset();
+    CHECK(t.OtherShows(16));
+    CHECK(t.Says(kWindowGone + QLatin1Char('\n') + kSending));
+    CHECK(t.OtherSays(kReceiving));
+    // Nothing ended in between, or the other one had said so.
+    CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), "The source is gone: " + kWindowGone.toStdString());
+}
+
+// Try it, step 3.
+TEST(send_never_sends_on_what_is_received)
+{
+    SendTest t;
+    t.camera.SetRead(true);
+    t.SwitchOn();
+    OtherMachine sender;
+    CHECK(t.CameraIsRed());
+    t.Send();
+    CHECK(t.Says(kReceiving + QLatin1Char('\n') + kSending + QStringLiteral("\nIt gets: black, no source")));
+    const auto black = [&] {
+        for (int i = 0; i < 40; ++i) {
+            Within(50ms, [] { return false; });
+            if (t.there.Middle() != 16 || t.there.Corner() != 16) return false;
+        }
+        return true;
+    };
+    CHECK(t.OtherShows(16));
+    CHECK(black());
+    CHECK(t.CameraIsRed());
+
+    // The own source goes to the other computer, and the camera here goes on with what is received.
+    t.portal.node = t.window->Node();
+    t.Click(kChoose);
+    t.Paint(255);
+    CHECK(t.OtherShows(235));
+    CHECK_EQ(t.there.Corner(), 235);
+    CHECK(t.Says(kReceiving + QLatin1Char('\n') + kSending + QStringLiteral("\nIt gets: a window")));
+    CHECK(t.Item(kReceive)->isChecked());
+    CHECK(t.CameraIsRed());
+    t.window.reset();
+    CHECK(t.OtherShows(16));
+    CHECK(black());
+    CHECK(Within(3s, [&] { return t.notifications.shown.contains(QStringLiteral("The source is gone: ") + kWindowGone); }));
+    CHECK(t.CameraIsRed());
+}
+
+// Try it, step 4.
+TEST(send_is_off_after_a_restart)
+{
+    {
+        SendTest t;
+        t.Pick(255);
+        t.Send();
+        CHECK(t.OtherShows(235));
+        t.Click(QStringLiteral("Quit"));
+        CHECK(t.quit);
+        CHECK(Within(3s, [&] { return t.OtherSays(kWaiting + QStringLiteral("\nBlack: test-sender stopped sending.")); }));
+    }
+    SendTest t(true);
+    CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
+    CHECK(!t.Arrow());
+    CHECK(t.Says(kNoSource));
+    Within(1s, [] { return false; });
+    CHECK(t.OtherSays(kWaiting) && !t.OtherSays(kWaiting + QLatin1Char('\n'))); // Nobody came.
+    QSettings settings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings));
+    for (const auto& key : settings.allKeys()) CHECK(key.startsWith(QStringLiteral("AllowedMachines/")));
+}
+
+TEST(send_stops_with_a_reason_and_comes_back_after_a_loss)
+{
+    SendTest t;
+    t.Send();
+    t.OtherItem(kReceive)->trigger();
+    CHECK(t.Says(kNoSource + QStringLiteral("\nNot sending: test-receiver switched Receive off.")));
+    CHECK(Within(3s, [&] { return t.notifications.shown.contains(QStringLiteral("Sending has stopped: test-receiver switched Receive off.")); }));
+    CHECK(!t.Arrow());
+    CHECK(t.Items().contains(kSendTo));
+
+    t.OtherItem(kReceive)->trigger();
+    CHECK(Within(3s, [&] { return t.OtherSays(kWaiting); }));
+    t.Send();
+    CHECK(t.Says(kNoSource + QLatin1Char('\n') + kSending)); // The reason of before is gone.
+    t.Click(kStopSending);
+    CHECK(t.Says(kNoSource));
+
+    // Nobody there at all.
+    t.other = nullptr;
+    CHECK(t.Offers(QStringLiteral("(test-mac (offline)); test-receiver")));
+    t.Item(kOtherName, t.Item(kSendTo)->menu())->trigger();
+    CHECK(t.Says(kNoSource + QStringLiteral("\nNot sending: test-receiver refused, is off or does not have Receive on.")));
+}
+
+// The other computer uses the picture while nobody here looks, so the source is needed, but only then.
+TEST(send_needs_the_source_only_while_the_other_computer_uses_it)
+{
+    SendTest t;
+    t.other->ItsWindow().showMinimized();
+    t.app->ItsWindow().showMinimized();
+    MadeUpWebcam camera;
+    camera.SetGrey(125);
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(Within(4s, [&] { return camera.On(); }));
+    t.app->ItsWindow().showMinimized();
+    CHECK(Within(6s, [&] { return !camera.On(); }));
+    t.Send();
+    CHECK(t.OtherShows(125));
+    CHECK(camera.On());
+    camera.SetGrey(255);
+    CHECK(t.OtherShows(235));
+    t.there.SetRead(false);
+    CHECK(Within(3s, [&] { return t.Line().contains(QStringLiteral("Connected to test-receiver (direct), its camera is not in use")); }));
+    CHECK(Within(6s, [&] { return !camera.On(); }));
+
+    // After the pause the old picture is never shown, but black until there is a new one.
+    camera.SetSilent(true);
+    t.there.SetRead(true);
+    CHECK(Within(3s, [&] { return t.Line().contains(kSending); }));
+    CHECK(Within(3s, [&] { return t.OtherSays(kReceiving); }));
+    for (int i = 0; i < 20; ++i) {
+        Within(50ms, [] { return false; });
+        CHECK_EQ(t.there.Middle(), 16);
+    }
+    camera.SetSilent(false);
+    CHECK(t.OtherShows(235));
+}
+
+// With a window, whose last picture stays while it rests.
+TEST(send_is_black_after_a_pause_until_the_window_has_a_new_picture)
+{
+    SendTest t;
+    t.Pick(255);
+    t.other->ItsWindow().showMinimized();
+    t.app->ItsWindow().showMinimized();
+    t.Send();
+    CHECK(t.OtherShows(235));
+    t.there.SetRead(false);
+    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+    t.painted.reset(); // This desktop is slow to paint it again.
+    t.there.SetRead(true);
+    CHECK(Within(3s, [&] { return t.window->Watched() && t.OtherSays(kReceiving); }));
+    for (int i = 0; i < 20; ++i) {
+        Within(50ms, [] { return false; });
+        CHECK_EQ(t.there.Middle(), 16);
+    }
+    t.Paint(125);
+    CHECK(t.OtherShows(124));
+}
+
+// The camera gives what the larger of the two needs.
+TEST(send_asks_the_camera_for_the_size_of_the_other_computer)
+{
+    SendTest t;
+    t.there.SetRead(false);
+    t.Item(QStringLiteral("1920 x 1080"), t.OtherItem(QStringLiteral("Resolution"))->menu())->trigger();
+    CHECK(Within(3s, [&] { return t.there.Now() == k1080; }));
+    t.there.SetRead(true);
+    MadeUpWebcam camera({ .name = "Made-up camera", .modes = { MadeUpWebcam::Mode(CameraPixels::Yuy2, k720), MadeUpWebcam::Mode(CameraPixels::Yuy2, k1080) } });
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(Within(4s, [&] { return camera.On() && camera.Now().format.size == k720; }));
+    t.Send();
+    CHECK(Within(6s, [&] { return camera.On() && camera.Now().format.size == k1080; }));
+    CHECK(t.camera.Now() == k720);
+    CHECK(t.OtherShows(235));
+    t.Click(kStopSending);
+    CHECK(Within(6s, [&] { return camera.On() && camera.Now().format.size == k720; }));
+}
+
+TEST(send_goes_on_without_the_camera_and_does_not_start_receive_or_stop_it)
+{
+    SendTest t;
+    t.Click(QStringLiteral("Stop camera"));
+    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    t.Pick(255); // Which starts it again,
+    CHECK(Within(3s, [&] { return t.camera.Open() && t.Items().contains(QStringLiteral("Stop camera")); }));
+    t.Click(QStringLiteral("Stop camera"));
+    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    t.app->ItsWindow().showMinimized();
+    t.Send(); // and this does not.
+    CHECK(t.OtherShows(235));
+    CHECK(!t.camera.Open());
+    CHECK(!t.Item(kReceive)->isChecked());
+}
+
+TEST(send_says_goodbye_before_the_computer_sleeps_and_comes_back)
+{
+    MadeUpLogin login;
+    SendTest t;
+    t.Pick(255);
+    t.OtherItem(kReceive)->trigger(); // Its own watch would be told too, so it is asked for late.
+    CHECK(Within(3s, [&] { return !login.Holds(); }));
+    t.OtherItem(kReceive)->trigger();
+    CHECK(Within(3s, [&] { return login.Holds(); }));
+    t.Send();
+    CHECK(t.OtherShows(235));
+    const int asked = login.asked;
+    CHECK(asked >= 3);
+    login.Sleep(true);
+    CHECK(Within(3s, [&] { return t.Line().contains(QStringLiteral("Sending to test-receiver: This computer was asleep. Trying again...")); }));
+    CHECK(t.Arrow()); // It is still on.
+    login.Sleep(false);
+    CHECK(Within(6s, [&] { return t.Line().contains(kSending); }));
+    CHECK(t.OtherShows(235));
 }
 
 // The program itself, as a process.

@@ -494,7 +494,7 @@ struct X11Capture::Impl {
 
         const std::lock_guard hold(lock);
         // The same one again saves the work of all who would use it.
-        if (newest && newest->size == image->size && !std::memcmp(newest->bgra.get(), image->bgra.get(), bytes)) return;
+        if (!fresh.exchange(false) && newest && newest->size == image->size && !std::memcmp(newest->bgra.get(), image->bgra.get(), bytes)) return;
         newest = std::move(image);
     }
 
@@ -530,7 +530,7 @@ struct X11Capture::Impl {
     xcb_atom_t ownFrame = 0;
     Clock::time_point settled;
 
-    std::atomic<bool> active = true, hide, over = false;
+    std::atomic<bool> active = true, fresh = false, hide, over = false; // fresh: the next picture is the first after a pause.
     const int wake;
     mutable std::mutex lock; // For the two below.
     std::shared_ptr<const Image> newest;
@@ -574,6 +574,7 @@ bool X11Capture::IsWindow() const { return impl_->target.window; }
 
 void X11Capture::SetActive(bool active)
 {
+    if (active && !impl_->active) impl_->fresh = true;
     impl_->active = active;
     impl_->Wake();
 }

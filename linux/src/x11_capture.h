@@ -34,7 +34,8 @@ public:
 
     bool IsWindow() const;
 
-    // On at the start. While it is off, no picture is made, and the last one stays.
+    // On at the start. While it is off, no picture is made, and the last one stays. The first one after that is another
+    // image, also when it looks the same.
     void SetActive(bool active);
 
     // A window without the bar and frame that the window manager drew around it, or with them. A bar that the app draws

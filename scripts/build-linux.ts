@@ -32,7 +32,7 @@ if (process.argv.includes("--test")) {
     run(join(out, name));
   }
   // With a message bus, a PipeWire and settings of their own, never those of the desktop.
-  for (const name of ["receiver_tests", "pw_stream_tests", "portal_tests", "camera_source_tests", "app_tests"]) {
+  for (const name of ["receiver_tests", "sender_tests", "pw_stream_tests", "portal_tests", "camera_source_tests", "app_tests"]) {
     console.log(name);
     run(join(root, "linux/tests/session.sh"), join(out, name));
   }
