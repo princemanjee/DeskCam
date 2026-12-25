@@ -43,7 +43,7 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 
 ## A camera as the source
 
-Built on both. Not yet tried with a real camera: [verification.md](verification.md). Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
+Built on both, and in the unfinished [app for Linux](linux-spec.md#installed-cameras), which follows the rules *On both*. Not yet tried with a real camera: [verification.md](verification.md). Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
 
 ### On both
 

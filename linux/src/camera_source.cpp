@@ -140,7 +140,6 @@ void CameraSource::Open(std::shared_ptr<const Image> before)
     const int number = ++openings_;
     since_ = Clock::now();
     watch_.start();
-    list_->SetUsed(chosen_->serial, true);
     if (!modes_.empty()) return OpenStream();
     list_->AskModes(chosen_->serial, [this, number](std::vector<CameraMode> modes) {
         QMetaObject::invokeMethod(this, [this, number, modes = std::move(modes)]() mutable {
@@ -192,9 +191,8 @@ void CameraSource::Close(std::shared_ptr<const Image> before)
         before_ = std::move(before);
     }
     if (!gone) return;
-    gone->stream = nullptr;
+    gone->stream = nullptr; // Without anybody who takes its pictures, PipeWire switches the camera off at once.
     gone.release()->deleteLater(); // This is also called from inside of it.
-    if (list_) list_->SetUsed(chosen_->serial, false);
 }
 
 void CameraSource::First()

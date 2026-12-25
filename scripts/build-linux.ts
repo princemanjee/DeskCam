@@ -1,7 +1,8 @@
 // Builds DeskCam for Linux, which is build/deskcam, and its tests.
 //   bun run build   build only, in build/
 //   bun run check   build, then the tests; they need no screen and no camera
-// Needs CMake, Ninja, libyuv, PipeWire, Qt 6 and a C++20 compiler, and for the tests also WirePlumber and D-Bus:
+// Needs CMake, Ninja, libyuv, PipeWire, Qt 6 and a C++20 compiler, and for the tests also WirePlumber, D-Bus
+// and libjpeg:
 // linux/Dockerfile has the names of the packages. On a Mac, `bun run linux:check` runs the check in a container, and
 // `bun run linux:e2e` tests the app with its real camera on a real desktop in a virtual machine.
 import { join, resolve } from "node:path";

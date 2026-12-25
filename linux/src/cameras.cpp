@@ -6,7 +6,6 @@
 #include <iterator>
 #include <mutex>
 #include <pipewire/pipewire.h>
-#include <spa/node/command.h>
 #include <spa/param/video/format-utils.h>
 #include <spa/pod/iter.h>
 #include <utility>
@@ -98,8 +97,6 @@ struct CameraList::Impl {
         Impl* list = nullptr;
         Camera camera;
         bool shown = false; // What it says about itself is there, and it is not ours.
-        pw_node_state state = PW_NODE_STATE_CREATING;
-        bool resting = false; // To be switched off when it is idle.
         pw_proxy* proxy = nullptr;
         spa_hook hook{};
         std::function<void(std::vector<CameraMode>)> answer;
@@ -111,13 +108,6 @@ struct CameraList::Impl {
             if (proxy) spa_hook_remove(&hook), pw_proxy_destroy(proxy);
         }
         pw_node* Remote() const { return reinterpret_cast<pw_node*>(proxy); }
-        void Rest()
-        {
-            if (!resting || state != PW_NODE_STATE_IDLE) return;
-            resting = false;
-            const spa_command suspend = SPA_NODE_COMMAND_INIT(SPA_NODE_COMMAND_Suspend);
-            pw_node_send_command(Remote(), &suspend);
-        }
     };
 
     std::function<void()> changed;
@@ -204,8 +194,6 @@ struct CameraList::Impl {
 
     void Said(Node& node, const pw_node_info& info)
     {
-        node.state = info.state;
-        node.Rest();
         if (node.shown || !(info.change_mask & PW_NODE_CHANGE_MASK_PROPS) || !info.props) return;
         const auto text = [&](const char* key) {
             const char* const value = spa_dict_lookup(info.props, key);
@@ -303,16 +291,6 @@ void CameraList::AskModes(uint64_t serial, std::function<void(std::vector<Camera
         node->modes.clear();
         pw_node_enum_params(node->Remote(), 0, SPA_PARAM_EnumFormat, 0, UINT32_MAX, nullptr);
         node->asked = pw_core_sync(impl_->core, PW_ID_CORE, 0);
-    }
-    pw_thread_loop_unlock(impl_->loop);
-}
-
-void CameraList::SetUsed(uint64_t serial, bool used)
-{
-    pw_thread_loop_lock(impl_->loop);
-    if (auto* const node = impl_->Find(serial)) {
-        node->resting = !used;
-        node->Rest();
     }
     pw_thread_loop_unlock(impl_->loop);
 }

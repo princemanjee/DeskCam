@@ -18,7 +18,7 @@ struct FoundCamera {
 // Looks at what each device says about itself, never at its number.
 FoundCamera FindCamera(const std::string& name = "DeskCam", const std::string& folder = "/dev");
 
-// Whether this device is the camera of DeskCam or of its test copy. Showing it would be a loop.
+// Whether this device is the camera of DeskCam or of its test copy.
 bool IsOwnDevice(const std::string& path);
 
 // The camera while DeskCam holds it. Loopback is the real one; a container has none, so tests make one up.

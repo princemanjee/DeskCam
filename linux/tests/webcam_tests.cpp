@@ -169,6 +169,22 @@ TEST(a_camera_that_another_program_has_gives_no_picture)
     w.Expect(0, 0, 255, __LINE__);
 }
 
+TEST(when_pipewire_starts_anew_the_list_comes_back)
+{
+    Watcher w;
+    w.source.SetNeeded(true);
+    w.Choose();
+    w.Expect(0, 0, 255, __LINE__);
+    CHECK_EQ(std::system("systemctl --user restart pipewire.service wireplumber.service"), 0);
+    CHECK(Within(3s, [&] { return !w.told.empty(); }));
+    CHECK_EQ(w.told[0], std::string("The camera gives no picture. Choose another source."));
+    CHECK(!w.source.Newest());
+    CHECK(Within(10s, [&] { return w.source.List().size() == 1; }));
+    w.Choose();
+    w.Expect(0, 0, 255, __LINE__);
+    CHECK_EQ(w.told.size(), size_t(1));
+}
+
 int main(int argc, char** argv)
 {
     QCoreApplication qt(argc, argv);

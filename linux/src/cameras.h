@@ -38,10 +38,6 @@ public:
     // Asks for the formats of the camera that DeskCam can show. No answer comes when the camera is gone.
     void AskModes(uint64_t serial, std::function<void(std::vector<CameraMode>)> answer);
 
-    // Whether DeskCam uses the camera. When it no longer does, the camera is switched off as soon as no other program
-    // uses it either. The desktop would leave it on for 5 seconds more.
-    void SetUsed(uint64_t serial, bool used);
-
 private:
     struct Impl;
     explicit CameraList(std::unique_ptr<Impl> impl);
