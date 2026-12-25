@@ -995,6 +995,87 @@ TEST(uninstall_undoes_the_setup_and_nothing_else)
     CHECK(bytes(own) == ownBytes);
 }
 
+// The camera service may hold the DLL. A loaded DLL cannot be deleted, so uninstall renames it and asks
+// Windows to delete it at the next restart. No restart is made here: the test checks the rename and the
+// restart entries, then undoes what it made. The owner's entries in that list are left as they are.
+TEST(uninstall_with_a_loaded_dll_renames_it_for_the_next_restart)
+{
+    const wchar_t* session = L"SYSTEM\\CurrentControlSet\\Control\\Session Manager";
+    // The list is pairs: the source, then the destination, which is empty for a delete. Each string ends
+    // with a nul, and the whole list ends with one more.
+    const auto read_pending = [&] {
+        DWORD size = 0;
+        std::vector<std::wstring> items;
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, session, L"PendingFileRenameOperations", RRF_RT_REG_MULTI_SZ, nullptr, nullptr, &size) || size < 2 * sizeof(wchar_t))
+            return items;
+        std::vector<wchar_t> buffer(size / sizeof(wchar_t) + 1, L'\0');
+        RegGetValueW(HKEY_LOCAL_MACHINE, session, L"PendingFileRenameOperations", RRF_RT_REG_MULTI_SZ, nullptr, buffer.data(), &size);
+        const std::wstring text(buffer.data(), size / sizeof(wchar_t) - 1);
+        for (size_t pos = 0; pos < text.size();) {
+            const size_t end = text.find(L'\0', pos);
+            items.push_back(text.substr(pos, end - pos));
+            pos = end + 1;
+        }
+        return items;
+    };
+    const auto pending_has = [&](const std::wstring& text) {
+        for (const auto& item : read_pending())
+            if (item.find(text) != std::wstring::npos) return true;
+        return false;
+    };
+
+    const std::wstring copy = L"DeskCam.exe " + std::wstring(kTestCopyOption);
+    CHECK_EQ(RunToTheEnd(copy + L" --install"), DWORD(0));
+    wchar_t path[MAX_PATH]{};
+    DWORD size = sizeof(path);
+    const auto key = L"SOFTWARE\\Classes\\CLSID\\" + std::wstring(kTestInstance.setupClsid) + L"\\InprocServer32";
+    CHECK(!RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), nullptr, RRF_RT_REG_SZ, nullptr, path, &size));
+    const std::filesystem::path dll = path;
+    const auto folder = dll.parent_path();
+    CHECK(std::filesystem::exists(dll));
+
+    const HMODULE loaded = LoadLibraryW(dll.c_str());
+    CHECK(loaded != nullptr);
+    CHECK_EQ(RunToTheEnd(copy + L" --uninstall"), DWORD(0));
+
+    HKEY class_key = nullptr;
+    CHECK(RegOpenKeyExW(HKEY_LOCAL_MACHINE, (L"SOFTWARE\\Classes\\CLSID\\" + std::wstring(kTestInstance.setupClsid)).c_str(), 0, KEY_READ, &class_key) != ERROR_SUCCESS);
+    if (class_key) RegCloseKey(class_key);
+    CHECK(!std::filesystem::exists(dll));
+
+    std::filesystem::path old;
+    std::error_code error;
+    for (auto& entry : std::filesystem::directory_iterator(folder, error))
+        if (entry.path().extension() == L".old" && entry.path().filename().wstring().starts_with(L"deskcam_source.dll.")) old = entry.path();
+    CHECK(!old.empty());
+    CHECK(std::filesystem::exists(folder)); // Still holds the renamed DLL, so the folder waits for the restart too.
+    CHECK(pending_has(old.wstring()));
+    CHECK(pending_has(folder.wstring()));
+
+    // Undo: release the DLL, delete the renamed copy and the folder, and remove only the two entries made here.
+    CHECK(FreeLibrary(loaded));
+    CHECK(DeleteFileW(old.c_str()));
+    CHECK(RemoveDirectoryW(folder.c_str()));
+    const auto items = read_pending();
+    std::vector<std::wstring> kept;
+    for (size_t i = 0; i + 1 < items.size(); i += 2) {
+        const bool ours = items[i].find(old.wstring()) != std::wstring::npos || items[i].find(folder.wstring()) != std::wstring::npos;
+        if (!ours) {
+            kept.push_back(items[i]);
+            kept.push_back(items[i + 1]);
+        }
+    }
+    std::wstring multi;
+    for (const auto& item : kept) multi += item + L'\0';
+    multi += L'\0';
+    if (kept.empty())
+        RegDeleteKeyValueW(HKEY_LOCAL_MACHINE, session, L"PendingFileRenameOperations");
+    else
+        CHECK(!RegSetKeyValueW(HKEY_LOCAL_MACHINE, session, L"PendingFileRenameOperations", REG_MULTI_SZ, multi.data(), DWORD(multi.size() * sizeof(wchar_t))));
+    CHECK(!pending_has(old.wstring()));
+    CHECK(!pending_has(folder.wstring()));
+}
+
 TEST(a_covered_window_stays_in_the_picture_and_goes_on_moving)
 {
     Pattern pattern;
