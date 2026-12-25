@@ -1,0 +1,29 @@
+# The virtual machine of `bun run linux:e2e` (scripts/linux-e2e.ts): Ubuntu 26.04 with its own kernel and the
+# loopback module. It is made for one run, without a window and without any folder of the Mac, and then deleted.
+minimumLimaVersion: 2.0.0
+base: template:_images/ubuntu-26.04
+vmType: vz
+cpus: 4
+memory: 4GiB
+disk: 12GiB
+mounts: []
+containerd:
+  system: false
+  user: false
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eux -o pipefail
+      [ -e /etc/deskcam-vm-ready ] && exit 0
+      export DEBIAN_FRONTEND=noninteractive
+      # The options of docs/linux-spec.md, there before the module is.
+      echo 'options v4l2loopback devices=1 video_nr=60 exclusive_caps=1 card_label=DeskCam' > /etc/modprobe.d/deskcam.conf
+      apt-get update
+      # The signed module is for x86-64 only. On ARM it is compiled here, for the kernel that runs.
+      apt-get install -y --no-install-recommends \
+        cmake g++ libyuv-dev ninja-build "linux-headers-$(uname -r)" v4l2loopback-dkms
+      modprobe v4l2loopback
+      # On a desktop, the system lets the logged-in user open cameras. A login over SSH needs the group.
+      usermod --append --groups video "{{.User}}"
+      touch /etc/deskcam-vm-ready
