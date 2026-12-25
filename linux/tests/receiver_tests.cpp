@@ -28,7 +28,7 @@ constexpr Size k720{ 1280, 720 }, k1080{ 1920, 1080 };
 // Its own names, so that several runs can go on beside each other and beside a test copy of DeskCam.
 const QString kSettings = QStringLiteral("DeskCam-receiver-tests-%1").arg(getpid());
 constexpr char kLoopback[] = "127.0.0.1";
-const uint16_t kPort = uint16_t(20000 + getpid() % 10000);
+const uint16_t kPort = uint16_t(20000 + getpid() * 2 % 20000);
 const fs::path kSamples = DESKCAM_SAMPLES;
 
 void Pause(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }

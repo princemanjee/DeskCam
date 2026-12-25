@@ -171,13 +171,14 @@ App::App(const Instance& instance, Engine::OpenCamera open)
     engine_ = std::make_unique<Engine>(std::move(open), [this] { return source_.Newest(); }, size_, [this] {
         QMetaObject::invokeMethod(this, [this] { Follow(); }, Qt::QueuedConnection);
     });
+    receiving_ = std::make_unique<Receiving>(instance, *engine_);
 
     const auto item = [this](const QString& text, auto what) {
         auto* const action = new QAction(text, this);
         connect(action, &QAction::triggered, this, what);
         return action;
     };
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         lines_ << new QAction(this);
         lines_.last()->setEnabled(false);
     }
@@ -214,12 +215,27 @@ App::App(const Instance& instance, Engine::OpenCamera open)
     connect(&source_, &ScreenSource::shown, this, [this] {
         sourceProblem_.clear();
         if (!engine_->Now().camera) engine_->StartCamera(); // As on Windows: who picks something wants it seen.
+        receiving_->SwitchOff();                            // The same.
         Follow();
     });
     connect(&source_, &ScreenSource::failed, this,
             [this](const QString& why) { SourceEnded(QStringLiteral("The source was not changed"), why); });
     connect(&source_, &ScreenSource::ended, this,
             [this](const QString& why) { SourceEnded(QStringLiteral("The source is gone"), why); });
+
+    connect(receiving_.get(), &Receiving::switched, this, [this](bool on) {
+        if (on && !engine_->Now().camera) engine_->StartCamera();
+        Follow();
+    });
+    connect(receiving_.get(), &Receiving::changed, this, &App::Follow);
+    connect(receiving_.get(), &Receiving::asks, this, [this](const QString& name) {
+        // The desktop decides whether the question itself comes to the front.
+        Notify(QStringLiteral("A machine asks to send its picture"),
+               QStringLiteral("Allow or refuse %1 in the window of DeskCam.").arg(name));
+    });
+    connect(receiving_.get(), &Receiving::ended, this, [this](const QString& why) {
+        Notify(QStringLiteral("The picture ended"), QStringLiteral("The camera shows black. ") + why);
+    });
 
     // From the start, black until something is picked, so that a call app has it in its list already.
     engine_->StartCamera();
@@ -242,6 +258,8 @@ void App::Fill(QMenu& menu)
     menu.addActions({ choose_, preview_, toggle_ });
     menu.addMenu(QStringLiteral("Resolution"))->addActions(sizes_->actions());
     menu.addAction(hideBar_);
+    menu.addSeparator();
+    receiving_->AddTo(menu);
     menu.addSeparator();
     menu.addActions({ about_, quit_ });
 }
@@ -324,6 +342,7 @@ void App::Quit()
     if (!engine_) return;
     delete aboutDialog_;
     window_->Connect(nullptr);
+    receiving_->SwitchOff();
     engine_ = nullptr; // Black, and no camera.
     window_->hide();
     tray_->hide();
@@ -333,10 +352,12 @@ void App::Quit()
 QStringList App::Lines() const
 {
     const auto kind = source_.Now();
-    QStringList lines{ !sourceProblem_.isEmpty()              ? sourceProblem_
-                       : kind == ScreenSource::Kind::Window  ? QStringLiteral("Showing a window")
-                       : kind == ScreenSource::Kind::Monitor ? QStringLiteral("Showing a monitor")
-                                                             : QStringLiteral("No source. Choose a window or monitor.") };
+    QStringList lines = receiving_->IsOn() ? receiving_->Lines() : QStringList{
+        !sourceProblem_.isEmpty()             ? sourceProblem_
+        : kind == ScreenSource::Kind::Window  ? QStringLiteral("Showing a window")
+        : kind == ScreenSource::Kind::Monitor ? QStringLiteral("Showing a monitor")
+                                              : QStringLiteral("No source. Choose a window or monitor.")
+    };
     const auto state = engine_->Now();
     if (!state.problem.empty()) {
         static const QRegularExpression sentence(QStringLiteral("(?<=\\.) "));
@@ -353,7 +374,8 @@ void App::Follow()
 {
     if (!engine_) return;
     const auto state = engine_->Now();
-    source_.SetNeeded(state.needed);
+    receiving_->Follow(state);
+    source_.SetNeeded(state.needed && !receiving_->IsOn());
     const QStringList lines = Lines();
     for (qsizetype i = 0; i < lines_.size(); ++i) {
         lines_[i]->setText(lines.value(i));
@@ -372,7 +394,8 @@ void App::SourceEnded(const QString& title, const QString& why)
 {
     sourceProblem_ = why;
     Follow();
-    Notify(title, why);
+    // The camera shows another picture then, and this is said when that is over.
+    if (!receiving_->IsOn() || source_.Now() != ScreenSource::Kind::Nothing) Notify(title, why);
 }
 
 // Not by the tray icon, because there may be none.
@@ -381,7 +404,8 @@ void App::Notify(const QString& title, const QString& text)
     auto message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
                                                   QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
     const QVariantMap hints{ { QStringLiteral("desktop-entry"), QLatin1String(kAppId) } };
-    message << QStringLiteral("DeskCam") << 0u << QLatin1String(kAppId) << title << text << QStringList() << hints << -1;
+    // The desktop reads the text as markup, and it can have the name of another machine.
+    message << QStringLiteral("DeskCam") << 0u << QLatin1String(kAppId) << title << text.toHtmlEscaped() << QStringList() << hints << -1;
     QDBusConnection::sessionBus().asyncCall(message);
 }
 

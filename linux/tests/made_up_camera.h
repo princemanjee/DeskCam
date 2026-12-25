@@ -52,10 +52,13 @@ public:
     int Written() const { return Look([](const Kernel& k) { return k.written; }); }
     Size Now() const { return Look([](const Kernel& k) { return k.size; }); }
     // The brightness in the middle of the newest picture that an app got, or -1.
-    int Middle() const
+    int Middle() const { return At(4, 4); }
+    // The same in the first quarter of the picture, right of its middle.
+    int Corner() const { return At(3, 2); }
+    int At(uint32_t eighthsRight, uint32_t eighthsDown) const
     {
-        return Look([](const Kernel& k) {
-            const size_t at = size_t(k.size.height / 2) * k.size.width + k.size.width / 2;
+        return Look([&](const Kernel& k) {
+            const size_t at = size_t(k.size.height * eighthsDown / 8) * k.size.width + k.size.width * eighthsRight / 8;
             return at < k.last.size() ? int(k.last[at]) : -1;
         });
     }
