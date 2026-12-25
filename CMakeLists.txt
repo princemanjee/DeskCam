@@ -37,9 +37,12 @@ target_link_libraries(DeskCam PRIVATE
   feed comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)
 
-add_executable(core_tests tests/core_tests.cpp tests/core_windows_tests.cpp)
+add_executable(core_tests tests/core_tests.cpp tests/camera_format_tests.cpp tests/core_windows_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
 target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${CMAKE_SOURCE_DIR}/docs/about.md\"")
+
+add_executable(camera_tests tests/camera_tests.cpp src/app/camera.cpp)
+target_link_libraries(camera_tests PRIVATE core ole32 windowsapp)
 
 add_executable(protocol_tests tests/protocol_tests.cpp)
 target_link_libraries(protocol_tests PRIVATE core)

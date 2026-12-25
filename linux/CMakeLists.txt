@@ -11,7 +11,7 @@ add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-missing-field-initiali
 cmake_path(GET CMAKE_SOURCE_DIR PARENT_PATH root)
 add_subdirectory(${root}/src/core core)
 
-add_executable(core_tests ${root}/tests/core_tests.cpp)
+add_executable(core_tests ${root}/tests/core_tests.cpp ${root}/tests/camera_format_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
 target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\"")
 
