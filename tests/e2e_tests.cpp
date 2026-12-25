@@ -542,6 +542,18 @@ bool MenuHas(DWORD process, const std::string& line)
 
 HWND QuestionWindow() { return FindWindowW(L"#32770", kTestInstance.cameraName); }
 
+// Of the test copy only: the DeskCam a person is using has a dialog with the same title.
+std::vector<HWND> AboutWindows(DWORD process)
+{
+    std::vector<HWND> found;
+    for (HWND w = nullptr; (w = FindWindowExW(nullptr, w, L"#32770", L"About DeskCam")) != nullptr;) {
+        DWORD owner = 0;
+        GetWindowThreadProcessId(w, &owner);
+        if (owner == process && IsWindowVisible(w)) found.push_back(w);
+    }
+    return found;
+}
+
 bool PortIsOpen() { return testing::Client("127.0.0.1").Connected(); }
 
 // The four quarters of the test sender's drawing. Its bar hides two of them at times.
@@ -1185,6 +1197,56 @@ TEST(without_tailscale_the_menu_says_so_and_receive_starts_when_it_is_there)
     std::printf("      listens %llu ms after Tailscale is there\n", GetTickCount64() - begin);
     CHECK(GetTickCount64() - begin < 5000);
     CHECK(MenuHas(process, "Waiting for one of your machines"));
+}
+
+TEST(about_opens_once_and_the_picture_goes_on)
+{
+    Pattern pattern;
+    pattern.Paint({ kRed, kGreen, kBlue, kWhite }); // An earlier test may have left others.
+    DeskCamApp app;
+    app.Choose(kPatternTitle);
+    const DWORD process = app.process.dwProcessId;
+    const auto about = [&] { PostMessageW(app.Tray(), WM_COMMAND, IDM_ABOUT, 0); };
+    CHECK(MenuHas(process, "About DeskCam"));
+    {
+        Viewer v;
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+
+        // The colours change all the time, and each change must be in the picture soon.
+        const auto live = [&] {
+            const Colours one{ kWhite, kBlue, kGreen, kRed }, two{ kRed, kGreen, kBlue, kWhite };
+            for (int i = 0; i < 6; ++i) {
+                const Colours& c = i % 2 ? two : one;
+                pattern.Paint(c);
+                CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern, c); }, 1000));
+            }
+        };
+        std::printf("    open\n");
+        about();
+        live();
+        CHECK(WaitFor([&] { return AboutWindows(process).size() == 1; }));
+        HWND dialog = AboutWindows(process).at(0);
+        wchar_t version[100]{};
+        GetDlgItemTextW(dialog, IDC_ABOUT_VERSION, version, ARRAYSIZE(version));
+        std::printf("      %s\n", winrt::to_string(version).c_str());
+        CHECK(std::wstring(version).starts_with(L"Version ") && std::wstring(version).ends_with(L" Beta"));
+
+        std::printf("    choose it again\n");
+        about();
+        live();
+        CHECK(AboutWindows(process) == std::vector<HWND>{ dialog });
+
+        std::printf("    close\n");
+        PostMessageW(dialog, WM_COMMAND, IDCANCEL, 0);
+        CHECK(WaitFor([&] { return AboutWindows(process).empty(); }));
+        live();
+    }
+
+    std::printf("    quit while it is open\n");
+    about();
+    CHECK(WaitFor([&] { return AboutWindows(process).size() == 1; }));
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
+    CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
 }
 
 // With a part of a name, only the tests that have it in theirs.
