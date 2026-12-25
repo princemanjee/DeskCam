@@ -161,19 +161,20 @@ TEST(from_the_list_of_apps_with_icon_menu_and_notification)
 
 TEST(a_picked_window_is_shown_without_and_with_its_bar)
 {
-    XWindow window(Plain(kWhite));
+    constexpr uint32_t green = 0x20a040; // Not white: Xfce's bar nearly is, on a window that is not the active one.
+    XWindow window(Plain(green));
     const DeskCam deskcam;
     Pick(kTitle);
     ExpectLine("Showing a window", __LINE__);
     const Preview preview;
-    preview.Middle(kWhite, __LINE__);
-    preview.Expect(500, 4, kWhite, __LINE__); // No bar.
+    preview.Middle(green, __LINE__);
+    preview.Expect(500, 4, green, __LINE__); // No bar.
     Tray(kHide);
     CHECK(Within(4s, [&] { return Items().find("\nHide title bar\n") != std::string::npos; }));
-    CHECK(Within(4s, [&] { try { preview.Expect(500, 4, kWhite, __LINE__); return false; } catch (const std::exception&) { return true; } }));
-    preview.Middle(kWhite, __LINE__);
+    preview.Expect(500, 30, 0xf6f5f4, __LINE__);
+    preview.Middle(green, __LINE__);
     Tray(kHide);
-    preview.Expect(500, 4, kWhite, __LINE__);
+    preview.Expect(500, 4, green, __LINE__);
 }
 
 TEST(a_window_is_shown_while_it_is_covered_moved_resized_and_minimised)

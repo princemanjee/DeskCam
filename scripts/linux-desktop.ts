@@ -207,8 +207,11 @@ try {
     step("Using it on Xfce");
     await run(...onDesktop("/made/xfce_tests", "/tests/gnome"));
     step("Removing it");
-    await run(...inside("sh", "-ec", `DEBIAN_FRONTEND=noninteractive apt-get remove -y deskcam > /log 2>&1 || { tail -n 30 /log; exit 1; }; `
-      + `[ ! -e /usr/bin/deskcam ]; [ -e /home/fleet/.config/DeskCam/DeskCam.conf ]; echo 'ok    removed, and the settings stay'`));
+    // Settings are there only once something was changed, and the last test changed nothing.
+    await run(...inside("sh", "-ec", `settings=/home/fleet/.config/DeskCam/DeskCam.conf; [ -d "\${settings%/*}" ] || { echo "no $settings"; exit 1; }; echo '[General]' > "$settings"; `
+      + `DEBIAN_FRONTEND=noninteractive apt-get remove -y deskcam > /log 2>&1 || { tail -n 30 /log; exit 1; }; `
+      + `for gone in /usr/bin/deskcam /usr/share/applications/io.github.princemanjee.deskcam.desktop; do [ ! -e $gone ] || { echo "$gone is still there"; exit 1; }; done; `
+      + `[ -e "$settings" ] || { echo "the settings are gone"; exit 1; }; echo 'ok    removed, and the settings stay'`));
   }
 } catch (error) {
   console.error(stopped ? "Stopped." : `${error instanceof Error ? error.message : error}`);
