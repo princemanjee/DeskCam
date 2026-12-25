@@ -14,9 +14,9 @@ namespace deskcam {
 
 class Engine {
 public:
-    // sourceGone is called on the engine's thread when the source is closed or unplugged.
+    // sourceGone is called with the source, on the engine's thread, when it is closed or unplugged.
     // hideTitleBar is read for every frame.
-    Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, Feed& feed, std::function<void()> sourceGone);
+    Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, Feed& feed, std::function<void(const Source&)> sourceGone);
 
     void SetSource(std::optional<Source> source);
     Chosen Current() const;
@@ -32,7 +32,7 @@ private:
     const std::atomic<bool>& hideTitleBar_;
     Feed& feed_;
     std::atomic<bool> receiving_ = false;
-    const std::function<void()> sourceGone_;
+    const std::function<void(const Source&)> sourceGone_;
     mutable std::mutex lock_;
     std::optional<Source> source_;
     unsigned version_ = 0; // Raised by every SetSource.

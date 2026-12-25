@@ -14,6 +14,7 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <mferror.h>
+#include <mfvirtualcamera.h>
 #include <commctrl.h>
 #include <shellapi.h>
 #include <uiautomation.h>
@@ -24,6 +25,7 @@
 #include "app/instance.h"
 #include "check.h"
 #include "core/camera_ids.h"
+#include "core/frame_channel.h"
 #include "core/geometry.h"
 
 #include <array>
@@ -1454,6 +1456,295 @@ TEST(about_opens_once_and_the_picture_goes_on)
     CHECK(WaitFor([&] { return AboutWindows(process).size() == 1; }));
     PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
     CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
+}
+
+// A camera as the source. The installed camera is one of the project's own: a virtual camera from the same DLL as
+// DeskCam's, with another name and other shared memory. No real camera is opened, here or in any other test.
+
+namespace {
+constexpr wchar_t kInstalledName[] = L"E2E installed camera";
+constexpr wchar_t kInstalledSid[] = L"S-1-2-0"; // Everybody who signed in here: neither test copy uses it.
+
+class InstalledCamera {
+public:
+    explicit InstalledCamera(Size size = k720)
+    {
+        check_hresult(MFCreateVirtualCamera(MFVirtualCameraType_SoftwareCameraSource, MFVirtualCameraLifetime_Session,
+            MFVirtualCameraAccess_CurrentUser, kInstalledName, kSourceClsidText, nullptr, 0, camera_.put()));
+        check_hresult(camera_->SetString(kAttrUserSid, kInstalledSid));
+        check_hresult(camera_->SetUINT64(kAttrFrameSize, uint64_t(size.width) << 32 | size.height));
+        check_hresult(camera_->Start(nullptr));
+        CHECK(WaitFor([] { return DeskCams(kAsInstance).size() == 1; }));
+        thread_ = std::jthread([this, size](std::stop_token stop) { Draw(stop, size); });
+    }
+    ~InstalledCamera() { Unplug(); }
+
+    void Unplug()
+    {
+        if (!camera_) return;
+        camera_->Remove();
+        camera_->Shutdown();
+        camera_ = nullptr;
+        thread_ = {};
+    }
+
+    // Whether somebody takes its pictures: on a real camera, the light.
+    bool IsOn() const { return on_; }
+
+    // It under this name, for Viewer.
+    static constexpr Instance kAsInstance{ nullptr, nullptr, nullptr, nullptr, kInstalledName, nullptr, nullptr, nullptr };
+
+private:
+    // Red and green above, blue and white below, so that a mirrored or turned picture is seen.
+    void Draw(std::stop_token stop, Size size)
+    {
+        std::vector<uint8_t> nv12(Nv12Bytes(size));
+        const Colours colours{ kRed, kGreen, kBlue, kWhite };
+        for (uint32_t y = 0; y < size.height; ++y)
+            for (uint32_t x = 0; x < size.width; ++x) {
+                const COLORREF c = colours[(x >= size.width / 2) + 2 * (y >= size.height / 2)];
+                const double r = GetRValue(c) / 255.0, g = GetGValue(c) / 255.0, b = GetBValue(c) / 255.0;
+                const double l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                nv12[size_t(y) * size.width + x] = uint8_t(16.5 + 219 * l);
+                uint8_t* uv = &nv12[size_t(size.width) * size.height + size_t(y / 2) * size.width + (x & ~1u)];
+                uv[0] = uint8_t(128.5 + 224 * (b - l) / 1.8556);
+                uv[1] = uint8_t(128.5 + 224 * (r - l) / 1.5748);
+            }
+        std::unique_ptr<FrameWriter> writer;
+        for (; !stop.stop_requested(); Sleep(30)) {
+            if (!writer) writer = FrameWriter::Open(kInstalledSid);
+            on_ = writer && writer->ReaderAlive(GetTickCount64() + kStaleMs - 300); // It took a picture 300 ms ago or later.
+            if (writer) writer->Publish(size, nv12.data(), size.width, nv12.data() + size_t(size.width) * size.height, size.width);
+            if (!on_) writer = nullptr;
+        }
+        on_ = false;
+    }
+
+    com_ptr<IMFVirtualCamera> camera_;
+    std::atomic<bool> on_ = false;
+    std::jthread thread_;
+};
+
+std::vector<std::wstring> ListedSources(const DeskCamApp& app)
+{
+    std::vector<std::wstring> lines;
+    const HWND list = GetDlgItem(app.Picker(app.instance), IDC_LIST);
+    for (LRESULT i = 0, n = SendMessageW(list, LB_GETCOUNT, 0, 0); i < n; ++i) {
+        std::wstring text(size_t(SendMessageW(list, LB_GETTEXTLEN, i, 0)), L'\0');
+        SendMessageW(list, LB_GETTEXT, i, reinterpret_cast<LPARAM>(text.data()));
+        lines.push_back(text);
+    }
+    return lines;
+}
+bool Lists(const DeskCamApp& app, const std::wstring& start)
+{
+    const auto lines = ListedSources(app);
+    return std::any_of(lines.begin(), lines.end(), [&](const auto& line) { return line.starts_with(start); });
+}
+void OpenPicker(const DeskCamApp& app)
+{
+    PostMessageW(app.Tray(app.instance), WM_COMMAND, IDM_CHOOSE, 0);
+    CHECK(WaitFor([&] { return app.Picker(app.instance) && IsWindowVisible(app.Picker(app.instance)); }));
+}
+void Select(const DeskCamApp& app, const std::wstring& label)
+{
+    const HWND picker = app.Picker(app.instance), list = GetDlgItem(picker, IDC_LIST);
+    const auto at = SendMessageW(list, LB_FINDSTRING, WPARAM(-1), reinterpret_cast<LPARAM>(label.c_str()));
+    CHECK(at != LB_ERR);
+    SendMessageW(list, LB_SETCURSEL, at, 0);
+    SendMessageW(picker, WM_COMMAND, MAKEWPARAM(IDC_LIST, LBN_SELCHANGE), reinterpret_cast<LPARAM>(list));
+}
+UINT_PTR NotificationsOf(const DeskCamApp& app) { return reinterpret_cast<UINT_PTR>(GetPropW(app.Tray(app.instance), kNotificationsShown)); }
+
+const std::wstring kInstalledLabel = std::wstring(L"Camera: ") + kInstalledName;
+}
+
+TEST(installed_camera_from_preview_to_unplugged)
+{
+    ForgetSettings();
+    Pattern pattern;
+    InstalledCamera camera;
+    DeskCamApp app;
+
+    std::printf("    cameras come last in the list, and DeskCam is not in it\n");
+    const auto lines = ListedSources(app);
+    const auto isCamera = [](const std::wstring& line) { return line.starts_with(L"Camera: "); };
+    const auto first = std::find_if(lines.begin(), lines.end(), isCamera);
+    CHECK(first != lines.end() && std::all_of(first, lines.end(), isCamera));
+    CHECK(Lists(app, kInstalledLabel));
+    Sleep(1000);
+    CHECK(!camera.IsOn()); // Listing it does not open it.
+
+    std::printf("    the preview shows it, and it goes off when the picker closes\n");
+    Select(app, kInstalledLabel);
+    CHECK(WaitFor([&] { return DeskCamApp::PreviewHasPicture(app.Picker()); }));
+    CHECK(camera.IsOn());
+    PostMessageW(app.Picker(), WM_COMMAND, IDCANCEL, 0);
+    CHECK(WaitFor([&] { return !camera.IsOn(); }, 3000));
+
+    std::printf("    chosen, it is on only while an app reads DeskCam\n");
+    app.Choose(kInstalledLabel);
+    CHECK(WaitFor([&] { return !camera.IsOn(); }, 3000));
+    Sleep(1000);
+    CHECK(!camera.IsOn());
+    {
+        Viewer v;
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        v.Save("camera");
+        CHECK(camera.IsOn());
+
+        std::printf("    DeskCam's own camera is not offered, now that it is there\n");
+        OpenPicker(app);
+        CHECK(Lists(app, kInstalledLabel));
+        CHECK(!Lists(app, L"Camera: DeskCam"));
+
+        std::printf("    the preview of the camera on air: both have the picture\n");
+        CHECK(WaitFor([&] { return DeskCamApp::PreviewHasPicture(app.Picker()); }));
+        for (int i = 0; i < 30; ++i) {
+            v.Read();
+            CHECK(ShowsDrawing(v));
+        }
+        PostMessageW(app.Picker(), WM_COMMAND, IDCANCEL, 0);
+        for (int i = 0; i < 45; ++i) {
+            v.Read();
+            CHECK(ShowsDrawing(v));
+        }
+
+        std::printf("    to a window and back in the same call\n");
+        app.Choose(kPatternTitle);
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern); }));
+        pattern.Paint({ kWhite, kBlue, kGreen, kRed }); // Now the window and the camera are told apart.
+        CHECK(v.WaitUntil([&] { return ShowsWindow(v, pattern, { kWhite, kBlue, kGreen, kRed }); }));
+        CHECK(v.WaitUntil([&] { return !camera.IsOn(); }));
+        app.Choose(kInstalledLabel);
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+    }
+    std::printf("    the app closes: the camera goes off\n");
+    const auto closed = GetTickCount64();
+    CHECK(WaitFor([&] { return !camera.IsOn(); }));
+    std::printf("      after %llu ms, of which 300 are the test's\n", GetTickCount64() - closed);
+    CHECK(GetTickCount64() - closed < 3300);
+
+    std::printf("    unplugged on air: black, a message, and the source is cleared\n");
+    CHECK_EQ(NotificationsOf(app), UINT_PTR(0));
+    {
+        Viewer v;
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        camera.Unplug();
+        CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+        CHECK(MenuGets(app, "No source"));
+        CHECK(WaitFor([&] { return NotificationsOf(app) == 1; }));
+
+        std::printf("    plugged in again: still black, until it is chosen\n");
+        InstalledCamera again;
+        const auto end = GetTickCount64() + 2000;
+        while (GetTickCount64() < end) {
+            v.Read();
+            CHECK(IsBlack(v));
+        }
+        CHECK(!again.IsOn());
+        app.Choose(kInstalledLabel);
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        CHECK_EQ(NotificationsOf(app), UINT_PTR(1));
+    }
+    PostMessageW(app.Tray(), WM_COMMAND, IDM_QUIT, 0);
+    CHECK_EQ(WaitForSingleObject(app.process.hProcess, 10000), DWORD(WAIT_OBJECT_0));
+}
+
+TEST(installed_camera_comes_and_goes_in_the_open_picker)
+{
+    DeskCamApp app;
+    CHECK(!Lists(app, kInstalledLabel));
+    {
+        InstalledCamera camera;
+        CHECK(WaitFor([&] { return Lists(app, kInstalledLabel); })); // Without a click on the picker.
+        Select(app, kInstalledLabel);
+        CHECK(WaitFor([&] { return DeskCamApp::PreviewHasPicture(app.Picker()); }));
+    }
+    CHECK(WaitFor([&] { return !Lists(app, kInstalledLabel); }));
+    CHECK(WaitFor([&] { return !DeskCamApp::PreviewHasPicture(app.Picker()); }));
+    CHECK(!IsWindowEnabled(GetDlgItem(app.Picker(), IDC_USE)));
+}
+
+TEST(installed_camera_of_another_shape_gets_bars_in_both_sizes)
+{
+    ForgetSettings();
+    InstalledCamera camera({ 640, 480 });
+    DeskCamApp app;
+    app.Choose(kInstalledLabel);
+    for (const Size size : { k720, k1080 }) {
+        app.Command(size == k720 ? IDM_720P : IDM_1080P);
+        Viewer v;
+        CHECK(v.size == size);
+        const uint32_t w = size.width, h = size.height, bar = (w - h * 4 / 3) / 2;
+        CHECK(v.WaitUntil([&] {
+            return Near(v.At(bar + 8, 8), kRed) && Near(v.At(w - bar - 8, 8), kGreen) && Near(v.At(bar + 8, h - 8), kBlue)
+                && Near(v.At(w - bar - 8, h - 8), kWhite);
+        }));
+        CHECK(Near(v.At(bar - 8, h / 2), kBlack) && Near(v.At(w - bar + 8, h / 2), kBlack));
+        v.Save("camera-4x3");
+    }
+    ForgetSettings();
+}
+
+TEST(installed_camera_that_another_app_uses_is_tried_again)
+{
+    InstalledCamera camera;
+    DeskCamApp app;
+    app.Choose(kInstalledLabel);
+    CHECK(WaitFor([&] { return !camera.IsOn(); }));
+    auto other = std::make_unique<Viewer>(InstalledCamera::kAsInstance);
+    other->Read();
+    Viewer v;
+    const std::string says = winrt::to_string(kInstalledName);
+    const auto problem = [&] {
+        v.Read();
+        for (const auto& line : MenuLines(app.process.dwProcessId))
+            if (line.starts_with(says) && line.ends_with(" gives no picture. Another app may be using it.")) return true;
+        return false;
+    };
+    CHECK(WaitFor(problem));
+    CHECK(v.WaitUntil([&] { return IsBlack(v); }));
+    CHECK(WaitFor([&] { return NotificationsOf(app) == 1; }));
+    const auto end = GetTickCount64() + 5000; // Two more attempts: no other message.
+    while (GetTickCount64() < end) {
+        v.Read();
+        CHECK(IsBlack(v));
+    }
+    CHECK_EQ(NotificationsOf(app), UINT_PTR(1));
+
+    std::printf("    the other app closes: the picture comes by itself\n");
+    other = nullptr;
+    CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+    CHECK(!problem());
+}
+
+TEST(installed_camera_is_sent_and_is_off_while_only_receiving)
+{
+    ForgetSettings();
+    InstalledCamera camera;
+    DeskCamApp sender(kSecondTestInstance), receiver;
+    sender.Choose(kInstalledLabel);
+    PostMessageW(receiver.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    CHECK(WaitFor(PortIsOpen));
+    {
+        Viewer v;
+        SendTo(sender, "test-receiver");
+        Allow(kTestInstance);
+        CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+        CHECK(camera.IsOn());
+    }
+    std::printf("    nobody uses the other machine's camera: off\n");
+    CHECK(WaitFor([&] { return !camera.IsOn(); }, 5000));
+
+    std::printf("    the receiver has the same camera as its own source: off while it receives\n");
+    PostMessageW(sender.Tray(sender.instance), WM_COMMAND, IDM_STOP_SENDING, 0);
+    PostMessageW(receiver.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    receiver.Choose(kInstalledLabel);
+    Viewer v;
+    CHECK(v.WaitUntil([&] { return ShowsDrawing(v); }));
+    PostMessageW(receiver.Tray(), WM_COMMAND, IDM_RECEIVE, 0);
+    CHECK(v.WaitUntil([&] { return IsBlack(v) && !camera.IsOn(); }));
 }
 
 // With a part of a name, only the tests that have it in theirs.

@@ -5,7 +5,7 @@ svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well
 @media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
 </style>
 <rect x="0" y="4" width="316" height="148" rx="18" style="fill:var(--well)"/>
-<text x="16" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your Mac</text>
+<text x="16" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The computer that sends</text>
 <rect x="14" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="80" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
 <text x="80" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
@@ -17,7 +17,7 @@ svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well
 <path d="M322 92L400 92M400 92L393.4 96.5M400 92L393.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="361" y="114" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
 <rect x="406" y="4" width="474" height="148" rx="18" style="fill:var(--well)"/>
-<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your PC</text>
+<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The PC that receives</text>
 <rect x="420" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="486" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
 <text x="486" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>

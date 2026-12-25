@@ -39,7 +39,7 @@ bun run build
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen | Nothing more |
-| `bun run e2e` | Builds, then drives the real app and reads the pictures it makes. Coloured windows open and close by themselves. | Windows: the setup, done once. Mac: Screen Recording for your terminal. |
+| `bun run e2e` | Builds, then drives the real app and reads the pictures it makes. Coloured windows open and close by themselves; on the Mac one of them fills the monitor for a few seconds. | Windows: the setup, done once. Mac: Screen Recording and Accessibility for your terminal. |
 
 Run `check` before each commit. Run `e2e` too when you change capture, the camera, a menu or the connection.
 
@@ -51,7 +51,7 @@ For work on the connection between machines:
 | --- | --- | --- |
 | `bun run try:send` | Mac | Starts the app beside a moving test window and a test receiver, to try **Send to** without a second computer |
 | `bun run try:receive` | Both | Starts a test copy that receives from your real machines over Tailscale. On the Mac it has its own settings too. |
-| `bun run measure` | Both | Measures the delay, the pictures a second and the cost. It needs a name on each side: the steps are in the [README](../../README.md#measure-it). |
+| `bun run measure` | Both | Measures the delay, the pictures a second and the cost, from any computer to any other. The steps are in the [README](../../README.md#measure-it). |
 
 What was shown to work, and how, is in [verification.md](../verification.md). If you change something that it describes, test it again and update it.
 
@@ -78,13 +78,13 @@ To see it send, start a second test copy beside it with `.\build\DeskCam.exe --t
 
 ## How the code is laid out
 
-![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from your Mac. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
+![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from another computer. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
 
 The DLL only hands out pictures. It captures nothing and knows nothing about the network, so most changes are made in the app alone and need no new administrator step.
 
 | Folder | What is in it |
 | --- | --- |
-| `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
+| `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, the cameras of this PC (`camera.cpp`, `cameras.cpp`), title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
 | `src/core` | Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
 | `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, preview |
