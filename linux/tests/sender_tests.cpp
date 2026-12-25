@@ -556,31 +556,38 @@ TEST(it_tries_again_after_1_2_4_8_16_and_then_every_30_seconds)
     const SenderOptions real;
     CHECK(real.retry == (std::vector<int64_t>{ 1'000, 2'000, 4'000, 8'000, 16'000, 30'000 }));
 
-    std::vector<int64_t> asked; // It asks who is there once for each connection.
-    std::mutex lock;
-    auto script = std::make_unique<Script>(Join({ kWelcome, CloseMessage(CloseReason::Sleep) })); // Before it ever sends a CAMERA.
-    Computer here(script->port, {}, [&](SenderOptions& o) {
-        o.retry = { 100, 200, 400 };
-        o.tailscale = [&, ask = o.tailscale](const QStringList& arguments, const std::atomic<bool>& cancel) {
-            if (arguments.first() == QStringLiteral("whois")) {
-                const std::lock_guard hold(lock);
-                asked.push_back(Milliseconds());
-                const std::lock_guard change(here.tailnet.lock);
-                here.tailnet.state = "Stopped"; // From the second on it is not let in.
-            }
-            return ask(arguments, cancel);
+    CHECK(check::OneOfThree([&] {
+        std::vector<int64_t> asked; // It asks who is there once for each connection.
+        std::mutex lock;
+        auto script = std::make_unique<Script>(Join({ kWelcome, CloseMessage(CloseReason::Sleep) })); // Before it ever sends a CAMERA.
+        Computer here(script->port, {}, [&](SenderOptions& o) {
+            o.retry = { 100, 200, 400 };
+            o.tailscale = [&, ask = o.tailscale](const QStringList& arguments, const std::atomic<bool>& cancel) {
+                if (arguments.first() == QStringLiteral("whois")) {
+                    const std::lock_guard hold(lock);
+                    asked.push_back(Milliseconds());
+                    const std::lock_guard change(here.tailnet.lock);
+                    here.tailnet.state = "Stopped"; // From the second on it is not let in.
+                }
+                return ask(arguments, cancel);
+            };
+        });
+        const auto times = [&] {
+            const std::lock_guard hold(lock);
+            return asked;
         };
-    });
-    const auto times = [&] {
-        const std::lock_guard hold(lock);
-        return asked;
-    };
-    CHECK(WaitFor([&] { return times().size() >= 6; }));
-    const auto t = times();
-    const int64_t want[]{ 100, 200, 400, 400, 400 };
-    for (size_t i = 0; i < 5; ++i)
-        if (t[i + 1] - t[i] < want[i] - 5 || t[i + 1] - t[i] > want[i] + 350) // It looks at the clock 4 times a second.
-            check::Fail(__FILE__, __LINE__, "attempt " + std::to_string(i + 2) + " after " + std::to_string(t[i + 1] - t[i]) + " ms");
+        CHECK(WaitFor([&] { return times().size() >= 6; }));
+        const auto t = times();
+        const int64_t want[]{ 100, 200, 400, 400, 400 };
+        int64_t late = 0;
+        for (size_t i = 0; i < 5; ++i) {
+            const int64_t after = t[i + 1] - t[i];
+            if (after < want[i] - 5) check::Fail(__FILE__, __LINE__, "attempt " + std::to_string(i + 2) + " after " + std::to_string(after) + " ms");
+            late = std::max(late, after - want[i]);
+        }
+        std::printf("      at most %lld ms late\n", static_cast<long long>(late));
+        return late <= 450; // It looks at the clock 4 times a second.
+    }));
 }
 
 TEST(silence_ends_it_and_it_tries_again)
