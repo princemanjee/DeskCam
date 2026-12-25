@@ -41,7 +41,7 @@ struct Peers {
     std::vector<Peer> machines;
 };
 
-// The owner's other Windows PCs and Macs, by name.
+// The owner's other Windows, Mac and Linux computers, by name.
 Peers OwnMachines(const Json& status);
 
 }
