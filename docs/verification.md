@@ -213,7 +213,7 @@ Not tested: a click with the mouse, and whether the dialog comes in front of oth
 
 # Windows sends: Try it results, 2026-12-24
 
-On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` (2026-12-25), `bun run check`: 104 C++ tests and 104 others pass; `bun run e2e` was not run after the merge. `bun run e2e`: 21 pass. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
+On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` again (2026-12-25, `e3d350d`), `bun run check`: 104 C++ tests and 104 others pass. `bun run e2e`: 10 capture tests and 19 others pass. Those first runs of `e2e` failed on another task's test copy, which held the test copy's tray; they were run again once it had exited. Before that merge, `bun run e2e` passed 21 on 2026-12-24. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
