@@ -39,7 +39,11 @@ add_executable(DeskCam WIN32
   src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/question.cpp src/app/about.cpp
   src/app/app.rc src/app/app.manifest)
 target_include_directories(DeskCam PRIVATE ${CMAKE_BINARY_DIR})
-target_link_options(DeskCam PRIVATE /PDBALTPATH:%_PDB%) # Or the program names the folder it was built in.
+# Or the program names the folder it was built in.
+target_link_options(DeskCam PRIVATE /PDBALTPATH:%_PDB%)
+foreach(target feed DeskCam)
+  target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/d1trimfile:${source_dir}\\>")
+endforeach()
 target_link_libraries(DeskCam PRIVATE
   feed comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)

@@ -22,9 +22,9 @@ function run(cmd: string[], cwd: string, show = false): string {
 }
 
 /** A program must not tell whose computer it was built on. */
-function checkPaths(program: string, folder: string) {
+function checkPaths(program: string, work: string) {
   const bytes = readFileSync(program);
-  for (const path of [homedir(), basename(folder)])
+  for (const path of [homedir(), basename(work)])
     for (const coding of ["utf8", "utf16le"] as const)
       if (bytes.includes(Buffer.from(path, coding))) stop(`${basename(program)} contains the path ${path}`);
 }
@@ -47,7 +47,7 @@ function packWindows(checkout: string, work: string, zip: string) {
   run([tar, "-x", "-f", zip, "-C", unpacked], work);
   if (readdirSync(unpacked).join() !== names.join()) stop("the zip does not hold the files that were put in it");
   for (const name of names) if (!readFileSync(join(unpacked, name)).equals(readFileSync(join(files, name)))) stop(`${name} is not the same in the zip`);
-  for (const name of ["DeskCam.exe", "deskcam_source.dll"]) checkPaths(join(unpacked, name), checkout);
+  for (const name of ["DeskCam.exe", "deskcam_source.dll"]) checkPaths(join(unpacked, name), work);
   if (!readFileSync(join(unpacked, "DeskCam.exe")).includes(Buffer.from(version, "utf16le"))) stop(`DeskCam.exe is not version ${version}`);
 }
 
@@ -59,7 +59,7 @@ function packMac(checkout: string, work: string, zip: string) {
   if (readdirSync(unpacked).join() !== "DeskCam.app") stop("the zip does not hold DeskCam.app alone");
   const app = join(unpacked, "DeskCam.app");
   run(["codesign", "--verify", "--strict", app], work);
-  checkPaths(join(app, "Contents/MacOS/DeskCam"), checkout);
+  checkPaths(join(app, "Contents/MacOS/DeskCam"), work);
   const its = run(["plutil", "-extract", "CFBundleShortVersionString", "raw", join(app, "Contents/Info.plist")], work);
   if (its !== version) stop(`DeskCam.app is version ${its}, not ${version}`);
   if (!existsSync(join(app, "Contents/Resources/LICENSE.txt"))) stop("DeskCam.app has no licence in it");
