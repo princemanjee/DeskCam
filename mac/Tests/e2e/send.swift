@@ -59,8 +59,8 @@ final class ReceivedBars: @unchecked Sendable {
     return w
 }
 
-/// What `tailscale` would say on a network with the receiver, another computer of the owner that is off, and four
-/// machines that must not be offered.
+/// What `tailscale` would say on a network with the receiver, a Linux computer of the owner, another computer that is
+/// off, and five machines that must not be offered.
 func pretendTailscale() -> Tailscale {
     let status = """
     { "BackendState": "Running", "Self": { "ID": "nSELF", "UserID": 7 }, "Peer": {
@@ -69,7 +69,9 @@ func pretendTailscale() -> Tailscale {
       "c": { "ID": "nOTHER", "UserID": 8, "OS": "windows", "DNSName": "of-someone-else.example.ts.net.", "TailscaleIPs": ["100.64.0.4"], "Online": true },
       "d": { "ID": "nTAG", "UserID": 7, "OS": "windows", "DNSName": "tagged.example.ts.net.", "Tags": ["tag:x"], "TailscaleIPs": ["100.64.0.5"], "Online": true },
       "e": { "ID": "nSHARE", "UserID": 7, "OS": "windows", "DNSName": "shared.example.ts.net.", "ShareeNode": true, "TailscaleIPs": ["100.64.0.6"], "Online": true },
-      "f": { "ID": "nPHONE", "UserID": 7, "OS": "android", "DNSName": "phone.example.ts.net.", "TailscaleIPs": ["100.64.0.7"], "Online": true } } }
+      "f": { "ID": "nPHONE", "UserID": 7, "OS": "android", "DNSName": "phone.example.ts.net.", "TailscaleIPs": ["100.64.0.7"], "Online": true },
+      "g": { "ID": "nLINUX", "UserID": 7, "OS": "linux", "DNSName": "test-linux.example.ts.net.", "TailscaleIPs": ["100.64.0.8"], "Online": true },
+      "h": { "ID": "nOTHERLINUX", "UserID": 8, "OS": "linux", "DNSName": "not-my-linux.example.ts.net.", "TailscaleIPs": ["100.64.0.9"], "Online": true } } }
     """
     let whois = #"{ "Node": { "StableID": "nTEST", "User": 7, "Addresses": ["127.0.0.1/32"], "ComputedName": "test-receiver" }, "UserProfile": { "ID": 7 } }"#
     return Tailscale { Data(($0[0] == "status" ? status : whois).utf8) }
@@ -118,7 +120,7 @@ func pretendTailscale() -> Tailscale {
     check(!titles(app).contains("Stop sending") && app.iconDescription == "DeskCam", "off, the usual icon")
     let list = await offered(app)
     let lines = list?.items.map { "\($0.title)\($0.isEnabled ? "" : " [grey]")" } ?? []
-    check(lines == ["switched-off (offline) [grey]", "test-receiver"], "only the owner's own computers are offered: \(lines)")
+    check(lines == ["switched-off (offline) [grey]", "test-linux", "test-receiver"], "only the owner's own computers are offered: \(lines)")
     check(receiver.events.isEmpty, "nothing has connected")
 
     print("Send to > test-receiver")

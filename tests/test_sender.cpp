@@ -36,7 +36,9 @@ int StandInForTailscale(const std::string& question, const std::string& remote)
                     R"("TailscaleIPs":["100.64.0.2"],"Online":true,"CurAddr":"%s","Relay":"test"},)"
                     R"("nodekey:2":{"ID":"nTESTMAC","UserID":1,"OS":"macOS","DNSName":"test-mac.example.ts.net.","TailscaleIPs":["100.64.0.3"],"Online":false},)"
                     R"("nodekey:3":{"ID":"nTESTPHONE","UserID":1,"OS":"iOS","DNSName":"test-phone.example.ts.net.","TailscaleIPs":["100.64.0.4"],"Online":true},)"
-                    R"("nodekey:4":{"ID":"nTESTOTHER","UserID":2,"OS":"windows","DNSName":"not-mine.example.ts.net.","TailscaleIPs":["100.64.0.5"],"Online":true}}})",
+                    R"("nodekey:4":{"ID":"nTESTOTHER","UserID":2,"OS":"windows","DNSName":"not-mine.example.ts.net.","TailscaleIPs":["100.64.0.5"],"Online":true},)"
+                    R"("nodekey:5":{"ID":"nTESTLINUX","UserID":1,"OS":"linux","DNSName":"test-linux.example.ts.net.","TailscaleIPs":["100.64.0.6"],"Online":true},)"
+                    R"("nodekey:6":{"ID":"nTESTOTHERLINUX","UserID":2,"OS":"linux","DNSName":"not-my-linux.example.ts.net.","TailscaleIPs":["100.64.0.7"],"Online":true}}})",
             path, path);
         return 0;
     }

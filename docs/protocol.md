@@ -2,7 +2,7 @@
 
 One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. Any DeskCam may be either side, or both at once: Receive and Send are two switches. The picture that a machine sends is always that of its own source, never one that it received.
 
-- The **sender** has the window or monitor. It opens the connection.
+- The **sender** has the window, monitor or camera that is shown. It opens the connection.
 - The **receiver** has the camera (or a preview). It listens.
 
 ```
@@ -44,6 +44,7 @@ Start the command by its full path, not through `PATH`, without a shell, and giv
 
 - Windows: `%ProgramFiles%\Tailscale\tailscale.exe`
 - Mac: `/Applications/Tailscale.app/Contents/MacOS/Tailscale`, or where the owner installed it. Set `TAILSCALE_BE_CLI=1`, because that program is the app and the command in one. *Tried with 1.106.3: the same fields as on Windows.*
+- Linux: `/usr/bin/tailscale`, where Tailscale's package puts it. An ordinary user may ask both questions. *Tried with 1.106.3, but only without a login: no machine was seen in its answers.*
 
 ```
 tailscale status --json
@@ -69,7 +70,7 @@ No answer in time, an answer that is not JSON, or a field of another type counts
 - Do the check again every 60 seconds and after the machine wakes. If it fails, close at once.
 - For names on screen, use `Node.ComputedName`. It is only a name: compare `Node.StableID`.
 
-To list the machines to send to, the sender takes from `status` every `Peer` whose `UserID` is `Self.UserID`, without `Tags` or `ShareeNode`, whose `OS` is `windows` or `macOS`. `Online` says whether it can be reached now. While connected, an empty `CurAddr` with a `Relay` or `PeerRelay` means the traffic is relayed, which is slower; the menu should say so.
+To list the machines to send to, the sender takes from `status` every `Peer` whose `UserID` is `Self.UserID`, without `Tags` or `ShareeNode`, whose `OS` is `windows`, `macOS` or `linux`. `Online` says whether it can be reached now. While connected, an empty `CurAddr` with a `Relay` or `PeerRelay` means the traffic is relayed, which is slower; the menu should say so.
 
 **What this does not protect against:** another program or another person using one of the owner's own machines. Tailscale knows machines, not programs. A machine that forwards other people's traffic into the tailnet (a subnet router) can speak for them too: do not approve one.
 

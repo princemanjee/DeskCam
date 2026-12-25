@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is no app yet.** Of the [breakdown](#breakdown), L1 and L3 are built: the shared code, and the camera device with the picture for it. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is no app yet.** Of the [breakdown](#breakdown), L1, L2, L3 and L4 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, and a window or monitor on Wayland. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -189,7 +189,9 @@ linux/src/engine.cpp        which source, who needs it, 30 pictures a second
 linux/src/composer.cpp      scaling, black bars, BGRA to I420
 linux/src/loopback.cpp      the camera device
 linux/src/portal.cpp        the ScreenCast dialog
+linux/src/screen_source.cpp which picked window or monitor is shown, and when it is gone
 linux/src/pw_stream.cpp     PipeWire: screen and cameras
+linux/src/shadow.cpp        where a window is in its picture
 linux/src/x11_capture.cpp   windows and monitors on X11
 linux/src/h264.cpp          OpenH264, both ways
 linux/src/tailscale.cpp     runs the command
@@ -253,6 +255,8 @@ In this order, with Qt's D-Bus on the session bus, service `org.freedesktop.port
 
 Each call answers by the `Response` signal of a `Request`. Subscribe before calling, with a `handle_token` of our own.
 
+The portal looks into the program that asks, and refuses one that runs with another group than its user (tried with `sg`). GNOME 50 there has version 5 of the interface, without `pipewire-serial`.
+
 The stream:
 
 - Ask for `BGRA`, then `BGRx`, any size, rate 0/1, `maxFramerate` 30/1.
@@ -262,7 +266,9 @@ The stream:
 - The size can change at any time: read the format again at every `param_changed`.
 - Nobody needs the source: `pw_stream_set_active(false)`. The session stays, so no dialog comes again.
 - A still window sends no pictures. Keep the last one.
-- **Gone:** the `Closed` signal of the session, or the stream in state error.
+- **Gone:** the `Closed` signal of the session, the node that leaves the registry, or the stream in state error. When only the node goes, the stream just pauses and says nothing (tried), so watch the registry.
+- **Ask once more after a new size.** GNOME then often draws the window stretched from its old size, with the new size beside it, and sends nothing more while the window is still: 39 of 40 times in the virtual machine. Whoever starts anew gets a right picture. So 0.1 seconds after the last new size, pause the stream and go on.
+- Never let PipeWire choose another node when this one is gone (`PW_STREAM_FLAG_DONT_RECONNECT`): that could be a camera.
 
 ### X11
 
@@ -307,7 +313,7 @@ All of [protocol.md](protocol.md), with these answers for Linux:
 
 ### Change for every DeskCam
 
-`protocol.md`, section 3, tells the sender to list machines whose `OS` is `windows` or `macOS`. It must say `linux` too, and the Windows and Mac apps must do it. The messages do not change, so the version stays 1. Until then a Linux machine can send to the others, but none can send to it.
+Done in L2: `protocol.md`, section 3, tells the sender to list machines whose `OS` is `linux` too, beside `windows` and `macOS`, and the Windows and Mac apps do. The messages did not change, so the version stays 1. An older DeskCam does not list a Linux machine, but can receive from one.
 
 ### Settings
 
@@ -332,7 +338,7 @@ Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the deskto
 | Where | What it shows |
 | --- | --- |
 | **Container on the Mac** (`bun run check` inside it) | All samples; composer; encoder and decoder against each other and `CheckPicture`; sender and receiver on 127.0.0.1; X11 capture with an invisible X server and a window manager; the Wayland path with a made-up portal and a PipeWire test source; an installed camera, also from PipeWire |
-| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window with its crop and shadow; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
+| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
 | **A real Linux computer, x86-64** | Everything in the next list |
 
 A container cannot have the camera: Docker's kernel is built without any video device support (tried). Both kinds run on the Mac, and nothing appears on the owner's screen.
@@ -369,7 +375,7 @@ On 24 December 2026, in an Ubuntu 26.04 container and an Ubuntu 26.04 virtual ma
 
 Try these first:
 
-- **The portal's dialog itself.** It needs a person's click. Only the stream behind it was tried, on GNOME.
+- **The portal's dialog, clicked by a person.** On GNOME a program answers the real dialog, by its accessible names and the keyboard. On Plasma it was not tried.
 - **Plasma.** From its source: the picture of a window is its frame with title bar, and grows when a pop-up opens. [5] Not tried.
 - **Browsers on Ubuntu** come in a sandbox. That it lets them read `/dev/video60` was not checked.
 - **How call apps treat the colours** of the device. It says BT.709; nobody was seen reading that.
@@ -377,7 +383,7 @@ Try these first:
 - The signed module itself: it is for x86-64, and the trial was on ARM with the compiled one, version 0.15.3. Also the option `video_nr=60`; the trial left the number open.
 - Speeds on x86-64. All numbers are from an ARM container on the Mac.
 - The H.264 of the Windows encoders in OpenH264. The samples and the Mac's stream worked.
-- Whether a minimised window on Wayland keeps its last picture.
+- Whether a minimised window keeps its last picture on Plasma. On GNOME it does.
 - Which desktop call apps take cameras from PipeWire.
 
 ## Breakdown

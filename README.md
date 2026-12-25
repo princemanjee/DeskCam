@@ -58,7 +58,7 @@ Shows the picture that another DeskCam of yours sends, over [Tailscale](https://
 
 Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
 
-1. Pick a window or monitor.
+1. Pick a window, monitor or camera.
 2. In the tray menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is offline is grey.
 3. The first time, allow this PC on the other computer.
 
@@ -144,9 +144,9 @@ After a change to the DLL, DeskCam asks for the setup again at start.
 
 ```
 DeskCam.exe (your session)                      deskcam_source.dll (Windows camera service)
-window or monitor                               media source, NV12, 30 fps
+window, monitor or camera                       media source, NV12, 30 fps
 or H.264 from your other machine
-  > Windows.Graphics.Capture, or decoder          > Windows virtual camera
+  > capture, camera reader or decoder             > Windows virtual camera
   > GPU: scale, black bars, NV12                      > call apps, browsers, Camera
   > shared memory  ------------------------------^
 ```
@@ -219,10 +219,10 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 
 ## Linux
 
-**There is no Linux app yet.** So far there is the code that it will share with the Windows app (`src/core`), and the camera device with the picture for it (`linux/src`), both tested there. The plan: [docs/linux-spec.md](docs/linux-spec.md).
+**There is no Linux app yet.** So far there is the code that it will share with the Windows app (`src/core`), the camera device with the picture for it, and a window or monitor of a Wayland desktop (`linux/src`), all tested there. The plan: [docs/linux-spec.md](docs/linux-spec.md).
 
 | Command | Where | What it does |
 | --- | --- | --- |
 | `bun run linux:check` | Mac | Runs `bun run check` for Linux in a container with a copy of this folder, then removes the container and its image. Needs [Docker](https://www.docker.com). The first run downloads Ubuntu 26.04 and a compiler; Docker keeps them in its build cache. |
-| `bun run linux:e2e` | Mac | Tests the camera device in a virtual machine with Ubuntu's own kernel: 30 pictures a second, a crash, nobody reading. Then deletes the machine. Needs [Lima](https://lima-vm.io) (`brew install lima`). No window opens. Takes a minute or two; the first run also downloads Ubuntu 26.04, which Lima keeps. |
-| `bun run check` | Linux | Builds what there is and runs the tests that need no camera device, with every sample message. Needs [Bun](https://bun.sh), CMake, Ninja, Git, libyuv (`libyuv-dev`) and a C++20 compiler. |
+| `bun run linux:e2e` | Mac | Tests in a virtual machine with Ubuntu's own kernel. The camera device: 30 pictures a second, a crash, nobody reading. And GNOME without a screen: a real window, picked in the real dialog, is read from the camera while it is resized, covered and closed. Then deletes the machine. Needs [Lima](https://lima-vm.io) (`brew install lima`). No window opens. Takes two to three minutes; the first run also downloads Ubuntu 26.04, which Lima keeps. |
+| `bun run check` | Linux | Builds what there is and runs the tests that need no camera device, with every sample message. Needs [Bun](https://bun.sh), CMake, Ninja, Git, libyuv, PipeWire, WirePlumber, D-Bus, Qt 6 and a C++20 compiler; [linux/Dockerfile](linux/Dockerfile) has the names of the packages. The tests use a message bus and a PipeWire of their own. |
