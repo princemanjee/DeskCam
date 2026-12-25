@@ -166,6 +166,50 @@ test("the real site: every link inside it works, and nothing comes from elsewher
   expect(inlineDiagrams(index, root)).not.toContain("img/diagrams/");
 });
 
+// Bun's own web view lays the pages out. Only on the Mac does it need no other program; the pages are the same everywhere.
+test.skipIf(process.platform !== "darwin")("no table is wider than its box, on a phone, a tablet and a desktop", async () => {
+  const root = resolve(import.meta.dir, "..");
+  const out = join(dir, "real");
+  cpSync(join(root, "site"), out, { recursive: true });
+  expect(buildGuides(root, out)).toEqual([]);
+  writeFileSync(join(out, "too-wide.html"), '<div style="width:200px;overflow:auto"><table><tr><td><div style="width:300px">x</div></td></tr></table></div>');
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (r) => new Response(Bun.file(join(out, new URL(r.url).pathname))) });
+  /** The tables of a page, and what of them sticks out of its box, its cell or the window. */
+  const look = async (file: string, width: number): Promise<{ tables: number; out: string[] }> => {
+    await using view = new Bun.WebView({ width, height: 900 });
+    await view.navigate(`${server.url}${file}`);
+    const seen = await view.evaluate(`document.fonts.ready.then(() => {
+      const tables = [...document.querySelectorAll("table")], out = [];
+      if (innerWidth !== ${width}) out.push("the window is " + innerWidth + " wide");
+      for (const table of tables) {
+        const box = table.parentElement, edge = Math.min(box.getBoundingClientRect().right, innerWidth) + 1;
+        const name = table.textContent.trim().split(/\\s+/).join(" ").slice(0, 40);
+        if (box.scrollWidth > box.clientWidth + 1) out.push(name + ": " + box.scrollWidth + " in a box of " + box.clientWidth);
+        for (const cell of table.querySelectorAll("th, td"))
+          if (cell.getClientRects().length && (cell.getBoundingClientRect().right > edge || cell.scrollWidth > cell.clientWidth + 1))
+            out.push(name + ": cut off: " + cell.textContent.slice(0, 40));
+      }
+      return JSON.stringify({ tables: tables.length, out });
+    })`);
+    return JSON.parse(seen as string);
+  };
+  try {
+    expect((await look("too-wide.html", 390)).out.length).toBeGreaterThan(0);
+    const found: string[] = [];
+    let tables = 0;
+    for (const file of ["index.html", ...guides.map((g) => `${g.file}.html`)])
+      for (const width of [390, 768, 1440]) {
+        const seen = await look(file, width);
+        tables += seen.tables;
+        found.push(...seen.out.map((what) => `${file} at ${width}: ${what}`));
+      }
+    expect(tables).toBeGreaterThan(20);
+    expect(found).toEqual([]);
+  } finally {
+    await server.stop(true);
+  }
+});
+
 test("publish without --yes lists the files and sends nothing", () => {
   const { code, text } = pages("publish");
   expect(code).toBe(0);
