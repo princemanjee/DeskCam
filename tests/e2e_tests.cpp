@@ -27,6 +27,7 @@
 #include "core/camera_ids.h"
 #include "core/frame_channel.h"
 #include "core/geometry.h"
+#include "version.h"
 
 #include <array>
 #include <atomic>
@@ -1438,7 +1439,7 @@ TEST(about_opens_once_and_the_picture_goes_on)
         wchar_t version[100]{};
         GetDlgItemTextW(dialog, IDC_ABOUT_VERSION, version, ARRAYSIZE(version));
         std::printf("      %s\n", winrt::to_string(version).c_str());
-        CHECK(std::wstring(version).starts_with(L"Version ") && std::wstring(version).ends_with(L" Beta"));
+        CHECK(winrt::to_string(version) == "Version " DESKCAM_VERSION);
 
         std::printf("    choose it again\n");
         about();

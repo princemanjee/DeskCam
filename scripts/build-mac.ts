@@ -8,6 +8,7 @@
 //   bun run try:receive   build, then a test copy with its own settings that receives from your real machines
 import { copyFileSync, cpSync, mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { version } from "../package.json";
 
 const root = resolve(import.meta.dir, "..");
 const mac = join(root, "mac");
@@ -33,7 +34,11 @@ async function build(): Promise<string> {
   mkdirSync(join(app, "Contents/MacOS"), { recursive: true });
   mkdirSync(join(app, "Contents/Resources"), { recursive: true });
   copyFileSync(join(bin, "DeskCam"), join(app, "Contents/MacOS/DeskCam"));
-  copyFileSync(join(mac, "Info.plist"), join(app, "Contents/Info.plist"));
+  await run("strip", "-S", join(app, "Contents/MacOS/DeskCam")); // Or it names the folder it was built in.
+  const plist = join(app, "Contents/Info.plist");
+  copyFileSync(join(mac, "Info.plist"), plist);
+  await run("plutil", "-replace", "CFBundleShortVersionString", "-string", version, plist);
+  copyFileSync(join(root, "LICENSE"), join(app, "Contents/Resources/LICENSE.txt"));
   await run("sips", "-s", "format", "icns", join(root, "src/app/deskcam.ico"), "--out", join(app, "Contents/Resources/DeskCam.icns"));
   await run("codesign", "--force", "--sign", "-", app);
   await run("codesign", "--verify", "--strict", app);

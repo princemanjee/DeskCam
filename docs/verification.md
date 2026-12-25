@@ -38,3 +38,4 @@ In the order in which they were added:
 - [Linux machines under Send to: Try it results, 2026-12-25](verification/2026-12-25-linux-machines-under-send-to.md)
 - [Every way between real computers: Try it results, 2026-12-25](verification/2026-12-25-every-way-between-real-computers.md)
 - [A window or monitor on Wayland: Try it results, 2026-12-25](verification/2026-12-25-a-window-or-monitor-on-wayland.md)
+- [The downloads of 0.9.0-beta.1: Try it results, 2026-12-25](verification/2026-12-25-the-downloads-of-0-9-0-beta-1.md)
