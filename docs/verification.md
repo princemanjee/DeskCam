@@ -342,7 +342,7 @@ Found on the way:
 
 # Merge of `origin/main`, on 2026-12-25: check and e2e
 
-Mac Studio, macOS 27.2.1. The merge of `origin/main` into `fleet/cmd/P1.SS2.SH1.T2` (on top of `027f3a3`). `bun run check`: 98 Swift and 104 other tests pass. `bun run e2e`, 86 seconds: 168 checks pass and 2 fail. Both failures are the N12 picker checks (*the second time the picker opens*, and *macOS shows its panel for this app*), the same as before the merge. The receive, camera, send, N5 and full-screen checks all pass, and the receive check that flaked earlier passed again (62 of its own, 0 others).
+Mac Studio, macOS 27.2.1. The merge of `origin/main` into `fleet/cmd/P1.SS2.SH1.T2`, on top of `027f3a3`. `origin/main` was merged twice: at `e3d350d`, and then at `a89f33f`, which changed the Linux section and the Windows DLL check. `bun run check` on the final merge: 98 Swift and 104 other tests pass. `bun run e2e` on the final merge, 72 seconds (86 on the first merge): 168 checks pass and 2 fail. Both failures are the N12 picker checks (*the second time the picker opens*, and *macOS shows its panel for this app*), the same as before the merge. The receive, camera, send, N5 and full-screen checks all pass, and the receive check that flaked earlier passed again (62 of its own, 0 others).
 
 The N12 failure is still open; see *Promises on the Mac, on 027f3a3* above.
 
@@ -353,7 +353,7 @@ L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/co
 | Step | Result | How it was shown |
 | --- | --- | --- |
 | 1. `bun run linux:check` on the Mac passes, with every sample | Pass | On ARM: 17 tests of `core_tests`, 10 of `protocol_tests` and 104 others. The C++ reader and the one in TypeScript both read every sample. |
-| 2. `bun run check` on Windows passes as before | **Not shown** | This work was done on the Mac, without access to a Windows computer. |
+| 2. `bun run check` on Windows passes as before | Pass | Run afterwards, on Windows 11, on the branch (`878e7f7`): 32 tests of `core_tests`, 10 of `protocol_tests`, 26 of `receiver_tests`, 7 of `source_tests` and 104 others, none failed. |
 
 Also shown:
 
@@ -365,4 +365,6 @@ Also shown:
 
 The check for an address in Tailscale's range is now written without `sscanf_s`. It is a little stricter: a space or a plus sign before a number is refused. New cases in `protocol_tests` cover that.
 
-Not shown: anything on Windows, so also whether the camera DLL is still byte for byte the same after `src/core` got its own CMake target. If it is not, DeskCam asks for the setup once more. Also not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
+On Windows the camera DLL is byte for byte the same as before, so DeskCam does not ask for the setup again. `deskcam_source.dll`, each from an empty `build` folder, has SHA-256 `a6ad52ab8df04ceefd193189a78882665e088a05fb58eba2b318a4bb088175c2` on `main` before L1 (`3f172d4`), on the branch (`878e7f7`, built twice) and on `main` after the merge (`ae855a6`). `bun run check` passes on the merged `main` too, with 27 tests of `receiver_tests`: the one more is not from L1.
+
+Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
