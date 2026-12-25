@@ -1,10 +1,12 @@
 // The GitHub Pages site. No GitHub Actions workflow of ours: the built files are pushed as a branch.
-//   bun run site:build               site/ -> build/site/
+//   bun run site:build               site/ and docs/guides/ -> build/site/
+//   bun run site:serve               build, then show it at http://localhost:4173/DeskCam/, as on the web
 //   bun run site:publish             build, then list what would be sent; sends nothing
 //   bun run site:publish --yes       build, then push those files to the gh-pages branch of origin
 // Publishing does not turn Pages on. A published Pages site can be read by anyone.
-import { cpSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { buildGuides, checkLinks } from "./guides.ts";
 
 const root = resolve(import.meta.dir, "..");
 const site = join(root, "site");
@@ -24,6 +26,11 @@ function build(): string[] {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(site, out, { recursive: true });
+  const problems = [...buildGuides(root, out), ...checkLinks(out)];
+  if (problems.length > 0) {
+    console.error(`The site was not built:\n${problems.map((p) => `  ${p}`).join("\n")}`);
+    process.exit(1);
+  }
   // Serve the files as they are.
   writeFileSync(join(out, ".nojekyll"), "");
   return readdirSync(out, { recursive: true, encoding: "utf8" })
@@ -65,6 +72,20 @@ const yes = options.length === 1 && options[0] === "--yes";
 if (command === "build" && options.length === 0) {
   build();
   console.log(`Built ${join(out, "index.html")}`);
+} else if (command === "serve" && options.length === 0) {
+  build();
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: Number(process.env.PORT ?? 4173),
+    fetch(request) {
+      const path = decodeURIComponent(new URL(request.url).pathname);
+      if (!path.startsWith("/DeskCam/") || path.includes("..")) return new Response("Not found", { status: 404 });
+      let file = join(out, path.slice("/DeskCam/".length));
+      if (path.endsWith("/")) file = join(file, "index.html");
+      return existsSync(file) && statSync(file).isFile() ? new Response(Bun.file(file)) : new Response("Not found", { status: 404 });
+    },
+  });
+  console.log(`${server.url}DeskCam/   Ctrl+C stops it.`);
 } else if (command === "publish" && (options.length === 0 || yes)) {
   const files = build();
   console.log(`To the ${branch} branch of ${git(["remote", "get-url", "origin"])}:`);
@@ -73,6 +94,6 @@ if (command === "build" && options.length === 0) {
   if (yes) push(files);
   else console.log("Nothing was sent. To send these files: bun run site:publish --yes");
 } else {
-  console.error("usage: bun scripts/pages.ts build | publish [--yes]");
+  console.error("usage: bun scripts/pages.ts build | serve | publish [--yes]");
   process.exit(2);
 }

@@ -39,7 +39,7 @@ As of commit `78ed455`, the last change to the apps. Taken from [verification.md
 | O8 | Windows cannot send and the Mac cannot receive. The design had PC to Mac; it needs the camera of O7. | Task P1.SS1.SH1.T5.D2; the spec does not promise it |
 | O9 | Windows decodes without the GPU: 15 % of one core at 720p, 25 % at 1080p | verification.md |
 | O10 | macOS before 27.2.1 was never tried. The README says 15.2 or later. | verification.md, *DeskCam for the Mac* |
-| O11 | The site was never published, and `site:publish --yes` only ran against a repository made by its test. The page does not mention the Mac app or receiving. | `scripts/pages.test.ts`, `site/index.html`; the owner: "private for now" |
+| O11 | The site was never published, and `site:publish --yes` only ran against a repository made by its test. | `scripts/pages.test.ts`; the owner: "private for now" |
 | O12 | The design of the Mac app and the feed is not in the repository, although its Task asked for it in `docs/`. ADR 3 to 5 now hold its reasons. | Task P1.SS1.SH1.T3; no commit has the file |
 | O13 | That the title bar was gone on the PC in the second real run is written only in the plan, not in verification.md | acceptance of P1.SS1.SH1.T9 in `.fleet-plan/plan.json` |
 
