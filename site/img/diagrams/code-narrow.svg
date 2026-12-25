@@ -9,7 +9,7 @@ svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well
 <text x="78" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">or a monitor</text>
 <rect x="166" y="2" width="152" height="60" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="242" y="28" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">H.264 pictures</text>
-<text x="242" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">from your Mac</text>
+<text x="242" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">from another computer</text>
 <path d="M78 68L78 90M78 90L73.5 83.4M78 90L82.5 83.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <path d="M242 68L242 90M242 90L237.5 83.4M242 90L246.5 83.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <rect x="0" y="96" width="320" height="296" rx="18" style="fill:var(--well)"/>

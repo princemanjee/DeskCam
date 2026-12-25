@@ -51,7 +51,7 @@ For work on the connection between machines:
 | --- | --- | --- |
 | `bun run try:send` | Mac | Starts the app beside a moving test window and a test receiver, to try **Send to** without a second computer |
 | `bun run try:receive` | Both | Starts a test copy that receives from your real machines over Tailscale. On the Mac it has its own settings too. |
-| `bun run measure` | Both | Measures the delay, the pictures a second and the cost. It needs a name on each side: the steps are in the [README](../../README.md#measure-it). |
+| `bun run measure` | Both | Measures the delay, the pictures a second and the cost, from any computer to any other. The steps are in the [README](../../README.md#measure-it). |
 
 What was shown to work, and how, is in [verification.md](../verification.md). If you change something that it describes, test it again and update it.
 
@@ -78,7 +78,7 @@ To see it send, start a second test copy beside it with `.\build\DeskCam.exe --t
 
 ## How the code is laid out
 
-![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from your Mac. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
+![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from another computer. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
 
 The DLL only hands out pictures. It captures nothing and knows nothing about the network, so most changes are made in the app alone and need no new administrator step.
 
