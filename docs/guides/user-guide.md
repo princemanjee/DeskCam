@@ -1,0 +1,194 @@
+# User Guide
+
+[Quick Start](quick-start.md) | [Install](install.md) | **User Guide** | [Developer Guide](developer-guide.md)
+
+What DeskCam does, how to use it, and where it stops. If you have not started it yet, begin with the [Quick Start](quick-start.md).
+
+- [What DeskCam is](#what-deskcam-is)
+- [On Windows](#on-windows)
+- [On the Mac](#on-the-mac)
+- [Send from a Mac to a PC](#send-from-a-mac-to-a-pc)
+- [When something is wrong](#when-something-is-wrong)
+- [What has not been tried yet](#what-has-not-been-tried-yet)
+
+## What DeskCam is
+
+DeskCam shows **one window or one monitor** as a webcam, so that a call app which only takes a camera can show your window.
+
+It has no sound, effects, overlays, scenes, recording or streaming, and it shows one source at a time. Choose your microphone in the call app, as you always do.
+
+| | Windows 11 | Mac |
+| --- | --- | --- |
+| Pick a window or monitor | Yes | Yes |
+| Camera for call apps | Yes | **No** |
+| Hide title bar | Yes | Yes |
+| 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes |
+| Send to another computer of yours | No | Yes |
+| Receive from another computer of yours | Yes | No |
+
+## On Windows
+
+DeskCam lives in the notification area beside the clock. Click its icon to open the menu. If the icon is not there, click the **^** arrow.
+
+### Pick a source
+
+The window *DeskCam - choose a source* opens when DeskCam starts, and whenever you choose **Choose source...**.
+
+- Monitors are listed first, then the open windows.
+- The picture on the right is what the camera will show.
+- Press **Use this source**, double-click the line, or press Enter.
+
+You can switch during a call. The call keeps its camera and shows the new source.
+
+### The menu
+
+| Item | What it does |
+| --- | --- |
+| The grey line at the top | What is chosen now |
+| **Choose source...** | Picks another window or monitor |
+| **Stop camera** / **Start camera** | Takes the camera away from Windows, or brings it back with the same source |
+| **Resolution** | 1280 x 720 (the default) or 1920 x 1080 |
+| **Hide title bar** | Leaves the title bar out of the picture: [see below](#hide-title-bar) |
+| **Receive from my machines** | Shows the picture that your Mac sends: [see below](#send-from-a-mac-to-a-pc) |
+| **Allowed machines** | The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one. |
+| **Quit** | Ends DeskCam. The camera is gone. |
+
+**Change the resolution before a call, not during it.** The camera is taken away and added again, so a running call has to select DeskCam once more.
+
+### What the picture shows
+
+- You see the whole content of the window, in its own proportions. Where it does not fill the picture, there are black bars.
+- The picture follows the window when you move or resize it.
+- **A minimised window** is not drawn by Windows, so the last picture stays. If it was minimised already when you chose it, or when the call app opened the camera, the picture is black. Restore the window.
+- **A closed window** turns the picture black, and the camera stays. Choose another source.
+- **A monitor** is always shown whole, with everything that appears on it. Pick a window when you want to show only that window.
+
+### Hide title bar
+
+This is on when you first start DeskCam, and DeskCam remembers your choice. It leaves the title bar and the frame out of the picture. The window on your desktop does not change.
+
+- **Ordinary windows** are cut to their content exactly. A menu bar goes with the title bar.
+- **Windows that draw their own title bar,** as browsers and many modern apps do, are asked which part of them is the title bar. Tabs in the title bar go with it.
+
+Its limits:
+
+- Some windows do not say how high their title bar is. DeskCam then cuts a standard height, and the lower part of a taller bar stays. A program that runs as administrator is one example.
+- A window without a visible title bar, which does not say so either, loses that same height from the top of its content.
+- Some apps name a little more than you see, so a maximised window can lose a few pixels at the top.
+- For less than half a second after you maximise, restore or move a window to a monitor with another scale, a few lines of content may be missing.
+
+If something you need is cut off, turn **Hide title bar** off. The whole window is back at once.
+
+### When it captures
+
+DeskCam captures your window or monitor only while an app is using the camera, or while the window for choosing a source is open.
+
+## On the Mac
+
+**This is not a camera.** Call apps on the Mac do not list DeskCam. You use it to see the picture in a preview and to [send it to your PC](#send-from-a-mac-to-a-pc).
+
+DeskCam is a camera icon in the menu bar. It has no icon in the Dock.
+
+### Pick a source on the Mac
+
+Choose **Choose window or monitor...**. Apple's own picker opens. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
+
+If you cancel, DeskCam goes on with the source it had.
+
+### The Mac menu
+
+| Item | What it does |
+| --- | --- |
+| The grey line at the top | What DeskCam shows now |
+| **Choose window or monitor...** | Picks another source |
+| **Show preview** | Opens the preview again after you closed it |
+| **Stop** / **Start** | Ends the recording, or starts it again with the same source |
+| **Send to** | Sends the picture to another computer of yours. While it is on, **Stop sending** is here instead. |
+| **Hide title bar** | Leaves the title bar out of the picture |
+| **1280 x 720**, **1920 x 1080** | The size of the picture. While you send, the PC decides. |
+| **Quit DeskCam** | Ends DeskCam |
+
+### Good to know on the Mac
+
+- **Closing the preview does not stop the recording.** While you are not sending, DeskCam goes on recording the source until you choose **Stop**. macOS shows its purple sharing button while it records.
+- **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard height, and the lower part of their bar stays. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.
+- **A minimised window keeps its last picture.** So does a window that its app only hides when you close it. When the window is really gone, the picture turns black and the menu says so.
+- Sheets and pop-ups that belong to the window are not in the picture.
+
+## Send from a Mac to a PC
+
+This puts a window of your Mac into a call on your Windows PC.
+
+You need:
+
+- DeskCam on both, [installed](install.md) and started
+- [Tailscale](https://tailscale.com/download) on both, signed in as the same user. It connects your own computers and encrypts what goes between them.
+
+### Do it
+
+1. **On the PC,** turn on **Receive from my machines** in the DeskCam menu. The camera is black, and the menu says *Waiting for one of your machines*.
+2. **On the Mac,** pick a window or monitor.
+3. **On the Mac,** open **Send to** in the DeskCam menu and choose your PC. A computer that is offline is grey.
+4. **On the PC,** the first time only, DeskCam asks whether the Mac may send its picture. Press **Allow**.
+5. **On the PC,** choose the camera **DeskCam** in the call app, as always.
+
+To end it, choose **Stop sending** on the Mac, or turn off **Receive from my machines** on the PC. When you turn it off, the camera goes back to the source you had chosen on the PC, if there was one.
+
+**Send to** lists your other Macs too, but DeskCam on a Mac cannot receive. Choose a Windows PC.
+
+### Who can send to you
+
+- **Both switches are off every time DeskCam starts.** While Receive is off, nothing listens.
+- DeskCam asks Tailscale who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.
+- A new machine of yours needs your **Allow** once. If you refuse it, you are not asked again until you next turn Receive on.
+- To take a machine off the list, open **Allowed machines** and choose it.
+
+DeskCam trusts the machine, not the person at it. Do not allow a computer that other people use, or one that passes on other people's network traffic.
+
+### What to expect
+
+- **The PC sets the size** of the picture. While sending is on, the Mac records only while an app on the PC uses the camera, or while the preview on the Mac is open.
+- **The delay is short on a direct connection.** Between my Mac and my PC, a busy window took about 51 ms from the Mac's window to the PC's camera at 1280 x 720, and about 56 ms at 1920 x 1080. Your network will differ.
+- **Direct or relayed:** the menu says which one you have. Relayed is slower.
+- **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.
+- **When the connection is lost,** the last picture stays for about 6 seconds, then the camera is black. The Mac tries again until you stop it, and the picture comes back by itself.
+
+The camera shows one thing at a time: choosing a source on the PC turns Receive off.
+
+## When something is wrong
+
+### On the PC
+
+| What you see | What to do |
+| --- | --- |
+| The call app does not list DeskCam | Open the DeskCam menu. If it says **Start camera**, the camera is off: choose it. Then reopen the camera menu of the call app, or restart the app. |
+| *Windows could not start the DeskCam camera* | Open **Settings > Privacy & security > Camera**. Camera access and **Let desktop apps access your camera** must be on. |
+| The picture is black | Restore the window if it is minimised. If it was closed, choose another source. Windows also lets an app block capture of its windows, as some do for protected video. |
+| The call lost its camera after a change of resolution | Select DeskCam in the call app again. |
+| The call app cannot open the camera | Another app may be using it. Close that one and try again. |
+| DeskCam asks for the setup again | Its camera file has changed, normally after an update. Allow it. |
+| A strip of title bar stays, or content is missing at the top | Read the limits of [Hide title bar](#hide-title-bar), or turn it off. |
+
+### Between the Mac and the PC
+
+| What you see | What to do |
+| --- | --- |
+| **Send to** says *Tailscale is not running* | Start Tailscale on the Mac and sign in. |
+| **Send to** says *No other computer of yours in Tailscale* | Sign in to Tailscale on the PC as the same user. |
+| The PC says *Cannot receive now* | Read the line below it. Tailscale may not be running on the PC, or another program uses the port, such as a second DeskCam. |
+| The Mac says that the PC refused, is off or does not have Receive on | Turn on **Receive from my machines** on the PC and choose the PC under **Send to** again. If it is on already, Windows Firewall may be blocking DeskCam: check whether you once declined when it asked. |
+| *Waiting until ... allows this Mac* | Press **Allow** on the PC. The question waits for two minutes. |
+| *Connected to ..., its camera is not in use* | Nothing is wrong. Open the camera in an app on the PC. |
+
+Still stuck? [Open an issue](https://github.com/princemanjee/DeskCam/issues). Tell me your version of Windows or macOS, what you did, and what the DeskCam menu says.
+
+## What has not been tried yet
+
+I would rather tell you here than have you find out in a call:
+
+- **Call apps:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
+- **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
+- **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
+- **Between machines:** a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
+
+What was tested, and how, is in [verification.md](../verification.md). Every open point is in [unfinished.md](../unfinished.md).

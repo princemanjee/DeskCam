@@ -1,0 +1,52 @@
+# Quick Start
+
+**Quick Start** | [Install](install.md) | [User Guide](user-guide.md) | [Developer Guide](developer-guide.md)
+
+DeskCam turns one window or one monitor into a webcam. You pick the window, and your call app sees a camera named **DeskCam**.
+
+**The camera works on Windows 11 only.** The Mac app is not a camera: call apps on the Mac do not list it. It shows the picture in a preview, and it can send that picture to DeskCam on your Windows PC. If you are on a Mac, go to [On a Mac](#on-a-mac).
+
+This is a beta. It has been seen working in one call app, in a browser and in the Camera app that comes with Windows.
+
+## On Windows 11
+
+1. Download the Windows zip from the [releases page](https://github.com/princemanjee/DeskCam/releases). Right-click it, choose **Extract All...**, and extract it to a folder you will keep. `DeskCam.exe` and `deskcam_source.dll` belong together.
+2. Start `DeskCam.exe`. If Windows shows *Windows protected your PC*, the [Install guide](install.md#the-warning-windows-shows) explains why and what your options are.
+3. The first time only, DeskCam offers a one-time setup that adds its camera to Windows. Press **OK**, then **Yes** when Windows asks for administrator rights.
+4. The window *DeskCam - choose a source* opens. Click a monitor or a window in the list. Its picture appears on the right, as a call will get it.
+5. Press **Use this source**. The window closes, and DeskCam stays in the notification area beside the clock. If you do not see its icon, click the **^** arrow there.
+6. In your call app, open the video settings and choose the camera **DeskCam**. Most apps list it as *DeskCam (Windows Virtual Camera)*.
+
+That is it: the people in your call see your window.
+
+**DeskCam is not in the list?** Reopen the camera menu of the call app, or restart the app. Some apps read the list of cameras only once.
+
+**No call to test with?** Open the Camera app that comes with Windows. If it shows another camera, switch to DeskCam there.
+
+### Change it or stop it
+
+Click the DeskCam icon beside the clock to open its menu:
+
+- **Choose source...** switches to another window or monitor, also in the middle of a call.
+- **Stop camera** takes the camera away. **Start camera** brings it back with the same source.
+- **Quit** ends DeskCam, and the camera goes with it.
+
+## On a Mac
+
+You need macOS 15.2 or later and a Mac with Apple silicon.
+
+1. Download the Mac zip from the [releases page](https://github.com/princemanjee/DeskCam/releases), open it, and drag **DeskCam** to your Applications folder.
+2. Open DeskCam. The first time, macOS stops it, because Apple has not notarised the app. The [Install guide](install.md#what-macos-says) shows how to allow it.
+3. A camera icon appears in the menu bar. There is no icon in the Dock.
+4. Click the icon and choose **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**.
+5. The window *DeskCam Preview* shows the picture.
+
+To use that picture in a call, send it to DeskCam on your Windows PC: [Send from a Mac to a PC](user-guide.md#send-from-a-mac-to-a-pc).
+
+## Where to go from here
+
+- [Install](install.md): the warnings, updating and removing DeskCam
+- [User Guide](user-guide.md): every menu item, the limits, and what to do when something is wrong
+- [Developer Guide](developer-guide.md): build it yourself, or fork it
+
+Something not working? [Open an issue](https://github.com/princemanjee/DeskCam/issues) and tell me what you did and what you saw.
