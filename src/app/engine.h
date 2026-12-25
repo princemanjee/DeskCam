@@ -19,7 +19,8 @@ public:
     Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, Feed& feed, std::function<void()> sourceGone);
 
     void SetSource(std::optional<Source> source);
-    std::optional<Source> CurrentSource() const;
+    Chosen Current() const;
+    std::optional<Source> CurrentSource() const { return Current().source; }
 
     // On: the camera shows the feed, black when that has no picture. Off: the source.
     void SetReceiving(bool on) { receiving_ = on; }

@@ -4,7 +4,7 @@ What the About dialog says, on Windows and on the Mac. Both apps use these sente
 
 ## Text
 
-DeskCam turns one window or monitor into a live picture for your calls. On Windows, it is a webcam that your call apps can use. On the Mac, it shows a preview and can send the picture to DeskCam on your Windows PC.
+DeskCam turns one window or monitor into a live picture for your calls. On Windows, it is a webcam that your call apps can use. On the Mac, it shows the picture in a preview. Every computer of yours that runs DeskCam can send its picture to the others and show theirs.
 
 ## Link
 

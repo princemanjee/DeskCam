@@ -1,12 +1,15 @@
 // What src/core has on every system. The part for Windows is in core_windows_tests.cpp.
 #include "check.h"
+#include "core/bit_rate.h"
 #include "core/about.h"
 #include "core/crop.h"
 #include "core/geometry.h"
+#include "time_squares.h"
 
 #include <fstream>
 #include <optional>
 #include <string>
+#include <vector>
 
 using namespace deskcam;
 
@@ -152,6 +155,100 @@ TEST(a_window_captured_at_another_scale_gets_scaled_insets)
     FrameCropper c;
     c.For({ 800, 600 }, stretched, true, 1000);
     CHECK(c.For({ 800, 600 }, stretched, true, 2000) == (Insets{ 2, 31, 2, 2 }));
+}
+
+// How many bits a sent picture may have. The sender looks at the link 30 times a second; so do these.
+
+namespace {
+constexpr double kTick = 1.0 / 30;
+constexpr uint32_t k6M = 6'000'000, k10M = 10'000'000;
+
+// `seconds` in which the link always has something to carry, and carries `capacity` bits a second.
+double Busy(BitRate& rate, double seconds, double capacity, double start = 0)
+{
+    double time = start, bytes = 0;
+    for (; time < start + seconds; time += kTick, bytes += capacity / 8 * kTick) rate.Look(time, uint64_t(bytes), true);
+    return time;
+}
+}
+
+TEST(a_fast_link_is_left_alone)
+{
+    BitRate rate;
+    CHECK_EQ(rate.Bits(k6M), k6M);
+    for (int second = 0; second < 20; ++second) Busy(rate, 0.1, 40e6, second); // One large frame, once a second.
+    CHECK_EQ(rate.Bits(k6M), k6M);
+    CHECK_EQ(rate.Bits(k10M), k10M);
+}
+
+TEST(a_slow_link_gets_well_under_what_it_carries)
+{
+    BitRate rate;
+    Busy(rate, 0.5, 3e6);
+    CHECK(rate.Bits(k6M) >= 1'200'000 && rate.Bits(k6M) <= 2'400'000);
+    Busy(rate, 5, 20'000, 1);
+    CHECK(rate.Bits(k6M) >= 200'000); // Never below what still gives a picture.
+}
+
+TEST(a_standstill_says_nothing_about_the_speed)
+{
+    BitRate rate;
+    for (int i = 0; i < 300; ++i) rate.Look(i * kTick, 5000, true);
+    CHECK_EQ(rate.Bits(k6M), k6M);
+}
+
+TEST(a_link_that_keeps_up_gets_more_bit_by_bit)
+{
+    BitRate rate;
+    const double start = Busy(rate, 0.5, 3e6);
+    const uint32_t slow = rate.Bits(k6M);
+    uint32_t last = slow;
+    int steps = 0;
+    for (int i = 0; i < 1800; ++i) {
+        rate.Look(start + i * kTick, uint64_t(1'000'000 + i * 1000), false);
+        const uint32_t now = rate.Bits(k6M);
+        if (i == 60) CHECK_EQ(now, slow); // Not at once.
+        if (now == last) continue;
+        CHECK(now > last && now <= last * 1.3);
+        last = now;
+        ++steps;
+    }
+    CHECK_EQ(last, k6M);
+    CHECK(steps > 3);
+}
+
+TEST(a_frame_that_is_too_large_halves_the_bits)
+{
+    BitRate rate;
+    rate.HalveFrom(k10M);
+    CHECK_EQ(rate.Bits(k10M), 5'000'000u);
+    CHECK_EQ(rate.Bits(k6M), 5'000'000u);
+}
+
+TEST(what_may_wait_grows_with_the_distance_and_shrinks_with_the_speed)
+{
+    BitRate rate;
+    CHECK_EQ(rate.MayWait(0), 64u * 1024);
+    CHECK(rate.MayWait(0.1) >= 64 * 1024 + 100'000);
+    Busy(rate, 0.5, 2e6);
+    CHECK(rate.MayWait(0) >= 8 * 1024 && rate.MayWait(0) <= 32 * 1024);
+}
+
+TEST(the_time_in_the_squares_is_read_back_and_a_wrong_square_is_seen)
+{
+    constexpr uint64_t time = 1'766'600'000'123;
+    const uint64_t code = testing::SquaresOf(time);
+    std::vector<uint8_t> y(size_t(k720.width) * k720.height, 128);
+    const auto draw = [&](uint64_t squares) {
+        for (uint32_t row = 0; row < 16; ++row)
+            for (uint32_t x = 0; x < 48 * 16; ++x) y[size_t(row) * k720.width + x] = squares >> (47 - x / 16) & 1 ? 235 : 16;
+    };
+    draw(code);
+    CHECK_EQ(testing::TimeShown(y.data(), k720.width), time);
+    draw(code ^ 1ull << 20);
+    CHECK_EQ(testing::TimeShown(y.data(), k720.width), 0u);
+    std::fill(y.begin(), y.end(), uint8_t(128));
+    CHECK_EQ(testing::TimeShown(y.data(), k720.width), 0u);
 }
 
 int main() { return check::RunAll(); }

@@ -15,21 +15,29 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 - **Resolution.** 1280x720 (default) or 1920x1080, both at 30 fps. The choice is remembered.
 - **About DeskCam** (after v1) says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
 - **Quit.** The camera disappears, and no DeskCam process is left. The same is true if DeskCam crashes.
-- **Idle cost.** DeskCam captures only while an app is reading the camera or the picker is open.
+- **Idle cost.** DeskCam captures only while an app is reading the camera, the picker is open, or another machine uses the picture that DeskCam sends.
 - **Receive from my machines** (after v1). Off at every start. While on, the camera shows the picture of another machine of the same owner in place of a source on this PC. A new machine is allowed once. Rules: [protocol.md](protocol.md).
+- **Send to** (after v1) another computer of the owner, by the same rules. Off at every start. The menu lists the owner's Windows PCs and Macs; one that is offline is grey. While it is on, the tray icon is another one, and the menu names the machine and has *Stop sending*. The other machine gets the source of this PC, in the size it asks for.
+- **Both at once.** One PC may send and receive at the same time. What it receives goes to its camera only: it is never sent on, so no picture goes round in a loop.
 
 ## Behaviour at the edges
 
 | Case | Result |
 | --- | --- |
-| The source window closes | The camera stays and turns black; a tray notification asks for another source. While Receive is on, the camera shows the other machine, and there is no notification. |
+| The source window closes | The camera stays and turns black; a tray notification asks for another source. While Receive is on, the camera shows the other machine, and there is no notification unless DeskCam sends too. A machine that gets the source sees black. |
 | The source window is minimised | Windows stops drawing it, so the last picture stays until it is restored. If it was already minimised when it was chosen, or when an app opened the camera, the picture is black until then. |
 | The resolution changes | A running camera is removed and added again, so a running call must select DeskCam again. |
 | DeskCam is started twice | The running copy opens its picker. |
 | Receive is on and no machine sends | Black. The menu says that it waits, or why the last picture ended. |
 | The sending machine stops, dies, sleeps or breaks a rule | Black at once, or after 6 seconds when it only fell silent. The menu says why, and a tray notification too. |
-| A source is chosen while Receive is on | The source is shown and Receive is off. |
-| Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
+| A source is chosen while Receive is on | The source is shown and Receive is off. While DeskCam also sends, the source is for the other machine, and Receive stays on. |
+| Another source is chosen while sending | The connection stays, and the other machine sees the new source. |
+| Sending, but the other machine's camera is not in use | Nothing is captured for it and no picture is sent. The menu says so. |
+| Sending, and the network is too slow | Pictures are skipped and the rest get coarser, so that they are not late. |
+| Sending, and the connection is lost, or a machine slept | DeskCam tries again by itself until *Stop sending*. The menu says so. |
+| The other machine refuses, is busy, switches Receive off, has another version or does not answer the first time | Sending is switched off. The menu says why until the next *Send to*, and a tray notification too. |
+| The GPU cannot encode the picture | Windows' own encoder does it on the processor. |
+| Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. *Send to* says so and lists nothing. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
 | A window blocks capture (DRM, password managers) | It is black, also when it starts to block during a call. This is Windows policy. |
 

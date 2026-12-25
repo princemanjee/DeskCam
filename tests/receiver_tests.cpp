@@ -568,6 +568,7 @@ TEST(silence_on_either_side)
         CHECK(!c.Ended());
         c.Send(PingMessage());
     }
+    CHECK(pings.size() >= 3); // The receiver looks at the clock 4 times a second.
     CHECK(pc.Is(State::Connected));
     const auto silent = GetTickCount64();
     CHECK_EQ(Closed(c, 10'000), 7);

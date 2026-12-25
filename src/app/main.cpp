@@ -3,8 +3,10 @@
 
 #include "app/about.h"
 #include "app/engine.h"
+#include "app/feed_sender.h"
 #include "app/ids.h"
 #include "app/instance.h"
+#include "app/live_picture.h"
 #include "app/picker.h"
 #include "app/question.h"
 #include "app/setup.h"
@@ -13,6 +15,8 @@
 #include <shellapi.h>
 
 #include <atomic>
+#include <chrono>
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -24,6 +28,8 @@ constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kSourceGoneMessage = WM_APP + 2;
 constexpr UINT kOpenPickerMessage = WM_APP + 3; // Sent by a second start of DeskCam.
 constexpr UINT kReceiverMessage = WM_APP + 4;   // The receiver has another status.
+constexpr UINT kSenderMessage = WM_APP + 5;     // The sender has another status.
+constexpr auto kMachinesWait = std::chrono::milliseconds(1500); // For Tailscale's answer when "Send to" opens.
 constexpr Size k720p{ 1280, 720 };
 constexpr Size k1080p{ 1920, 1080 };
 
@@ -47,6 +53,11 @@ private:
     void StopReceiving();
     void ReceiverChanged();
     void ForgetMachine(size_t index);
+    void AskForMachines();
+    void FillSendTo();
+    void SendTo(size_t index);
+    void StopSending();
+    void SenderChanged();
     void Quit();
 
     HINSTANCE instance_ = nullptr;
@@ -62,6 +73,13 @@ private:
     ReceiverStatus received_;            // The last status that was shown.
     std::unique_ptr<Question> question_; // While a machine waits for the owner's answer.
     std::vector<Machine> menuMachines_;  // As listed in the open menu.
+
+    std::unique_ptr<FeedSender> sender_; // Only while DeskCam sends. Never saved.
+    std::wstring notSending_;            // Why it stopped by itself, until the next time.
+    std::vector<Peer> menuPeers_;        // As listed under "Send to" in the open menu.
+    HMENU sendMenu_ = nullptr;           // "Send to" in the open menu.
+    const winrt::handle quitting_{ CreateEventW(nullptr, TRUE, FALSE, nullptr) };
+    std::future<Peers> peers_;           // Tailscale's answer for it.
 };
 App g_app;
 
@@ -106,7 +124,7 @@ int App::Run(HINSTANCE instance)
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     winrt::check_hresult(MFStartup(MF_VERSION));
 
-    if (!IsInstalled()) {
+    if (!g_instance->withoutCamera && !IsInstalled()) {
         const int answer = MessageBoxW(nullptr,
             L"DeskCam needs a one-time setup to add its camera to Windows.\n\n"
             L"It copies one file to Program Files and registers it. Windows may ask for administrator rights.\n\nSet it up now?",
@@ -120,7 +138,8 @@ int App::Run(HINSTANCE instance)
         }
     }
 
-    userSid_ = g_instance == &kNormalInstance ? CurrentUserSid() : LogonSid();
+    // The name of the memory that the camera reads, so every copy that runs needs another one that is its own.
+    userSid_ = g_instance == &kNormalInstance ? CurrentUserSid() : g_instance == &kSecondTestInstance ? L"S-1-5-4" /* interactive users */ : LogonSid();
     size_ = LoadSize();
     feed_.SetIdleSize(size_);
     hideTitleBar_ = LoadSetting(kHideTitleBarSetting, 1) != 0;
@@ -145,6 +164,7 @@ int App::Run(HINSTANCE instance)
         DispatchMessageW(&message);
     }
     question_ = nullptr;
+    sender_ = nullptr;
     receiver_ = nullptr;
     engine_ = nullptr;
     MFShutdown();
@@ -173,10 +193,17 @@ LRESULT App::Handle(HWND window, UINT message, WPARAM wp, LPARAM lp)
     case kReceiverMessage:
         ReceiverChanged();
         return 0;
+    case kSenderMessage:
+        SenderChanged();
+        return 0;
     case kSourceGoneMessage:
         ShowIcon();
-        if (receiver_) return 0; // The camera shows another picture.
-        Balloon(L"The source was closed", L"The camera shows black. Choose another source from the DeskCam menu.");
+        if (receiver_ && !sender_) return 0; // The camera shows another picture.
+        Balloon(L"The source was closed", std::wstring(sender_ ? L"Black is sent now." : L"The camera shows black.")
+            + L" Choose another source from the DeskCam menu.");
+        return 0;
+    case WM_INITMENUPOPUP:
+        if (sendMenu_ && reinterpret_cast<HMENU>(wp) == sendMenu_) FillSendTo();
         return 0;
     case kOpenPickerMessage:
         Choose();
@@ -189,18 +216,23 @@ LRESULT App::Handle(HWND window, UINT message, WPARAM wp, LPARAM lp)
         case IDM_1080P: SetSize(k1080p); break;
         case IDM_HIDE_TITLE_BAR: ToggleTitleBar(); break;
         case IDM_RECEIVE: receiver_ ? StopReceiving() : StartReceiving(); break;
+        case IDM_STOP_SENDING: StopSending(); break;
         case IDM_ABOUT: OpenAbout(instance_); break;
         case IDM_QUIT: Quit(); break;
         default:
+            if (LOWORD(wp) >= IDM_SEND_FIRST && LOWORD(wp) <= IDM_SEND_LAST) SendTo(LOWORD(wp) - IDM_SEND_FIRST);
             if (LOWORD(wp) >= IDM_FORGET_FIRST && LOWORD(wp) <= IDM_FORGET_LAST) ForgetMachine(LOWORD(wp) - IDM_FORGET_FIRST);
         }
         return 0;
     case WM_POWERBROADCAST:
         if (receiver_ && wp == PBT_APMSUSPEND) receiver_->Sleep();
         if (receiver_ && wp == PBT_APMRESUMEAUTOMATIC) receiver_->Wake();
+        if (sender_ && wp == PBT_APMSUSPEND) sender_->Sleep();
+        if (sender_ && wp == PBT_APMRESUMEAUTOMATIC) sender_->Wake();
         return TRUE;
     case WM_ENDSESSION:
         if (wp) {
+            StopSending();
             StopReceiving();
             StopCamera();
         }
@@ -229,10 +261,12 @@ void App::ShowIcon()
     auto d = IconData(window_);
     d.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
     d.uCallbackMessage = kTrayMessage;
-    d.hIcon = LoadIconW(instance_, MAKEINTRESOURCEW(IDI_DESKCAM));
+    d.hIcon = LoadIconW(instance_, MAKEINTRESOURCEW(sender_ ? IDI_SENDING : IDI_DESKCAM));
     const auto source = engine_->CurrentSource();
-    const std::wstring tip = L"DeskCam: " + (!camera_ ? L"off" : receiver_ ? Shorten(StatusLines(received_).front(), 100)
-        : source ? Shorten(source->label, 100) : L"no source");
+    const size_t room = sender_ ? 50 : 100;
+    std::wstring tip = L"DeskCam: " + (!camera_ ? L"off" : receiver_ ? Shorten(StatusLines(received_).front(), room)
+        : source ? Shorten(source->label, room) : L"no source");
+    if (sender_) tip += L"\n" + Shorten(StatusLine(sender_->Status()), 60);
     wcsncpy_s(d.szTip, tip.c_str(), _TRUNCATE);
     if (!Shell_NotifyIconW(NIM_MODIFY, &d)) {
         Shell_NotifyIconW(NIM_ADD, &d);
@@ -264,12 +298,27 @@ void App::Menu()
         for (const auto& line : StatusLines(receiver_->Status())) AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, MenuText(line).c_str());
     else
         AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, source ? MenuText(Shorten(source->label, 50)).c_str() : L"No source");
+    if (sender_) {
+        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, MenuText(StatusLine(sender_->Status())).c_str());
+        if (receiver_) // The source is not the first line then.
+            AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, (L"It gets: " + (source ? MenuText(Shorten(source->label, 50)) : L"black, no source")).c_str());
+    } else if (!notSending_.empty()) {
+        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, MenuText(L"Not sending: " + notSending_).c_str());
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, IDM_CHOOSE, L"Choose source...");
     AppendMenuW(menu, MF_STRING | (source || camera_ || receiver_ ? 0 : MF_GRAYED), IDM_TOGGLE, camera_ ? L"Stop camera" : L"Start camera");
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sizes), L"Resolution");
     AppendMenuW(menu, MF_STRING | (hideTitleBar_ ? MF_CHECKED : 0), IDM_HIDE_TITLE_BAR, L"Hide title bar");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    if (sender_) {
+        AppendMenuW(menu, MF_STRING, IDM_STOP_SENDING, L"Stop sending");
+    } else {
+        AskForMachines(); // The answer is there when the submenu opens.
+        sendMenu_ = CreatePopupMenu();
+        AppendMenuW(sendMenu_, MF_STRING | MF_GRAYED, 0, L"Looking for your machines...");
+        AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sendMenu_), L"Send to");
+    }
     AppendMenuW(menu, MF_STRING | (receiver_ ? MF_CHECKED : 0), IDM_RECEIVE, L"Receive from my machines");
     menuMachines_ = Machines(g_instance->settingsKey).All();
     if (!menuMachines_.empty()) {
@@ -288,14 +337,54 @@ void App::Menu()
     SetForegroundWindow(window_); // So that a click elsewhere closes the menu.
     TrackPopupMenuEx(menu, TPM_RIGHTBUTTON, at.x, at.y, window_, nullptr);
     PostMessageW(window_, WM_NULL, 0, 0);
+    sendMenu_ = nullptr;
     DestroyMenu(menu);
+}
+
+namespace {
+Tailscale TailscaleHere()
+{
+    const wchar_t* stand_in = g_instance->tailscaleForTests;
+    return TailscaleCommand(stand_in ? ProgramFolder() + stand_in : TailscalePath());
+}
+}
+
+// Tailscale takes some tens of milliseconds, or 5 seconds when it hangs, so the menu does not wait for it.
+void App::AskForMachines()
+{
+    using namespace std::chrono_literals;
+    if (peers_.valid() && peers_.wait_for(0s) != std::future_status::ready) return; // Still asking since the last menu.
+    peers_ = std::async(std::launch::async, [ask = TailscaleHere(), cancel = quitting_.get()] {
+        return OwnMachines(AskTailscale(ask, L"status --json", cancel));
+    });
+}
+
+void App::FillSendTo()
+{
+    if (!peers_.valid()) return; // It is filled already.
+    const bool answered = peers_.wait_for(kMachinesWait) == std::future_status::ready;
+    while (DeleteMenu(sendMenu_, 0, MF_BYPOSITION)) {}
+    const auto say = [&](const std::wstring& text) { AppendMenuW(sendMenu_, MF_STRING | MF_GRAYED, 0, MenuText(text).c_str()); };
+    if (!answered) return say(L"Tailscale does not answer. Open this menu again.");
+    const Peers found = peers_.get();
+    menuPeers_ = found.machines;
+    if (found.refusal == "self-tagged") return say(L"This PC has a Tailscale tag, so it belongs to no user");
+    if (!found.refusal.empty()) return say(L"Tailscale is not running");
+    if (menuPeers_.empty()) return say(L"No other computer of yours in Tailscale");
+    for (size_t i = 0; i < menuPeers_.size() && i <= IDM_SEND_LAST - IDM_SEND_FIRST; ++i) {
+        const std::wstring name = ShownName(menuPeers_[i].name);
+        if (menuPeers_[i].online) AppendMenuW(sendMenu_, MF_STRING, IDM_SEND_FIRST + i, MenuText(name).c_str());
+        else say(name + L" (offline)");
+    }
 }
 
 void App::Choose()
 {
     OpenPicker(instance_, engine_->CurrentSource(), hideTitleBar_, [this](Source source) {
         engine_->SetSource(std::move(source)); // First, or StopReceiving would take the camera out of a running call.
-        StopReceiving(); // The camera has one picture: the last one that was asked for.
+        // The camera has one picture: the last one that was asked for. While DeskCam sends, the source is for the
+        // other machine, and receiving goes on.
+        if (!sender_) StopReceiving();
         if (!camera_) StartCamera();
         ShowIcon();
     });
@@ -303,6 +392,7 @@ void App::Choose()
 
 void App::StartCamera()
 {
+    if (g_instance->withoutCamera) return ShowIcon();
     try {
         camera_ = std::make_unique<VirtualCamera>(userSid_, size_);
     } catch (const winrt::hresult_error& e) {
@@ -346,12 +436,9 @@ void App::StartReceiving()
     if (receiver_) return;
     ClosePicker();
     ReceiverOptions options;
-    if (const wchar_t* stand_in = g_instance->tailscaleForTests) {
-        options.tailscale = TailscaleCommand(ProgramFolder() + stand_in);
-        options.loopback = true;
-    } else {
-        options.tailscale = TailscaleCommand(TailscalePath());
-    }
+    options.tailscale = TailscaleHere();
+    options.loopback = g_instance->tailscaleForTests != nullptr;
+    options.port = g_instance->port;
     received_ = {};
     receiver_ = std::make_unique<Receiver>(std::move(options), Machines(g_instance->settingsKey), feed_,
         [window = window_] { PostMessageW(window, kReceiverMessage, 0, 0); });
@@ -395,11 +482,47 @@ void App::ForgetMachine(size_t index)
     else Machines(g_instance->settingsKey).Remove(id);
 }
 
+// The other machine gets the source of this PC, while it uses the picture. What this PC receives is never sent on.
+void App::SendTo(size_t index)
+{
+    if (sender_ || index >= menuPeers_.size()) return;
+    SenderOptions options;
+    options.tailscale = TailscaleHere();
+    options.port = g_instance->otherPort;
+    if (g_instance->tailscaleForTests) options.address = "127.0.0.1";
+    notSending_.clear();
+    sender_ = std::make_unique<FeedSender>(std::move(options), menuPeers_[index],
+        std::make_unique<SourcePictures>([this] { return engine_->Current(); }, hideTitleBar_),
+        [window = window_] { PostMessageW(window, kSenderMessage, 0, 0); });
+    ShowIcon();
+}
+
+void App::StopSending()
+{
+    if (!sender_) return;
+    sender_ = nullptr;
+    ShowIcon();
+}
+
+void App::SenderChanged()
+{
+    if (!sender_) return; // Posted before it was switched off.
+    const SenderStatus status = sender_->Status();
+    if (status.state == SenderStatus::State::Off) {
+        sender_ = nullptr;
+        notSending_ = status.reason;
+        Balloon(L"Sending has stopped", status.reason);
+    }
+    ShowIcon();
+}
+
 void App::Quit()
 {
     ClosePicker();
+    SetEvent(quitting_.get());
     CloseAbout();
     question_ = nullptr;
+    sender_ = nullptr;
     receiver_ = nullptr;
     camera_ = nullptr;
     auto d = IconData(window_);
@@ -413,9 +536,23 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     int count = 0;
     wchar_t** words = CommandLineToArgvW(GetCommandLineW(), &count);
     const std::wstring option = count > 1 ? words[1] : L"", second = count > 2 ? words[2] : L"";
+    int port = 0;
+    bool withoutCamera = false;
+    for (int i = 3; i < count; ++i) {
+        const std::wstring word = words[i];
+        if (word == kPortOption && i + 1 < count) port = _wtoi(words[++i]);
+        else if (word == kNoCameraOption) withoutCamera = true;
+    }
     LocalFree(words);
     const bool testCopy = option == kTestCopyOption;
-    if (testCopy) g_instance = second == kRealTailscaleOption ? &kTestInstanceWithTailscale : &kTestInstance;
+    if (testCopy)
+        g_instance = second == kRealTailscaleOption ? &kTestInstanceWithTailscale : second == kSecondOption ? &kSecondTestInstance : &kTestInstance;
+    if (g_instance == &kTestInstanceWithTailscale) {
+        static Instance asked = kTestInstanceWithTailscale;
+        if (port > 0 && port < 65536) asked.port = asked.otherPort = uint16_t(port);
+        asked.withoutCamera = withoutCamera;
+        g_instance = &asked;
+    }
     if (const auto& setup = testCopy ? second : option; setup == L"--install" || setup == L"--uninstall") {
         if (!IsElevated()) return RunElevated((testCopy ? option + L" " + setup : setup).c_str());
         return setup == L"--install" ? Install() : Uninstall();

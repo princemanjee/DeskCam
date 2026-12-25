@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,12 @@ struct Source {
     std::wstring label;
 
     bool SameAs(const Source& o) const { return monitor == o.monitor && window == o.window; }
+};
+
+// The source that the owner chose, and a number that is another one for every choice.
+struct Chosen {
+    std::optional<Source> source;
+    unsigned version = 0;
 };
 
 // Monitors first, then windows from front to back.

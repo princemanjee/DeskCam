@@ -236,6 +236,30 @@ Not explained:
 - *Stop Sharing* did nothing in two runs on 2026-12-24, when macOS was asking whether the terminal may go on recording the screen and the test pressed the button at once. It now waits until the panel is open. Which of the two it was is not known.
 - macOS does not always open its panel when it is asked, so the test asks up to three times.
 
+# Windows sends: Try it results, 2026-12-24
+
+On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` again (2026-12-25, `e3d350d`), `bun run check`: 104 C++ tests and 104 others pass. `bun run e2e`: 10 capture tests and 19 others pass. Those first runs of `e2e` failed on another task's test copy, which held the test copy's tray; they were run again once it had exited. Before that merge, `bun run e2e` passed 21 on 2026-12-24. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. The receiver's camera shows the sender's window at 30 pictures a second | Pass | `e2e`, through the real menus and the question. With a moving bar in the window, 87 and 90 of 90 pictures from the camera were new ones (two runs). One picture at 1920x1080 was looked at. |
+| 2. Switch the source while sending | Pass | `e2e`: window, monitor and window again, each there within 0.1 s, on the same TCP connection. |
+| 3. Stop sending | Pass | `e2e`: black at once, and the receiver's menu says *Black: test-sender stopped sending.* |
+| 4. Restart | Pass | `e2e`: the sender was killed while it was connected and started again. It offers *Send to*, has no connection, and the receiver waits. |
+| 5. `bun run check` and `bun run e2e` | Pass | As above. |
+
+Also shown:
+
+- **Both at once.** Each copy sent its own window and showed the other's, in 60 pictures in a row. Neither sent on what it got.
+- **The protocol.** Every sample that a sender may get ends as [protocol.md](protocol.md) asks. A machine that is not the owner's gets no byte.
+- **A break.** The receiver was killed and started again. The picture came back with nothing pressed on the sender.
+- **Only while it is used.** With no app on the receiver's camera, no frame goes out and the capture is released.
+- **Encoders.** The GPU of this PC takes 5 to 7 ms for a picture, Windows' own encoder 1 to 3 ms of a simple test picture. Both keep to the bit rate and follow a lower one.
+- **A slow link,** made by a test: pictures are usually under 2 ms old when they are sent, at worst 1.1 s when everything changes at once.
+- **The real Tailscale.** *Send to* listed the owner's other computers. None was connected to.
+
+Not tested here, but [since then](#every-way-between-real-computers-try-it-results-2026-12-25): sending from this PC to a second computer, whether a Mac or another PC. Not tested: a relay, lost packets and real sleep; the tray icon and the notifications as they appear in the tray (the program contains the second icon, but nobody looked at it there); the cost while sending; the delay from window to camera.
+
 # The promises never shown on Windows: results, 2026-12-24
 
 The items N1 to N7 and N13 that [unfinished.md](unfinished.md) listed. All of it is in `bun run e2e`, with the test copy and its real camera, unless the line says otherwise. The owner's running DeskCam kept its process throughout, and the camera DLL is byte for byte the installed one.
@@ -261,7 +285,7 @@ Not tested: other apps' windows under a cover (some stop drawing then), a real a
 
 # The Mac receives: Try it results, 2026-12-24
 
-Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from Tailscale: **no second computer has sent to the Mac yet.** `bun run check`: 86 Swift and 104 other tests pass, 26 of them about the receiver. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
+Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from Tailscale: **no second computer has sent to the Mac yet.** *(Since then one has: [Every way between real computers](#every-way-between-real-computers-try-it-results-2026-12-25).)* `bun run check`: 86 Swift and 104 other tests pass, 26 of them about the receiver. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
@@ -369,6 +393,88 @@ Also shown:
 
 The check for an address in Tailscale's range is now written without `sscanf_s`. It is a little stricter: a space or a plus sign before a number is refused. New cases in `protocol_tests` cover that.
 
+Not shown: anything on Windows, so also whether the camera DLL is still byte for byte the same after `src/core` got its own CMake target. If it is not, DeskCam asks for the setup once more. Also not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
+
+# The camera device on Linux: Try it results, 2026-12-25
+
+L3 of [linux-spec.md](linux-spec.md). There is no Linux app yet: a small test program held the camera. Done with `bun run linux:e2e` on the Mac Studio, in a virtual machine with Ubuntu 26.04 (kernel 7.0, ARM) and `v4l2loopback` 0.15.3, compiled there. The reader takes its pictures as a call app does.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. A program reads 30 pictures a second from *DeskCam* | Pass | 30.0 a second over 5 s, in both sizes. Each picture was another than the one before, at most 44 ms apart. |
+| 2. Kill the writer | Pass | Black 1.00 to 1.06 s after the kill, in both sizes and in every run, and it stays black. No green picture in between. |
+| 3. Nobody reads | Pass | The kernel's own count of the bytes that the writer wrote did not move for 3 s, before and after an app read. While one read, it grew by 30 pictures a second. |
+
+Also shown there:
+
+- The camera is found by its name: as number 60, and as number 51 behind a device of another program. Without the module, and with only a device of another program, DeskCam says so.
+- Call apps see a camera only while DeskCam holds it. It says its size, BT.709 and 30 a second.
+- An app that starts to read has the live picture after 4 ms. A second app is refused. An app that is killed no longer counts as reading.
+- The size changes only while nobody reads. Quit leaves black at once.
+- After a crash, a new start goes on for an app that still reads, in the size that this app has.
+- **The test for the crash can fail:** with the prepared black picture taken out of the code, the picture after the kill was not black, and two tests failed.
+- An interrupted run deletes its virtual machine too.
+
+The picture itself is tested in the container (`bun run linux:check`), on ARM and, once, on x86-64, which the Mac imitates: red, green, blue, yellow, cyan, magenta, white, black and grey as BT.709 has them, bars and edges to the pixel, sizes down to one pixel. Where a large picture is made much smaller, a colour may be one level of 255 too dark. One picture takes 1.6 to 4 ms from sources up to 1920x1080, and up to 17 ms from 4096x2160, on one core of this Mac.
+
+Found by the tests, and now in the spec:
+
+- The library's scaler for whole pixels left out two columns of three when it made a 3840x2160 picture into 1280x720. Thin lines would have vanished.
+- Its function that splits the colours ended the program at some widths.
+
+`bun run check` passes on the Mac with `main` merged in: 111 Swift and 104 other tests.
+
+Not shown: a real Linux computer; the signed module, which is for x86-64 only; a call app or browser that reads the camera; the package that installs the module and its options (the virtual machine sets the same options itself); that the logged-in user of a desktop may open the camera, because here the user was put into the group `video`; a computer that sleeps; anything on Windows, where nothing of this is built.
+
 On Windows the camera DLL is byte for byte the same as before, so DeskCam does not ask for the setup again. `deskcam_source.dll`, each from an empty `build` folder, has SHA-256 `a6ad52ab8df04ceefd193189a78882665e088a05fb58eba2b318a4bb088175c2` on `main` before L1 (`3f172d4`), on the branch (`878e7f7`, built twice) and on `main` after the merge (`ae855a6`). `bun run check` passes on the merged `main` too, with 27 tests of `receiver_tests`: the one more is not from L1.
 
 Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
+
+# Every way between real computers: Try it results, 2026-12-25
+
+Measured with `bun run measure` (see the README), which now runs every way. Three computers of the owner: the PC (Windows 11 build 26300), a laptop with the same Windows, and the Mac Studio (macOS 27.2.1), over the real Tailscale, always on a direct link. The PC and the Mac are on the home network. The laptop was somewhere else, on the internet: about 30 ms there and back with jumps to 110, about 10 Mbit/s to it and 5 from it.
+
+The apps were test copies with settings of their own. On Windows the source, *Send to* and Receive were chosen in the real windows and menus, and so was Receive on the Mac. The Mac's source and the machine it sends to were set by the test program. The owner's DeskCam kept its process on the PC and the Mac. On the PC it has Receive on and so holds port 47653, so all runs between two computers used test port 47655 on both ends. The protocol was not changed.
+
+A busy window (small scrolling text and a grainy moving picture, all of it changing at once every 5 seconds) was sent for a minute in each run. It shows the clock of the computer that sends, and the two clocks were compared over ssh, to within 1 ms between the PC and the Mac and to within 15 ms with the laptop.
+
+| Way | Size | New pictures a second | Delay: median | 95 % under | Worst |
+| --- | --- | --- | --- | --- | --- |
+| Mac to Windows | 1280x720 | 27.1 | 60 ms | 89 ms | 665 ms |
+| Mac to Windows | 1920x1080 | 29.3 | 58 ms | 75 ms | 174 ms |
+| Windows to Mac | 1280x720 | 28.4 | 43 ms | 62 ms | 375 ms |
+| Windows to Mac | 1920x1080 | 29.9 | 58 ms | 69 ms | 404 ms |
+| Windows (PC) to Windows (laptop), over the internet | 1280x720 | 27.9 | 68 ms | 141 ms | 815 ms |
+| Windows (laptop) to Windows (PC), over the internet | 1280x720 | 28.8 | 72 ms | 81 ms | 287 ms |
+| Mac to Mac, **two copies on one Mac**, over 127.0.0.1 with made-up answers from Tailscale | 1280x720 | 30.0 | 24 ms | 40 ms | 156 ms |
+
+The delay ends where the picture arrives: on the PC in the camera *DeskCam test copy*, as a call app reads it; on the Mac when the picture is handed to the preview, so without the time to draw it; on the laptop in the memory that the camera reads.
+
+| Try it | Result | How it was shown |
+| --- | --- | --- |
+| 1. Each way that two real machines can show runs for a minute at about 30 pictures a second | Pass between the PC and the Mac and between the PCs, 27 to 30 a second | The table. Received pictures were looked at for Mac to Windows, Windows to Mac and PC to laptop: whole, sharp, without a title bar. |
+| 2. No page or guide says that a machine cannot send or receive | Pass | The product page and its table, the guides, README, `about.md`, both About dialogs and the menu drawings were corrected. `scripts/directions.test.ts` keeps it so. |
+| 3. `bun run check` | Pass | On the PC 105 C++ tests, on the Mac 111 Swift tests, and 106 others on both. `bun run e2e` on the PC: 19 pass. On the Mac it was not run, as the app there changed only in the words of About. |
+
+**Both at once.** For a minute both computers sent their own window and showed the other one's, at 1280x720:
+
+| | Got from the other | Delay: median |
+| --- | --- | --- |
+| PC, with the Mac | 29.7 a second | 50 ms |
+| Mac, with the PC | 29.9 a second | 32 ms |
+| PC, with the laptop (calm window) | 29.6 a second | 69 ms |
+| Laptop, with the PC (calm window) | 29.8 a second | 64 ms |
+
+No picture came back to the computer that sent it: the clocks of the three are about a second apart, so a picture of one's own would have shown a time that does not fit. None did.
+
+- **The question** came once for each new computer and was answered with *Allow* by the test program. Receive and Send were off at each start.
+- **The laptop** was never set up for DeskCam's camera, and nothing was installed there. Its test copy ran with `--no-camera`, and the test program read the memory that the camera would read, every 8 ms. Read 30 times a second, as the camera does, 23.6 and 26.0 of the pictures a second were new in two earlier runs with the busy window, and 25.3 with a calm one: over the internet two pictures often arrive close together, and the camera shows only the newer one.
+- **A calm window**, in which only the clock moves, gave 28.6 a second from the PC to the laptop, at 65 ms.
+- **When everything changes at once,** a few pictures are left out: at 1920x1080 a pause of 110 to 170 ms every 5 seconds, over the internet 100 to 480 ms.
+- **Cost** of receiving, of one core: 11 to 21 % on the PC, 4 to 5 % on the Mac, 21 % on the laptop. Of sending: 5 to 10 % on the Mac.
+
+Found on the way: the test copy that uses the real Tailscale sent to port 47654 instead of 47653. Fixed; the normal DeskCam never did.
+
+The laptop's test files and settings were removed afterwards.
+
+Not tested: two Macs, 1920x1080 with the laptop, two PCs on one network, a relayed link, and the received pictures in a call app. macOS refuses to record the screen for a program started over ssh, so the Mac's sending runs were started in a terminal there that the owner had allowed to record.

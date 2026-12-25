@@ -5,6 +5,7 @@
 #include "version.h"
 
 IDI_DESKCAM ICON "deskcam.ico"
+IDI_SENDING ICON "sending.ico"
 
 // about.cpp gives everything its text, font and place.
 IDD_ABOUT DIALOGEX 0, 0, 200, 100

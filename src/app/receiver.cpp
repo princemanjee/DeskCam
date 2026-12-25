@@ -57,29 +57,17 @@ std::wstring WhySenderClosed(uint16_t reason, const std::wstring& name)
 }
 }
 
+// Whether this PC has that address now. Not known: true, and the identity check still guards.
 bool HasAddress(const std::string& ipv4)
 {
     in_addr wanted{};
     inet_pton(AF_INET, ipv4.c_str(), &wanted);
     MIB_UNICASTIPADDRESS_TABLE* table = nullptr;
-    if (GetUnicastIpAddressTable(AF_INET, &table)) return true; // Not known; the identity check still guards.
+    if (GetUnicastIpAddressTable(AF_INET, &table)) return true;
     const bool found = std::any_of(table->Table, table->Table + table->NumEntries,
         [&](const MIB_UNICASTIPADDRESS_ROW& row) { return row.Address.Ipv4.sin_addr.s_addr == wanted.s_addr; });
     FreeMibTable(table);
     return found;
-}
-
-std::wstring ShownName(const std::string& utf8)
-{
-    std::wstring out;
-    for (wchar_t c : winrt::to_hstring(utf8)) {
-        // Control characters, and those that turn the direction of the text around.
-        const bool plain = c >= 0x20 && !(c >= 0x7F && c < 0xA0) && !(c >= 0x200B && c <= 0x200F)
-            && !(c >= 0x2028 && c <= 0x202E) && !(c >= 0x2060 && c <= 0x206F) && c != 0xFEFF;
-        if (plain) out += c;
-    }
-    if (out.size() > 40) out = out.substr(0, 39) + L"\u2026";
-    return out.empty() ? L"A machine without a name" : out;
 }
 
 std::vector<std::wstring> StatusLines(const ReceiverStatus& s)
@@ -238,8 +226,7 @@ void Receiver::Listen(uint64_t now)
     if (!lookup_.valid()) {
         if (now < lookAt_) return;
         lookup_ = std::async(std::launch::async, [this] {
-            const auto status = Ask(L"status --json");
-            std::string address = status ? OwnAddress(*status) : "";
+            std::string address = OwnAddress(AskTailscale(options_.tailscale, L"status --json", cancel_.get()));
             if (options_.loopback && !address.empty()) address = "127.0.0.1";
             SetEvent(wake_.get());
             return address;
@@ -304,26 +291,10 @@ void Receiver::Accept(uint64_t now)
 
 // Who is it?
 
-std::optional<Json> Receiver::Ask(const std::wstring& arguments) const
-{
-    const auto answer = options_.tailscale(arguments, cancel_.get());
-    return answer ? Json::Parse(*answer) : std::nullopt;
-}
-
-std::future<Receiver::Checked> Receiver::StartCheck(const Connection& c)
+std::future<Checked> Receiver::StartCheck(const Connection& c)
 {
     return std::async(std::launch::async, [this, address = c.address, port = c.port] {
-        Checked checked;
-        try {
-            const Json status = Ask(L"status --json").value_or(Json{});
-            const Json whois = Ask(L"whois --json --proto tcp " + std::wstring(address.begin(), address.end()) + L":"
-                + std::to_wstring(port)).value_or(Json{});
-            checked.who = Identify(address, status, whois);
-            if (checked.who) checked.link = LinkTo(checked.who.id, status);
-        } catch (...) {
-            checked = {};
-            checked.who.refusal = "unknown";
-        }
+        Checked checked = CheckOtherEnd(options_.tailscale, address, port, cancel_.get());
         SetEvent(wake_.get());
         return checked;
     });
