@@ -1,0 +1,430 @@
+// The whole app without a desktop: its real menu and window, which nobody sees, with a made-up portal, made-up screens
+// and a made-up camera. There is no tray here; that and the real camera are in desktop_tests.cpp. Needs a message bus
+// and a running PipeWire (linux/tests/session.sh).
+#include "../../tests/check.h"
+#include "made_up_camera.h"
+#include "made_up_portal.h"
+#include "made_up_screen.h"
+#include "menu.h"
+
+#include <QApplication>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDialog>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QProcess>
+#include <QPushButton>
+#include <chrono>
+#include <cstring>
+
+using namespace deskcam;
+using namespace std::chrono_literals;
+
+namespace {
+constexpr Size k720{ 1280, 720 }, k1080{ 1920, 1080 };
+const QString kChoose = QStringLiteral("Choose window or monitor...");
+const QString kNoSource = QStringLiteral("No source. Choose a window or monitor.");
+const QString kWindowGone = QStringLiteral("The window was closed or is no longer shared. Choose another source.");
+
+template <class F> bool Within(std::chrono::milliseconds time, F done)
+{
+    for (const auto end = std::chrono::steady_clock::now() + time; !done();) {
+        if (std::chrono::steady_clock::now() > end) return false;
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); // As the app's own loop does.
+    }
+    return true;
+}
+
+// The desktop's notifications, as "title: text".
+class MadeUpNotifications : public QDBusVirtualObject {
+public:
+    MadeUpNotifications() : bus_(QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("notifications")))
+    {
+        CHECK(bus_.registerVirtualObject(QStringLiteral("/org/freedesktop/Notifications"), this));
+        CHECK(bus_.registerService(QStringLiteral("org.freedesktop.Notifications")));
+    }
+    ~MadeUpNotifications() override
+    {
+        bus_.unregisterService(QStringLiteral("org.freedesktop.Notifications"));
+        QDBusConnection::disconnectFromBus(QStringLiteral("notifications"));
+    }
+    bool handleMessage(const QDBusMessage& call, const QDBusConnection&) override
+    {
+        if (call.member() != QStringLiteral("Notify")) return false;
+        const auto a = call.arguments();
+        shown << a.value(3).toString() + QStringLiteral(": ") + a.value(4).toString();
+        return bus_.send(call.createReply(1u));
+    }
+    QString introspect(const QString&) const override { return {}; }
+
+    QStringList shown;
+
+private:
+    QDBusConnection bus_;
+};
+
+struct Test {
+    explicit Test(bool keepSettings = false, bool installed = true)
+    {
+        if (!keepSettings) QSettings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings)).clear();
+        camera.SetInstalled(installed);
+        app = std::make_unique<App>(kTestInstance, camera.Opener());
+        QObject::connect(app.get(), &App::quit, [this] { quit = true; });
+        if (installed) CHECK(Within(3s, [&] { return camera.Open(); }));
+    }
+
+    // The items that are there, a grey one in brackets, a chosen one with a star.
+    QStringList Items(const QMenu* menu = nullptr)
+    {
+        QStringList items;
+        for (const QAction* a : (menu ? menu : &app->Menu())->actions())
+            if (!a->isSeparator() && a->isVisible())
+                items << (a->isEnabled() ? a->text() : QStringLiteral("(%1)").arg(a->text())) + (a->isChecked() ? QStringLiteral("*") : QString());
+        return items;
+    }
+    QAction* Item(const QString& text, const QMenu* menu = nullptr)
+    {
+        for (QAction* a : (menu ? menu : &app->Menu())->actions())
+            if (a->text() == text && a->isVisible()) return a;
+        check::Fail(__FILE__, __LINE__, "the menu has no " + text.toStdString() + ", but " + Items(menu).join(QStringLiteral("; ")).toStdString());
+    }
+    void Click(const QString& text)
+    {
+        CHECK(Item(text)->isEnabled());
+        Item(text)->trigger();
+    }
+    void ClickSize(const QString& text) { Item(text, Item(QStringLiteral("Resolution"))->menu())->trigger(); }
+    QString Line() { return app->ItsWindow().findChild<QLabel*>()->text(); }
+    bool Says(const QString& line)
+    {
+        return Within(3s, [&] { return Line() == line; });
+    }
+    QPushButton* Button(const QString& text)
+    {
+        for (auto* const b : app->ItsWindow().findChildren<QPushButton*>())
+            if (b->text() == text) return b;
+        return nullptr;
+    }
+    // The colour in the middle of the window's picture.
+    QColor Middle()
+    {
+        const QImage all = app->ItsWindow().grab().toImage();
+        return all.pixelColor(all.width() / 2, all.height() / 2);
+    }
+
+    // Opens the dialog by the menu, picks the window in it and gives its first picture.
+    void Pick(uint8_t grey, uint kind = 2)
+    {
+        portal.node = window->Node(), portal.kind = kind;
+        Click(kChoose);
+        Paint(grey);
+        CHECK(Says(kind == 2 ? QStringLiteral("Showing a window") : QStringLiteral("Showing a monitor")));
+    }
+    void Paint(uint8_t grey)
+    {
+        CHECK(Within(3s, [&] { return window->Watched(); }));
+        CHECK(window->Show([&](uint8_t* bgra, uint32_t stride) { std::memset(bgra, grey, size_t(stride) * 36); }));
+    }
+
+    // Before the portal: PipeWire's library asks that for the rights of its threads, and waits for them when it ends.
+    std::unique_ptr<MadeUpScreen> window = std::make_unique<MadeUpScreen>(Size{ 64, 36 }, false);
+    MadeUpPortal portal;
+    MadeUpNotifications notifications;
+    MadeUpCamera camera;
+    bool quit = false;
+    std::unique_ptr<App> app;
+};
+}
+
+TEST(it_starts_with_the_window_the_camera_and_no_source)
+{
+    Test t;
+    CHECK(t.app->ItsWindow().isVisible());
+    CHECK(t.camera.Now() == k720);
+    CHECK(t.Says(kNoSource));
+    CHECK_EQ(t.Items().join(QStringLiteral("; ")).toStdString(),
+             std::string("(No source. Choose a window or monitor.); Choose window or monitor...; Show preview; Stop camera; "
+                         "Resolution; About DeskCam; Quit"));
+    CHECK_EQ(t.Items(t.Item(QStringLiteral("Resolution"))->menu()).join(QStringLiteral("; ")).toStdString(),
+             std::string("1280 x 720*; 1920 x 1080"));
+}
+
+TEST(everything_in_the_tray_is_in_the_window_too)
+{
+    Test t;
+    CHECK(t.Button(kChoose));
+    auto* const button = t.Button(QStringLiteral("Menu"));
+    CHECK(button && button->menu());
+    CHECK_EQ(t.Items(button->menu()).join(QLatin1Char(';')).toStdString(), t.Items().join(QLatin1Char(';')).toStdString());
+    CHECK_EQ(t.Items(t.Item(QStringLiteral("Resolution"), button->menu())->menu()).size(), 2);
+}
+
+TEST(what_is_picked_is_in_the_camera_and_in_the_window)
+{
+    Test t;
+    t.camera.SetRead(true);
+    t.Pick(255);
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); }));
+    t.Paint(0);
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
+    CHECK(t.notifications.shown.isEmpty());
+}
+
+TEST(a_monitor_is_said_to_be_one)
+{
+    Test t;
+    t.Pick(255, 1);
+    CHECK_EQ(t.Items().first().toStdString(), std::string("(Showing a monitor)"));
+}
+
+TEST(stop_and_start_keep_the_source)
+{
+    Test t;
+    t.camera.SetRead(true);
+    t.Pick(255);
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    t.Click(QStringLiteral("Stop camera"));
+    CHECK(Within(3s, [&] { return !t.camera.Open() && t.camera.Middle() == 16; }));
+    CHECK(t.Says(QStringLiteral("Showing a window\nThe camera is stopped.")));
+    t.Click(QStringLiteral("Start camera"));
+    CHECK(Within(3s, [&] { return t.camera.Open() && t.camera.Middle() == 235; }));
+    CHECK(t.Says(QStringLiteral("Showing a window")));
+    CHECK_EQ(t.portal.Count(QStringLiteral("CreateSession")), 1); // No other dialog.
+}
+
+TEST(a_pick_starts_a_stopped_camera)
+{
+    Test t;
+    t.Click(QStringLiteral("Stop camera"));
+    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    t.Pick(255);
+    CHECK(Within(3s, [&] { return t.camera.Open(); }));
+}
+
+TEST(after_a_restart_the_resolution_is_kept_and_the_source_is_not)
+{
+    {
+        Test t;
+        t.Pick(255);
+        t.ClickSize(QStringLiteral("1920 x 1080"));
+        CHECK(Within(3s, [&] { return t.camera.Now() == k1080; }));
+        t.Click(QStringLiteral("Quit"));
+        CHECK(t.quit);
+        CHECK(!t.camera.Open());
+    }
+    Test t(true);
+    CHECK(t.camera.Now() == k1080);
+    CHECK_EQ(t.Items(t.Item(QStringLiteral("Resolution"))->menu()).join(QStringLiteral("; ")).toStdString(),
+             std::string("1280 x 720; 1920 x 1080*"));
+    CHECK(t.Says(kNoSource));
+    CHECK_EQ(t.portal.Count(QStringLiteral("CreateSession")), 0);
+    CHECK(t.Middle() == QColor(0, 0, 0));
+    QSettings settings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings));
+    CHECK_EQ(settings.allKeys().join(QLatin1Char(';')).toStdString(), std::string("Height")); // Nothing else is stored.
+}
+
+TEST(settings_that_make_no_sense_are_the_first_size)
+{
+    { Test t; }
+    QSettings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings)).setValue(QStringLiteral("Height"), QStringLiteral("many"));
+    Test t(true);
+    CHECK(t.camera.Now() == k720);
+}
+
+TEST(a_size_that_has_to_wait_is_said)
+{
+    Test t;
+    t.camera.SetRead(true);
+    t.Pick(255);
+    t.ClickSize(QStringLiteral("1920 x 1080"));
+    CHECK(t.Says(QStringLiteral("Showing a window\nThe camera changes to 1920 x 1080 when the app stops using it.")));
+    t.camera.SetRead(false);
+    CHECK(t.Says(QStringLiteral("Showing a window")));
+    CHECK(t.camera.Now() == k1080);
+}
+
+TEST(a_source_that_is_gone_is_black_with_a_message_and_a_notification)
+{
+    Test t;
+    t.camera.SetRead(true);
+    t.Pick(255);
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    t.window.reset();
+    CHECK(t.Says(kWindowGone));
+    CHECK(Within(3s, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
+    CHECK_EQ(t.Items().first().toStdString(), "(" + kWindowGone.toStdString() + ")");
+    CHECK(Within(3s, [&] { return !t.notifications.shown.isEmpty(); }));
+    CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), "The source is gone: " + kWindowGone.toStdString());
+    t.window = std::make_unique<MadeUpScreen>(Size{ 64, 36 }, false);
+    t.Pick(255); // Which also takes the message away.
+}
+
+TEST(a_cancelled_dialog_changes_nothing)
+{
+    Test t;
+    t.Pick(255);
+    t.portal.user = MadeUpPortal::User::Cancels;
+    t.Button(kChoose)->click();
+    CHECK(Within(3s, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
+    CHECK(t.Says(QStringLiteral("Showing a window")));
+    CHECK(t.notifications.shown.isEmpty());
+}
+
+TEST(a_dialog_that_does_not_open_is_a_message)
+{
+    Test t;
+    t.portal.screenCast = false;
+    t.Click(kChoose);
+    CHECK(t.Says(QStringLiteral("This desktop does not let DeskCam show a window or monitor.")));
+}
+
+TEST(without_the_camera_it_says_what_to_run_and_shows_the_source_all_the_same)
+{
+    Test t(false, false);
+    CHECK(t.Says(kNoSource + QStringLiteral("\nThe camera is not installed.\nRun this, then restart.")));
+    CHECK_EQ(t.Items().mid(0, 3).join(QStringLiteral("; ")).toStdString(),
+             std::string("(No source. Choose a window or monitor.); (The camera is not installed.); (Run this, then restart.)"));
+    t.portal.node = t.window->Node();
+    t.Click(kChoose);
+    t.Paint(255);
+    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); }));
+    CHECK_EQ(t.Item(QStringLiteral("Start camera"))->isEnabled(), true);
+}
+
+TEST(a_minimised_window_needs_no_picture)
+{
+    Test t;
+    t.Pick(255);
+    CHECK(Within(3s, [&] { return t.window->Watched(); }));
+    t.app->ItsWindow().showMinimized();
+    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+    t.Click(QStringLiteral("Show preview"));
+    CHECK(!t.app->ItsWindow().isMinimized());
+    CHECK(Within(3s, [&] { return t.window->Watched(); }));
+}
+
+TEST(without_a_tray_closing_the_window_quits)
+{
+    Test t;
+    t.Pick(255);
+    t.app->ItsWindow().close();
+    CHECK(Within(3s, [&] { return t.quit; }));
+    CHECK(!t.camera.Open());
+    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+}
+
+TEST(after_quit_nothing_goes_on_until_the_program_ends)
+{
+    Test t;
+    t.camera.SetRead(true);
+    t.Pick(255);
+    t.Click(QStringLiteral("About DeskCam"));
+    t.Click(QStringLiteral("Quit"));
+    CHECK(t.quit);
+    Within(200ms, [] { return false; }); // The next picture of the window would be due.
+    CHECK(!t.app->ItsWindow().isVisible());
+    CHECK_EQ(t.camera.Middle(), 16);
+    CHECK(!t.camera.Open());
+    for (const QWidget* const w : QApplication::topLevelWidgets()) CHECK(!w->isVisible());
+}
+
+TEST(about_has_the_words_of_the_document)
+{
+    QFile file(QStringLiteral(DESKCAM_ABOUT));
+    CHECK(file.open(QIODevice::ReadOnly));
+    const QStringList document = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    const auto part = [&](const QString& name) { return document.value(document.indexOf(QStringLiteral("## ") + name) + 2); };
+
+    Test t;
+    t.Click(QStringLiteral("About DeskCam"));
+    t.Click(QStringLiteral("About DeskCam"));
+    QStringList words;
+    int dialogs = 0;
+    for (QWidget* const w : QApplication::topLevelWidgets()) {
+        auto* const dialog = qobject_cast<QDialog*>(w);
+        if (!dialog || !dialog->isVisible()) continue;
+        ++dialogs;
+        for (const QLabel* const label : dialog->findChildren<QLabel*>()) words << label->text();
+    }
+    CHECK_EQ(dialogs, 1);
+    CHECK(part(QStringLiteral("Text")).startsWith(QStringLiteral("DeskCam turns ")));
+    CHECK(words.contains(part(QStringLiteral("Text"))));
+    CHECK(words.contains(QStringLiteral("DeskCam")));
+    QFile package(QStringLiteral(DESKCAM_PACKAGE));
+    CHECK(package.open(QIODevice::ReadOnly));
+    const QString version = QJsonDocument::fromJson(package.readAll()).object().value(QStringLiteral("version")).toString();
+    CHECK(!version.isEmpty());
+    CHECK(words.contains(QStringLiteral("Version ") + version));
+    const QString page = part(QStringLiteral("Link")).mid(1).chopped(1);
+    CHECK(page.startsWith(QStringLiteral("https://")));
+    CHECK(words.contains(QStringLiteral("<a href=\"%1\">Open the DeskCam page</a>").arg(page)));
+}
+
+// The program itself, as a process.
+struct Program : QProcess {
+    explicit Program(const QStringList& arguments)
+    {
+        setProcessChannelMode(QProcess::ForwardedChannels);
+        start(QStringLiteral(DESKCAM), arguments);
+        CHECK(waitForStarted());
+    }
+    ~Program() override
+    {
+        kill();
+        waitForFinished();
+    }
+    bool Ends(std::chrono::milliseconds time)
+    {
+        return Within(time, [&] { return state() == QProcess::NotRunning; }) && exitStatus() == QProcess::NormalExit && !exitCode();
+    }
+};
+
+bool Runs(const Instance& instance)
+{
+    return QDBusConnection::sessionBus().interface()->isServiceRegistered(QLatin1String(instance.service));
+}
+
+TEST(a_second_start_ends_and_the_first_goes_on)
+{
+    const QStringList testCopy{ QLatin1String(kTestCopyOption) };
+    Program first(testCopy);
+    CHECK(Within(5s, [] { return Runs(kTestInstance); }));
+    Program second(testCopy); // At once, while the first may not listen yet.
+    CHECK(second.Ends(6s));
+    Program third(testCopy);
+    CHECK(third.Ends(6s));
+    CHECK_EQ(int(first.state()), int(QProcess::Running));
+
+    // The test copy and the DeskCam that a person uses do not know of each other. This one is alone on this bus.
+    CHECK(!Runs(kNormalInstance));
+    Program normal({});
+    CHECK(Within(5s, [] { return Runs(kNormalInstance); }));
+    CHECK_EQ(int(first.state()), int(QProcess::Running));
+    CHECK_EQ(int(normal.state()), int(QProcess::Running));
+}
+
+TEST(without_a_message_bus_it_says_so)
+{
+    QProcess alone;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("DBUS_SESSION_BUS_ADDRESS"), QStringLiteral("unix:path=/nowhere"));
+    alone.setProcessEnvironment(environment);
+    alone.start(QStringLiteral(DESKCAM), { QLatin1String(kTestCopyOption) });
+    CHECK(Within(5s, [&] { return alone.state() == QProcess::NotRunning; }));
+    CHECK_EQ(alone.exitCode(), 1);
+    CHECK(alone.readAllStandardError().contains("DeskCam cannot start"));
+}
+
+int main(int argc, char** argv)
+{
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication qt(argc, argv);
+    QApplication::setQuitOnLastWindowClosed(false);
+    return check::RunAll(argc > 1 ? argv[1] : "");
+}

@@ -4,12 +4,11 @@
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "composer.h"
+#include "desktop.h"
 #include "frame_clock.h"
 #include "loopback.h"
 #include "screen_source.h"
 
-#include <QCoreApplication>
-#include <QProcess>
 #include <algorithm>
 #include <atomic>
 #include <thread>
@@ -19,49 +18,14 @@ using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
 
 namespace {
-QString folder;
-const QString kTitle = QStringLiteral("DeskCam test window");
 const char* const kGone = "ended: The window was closed or is no longer shared. Choose another source.;";
-
-template <class F> bool Within(std::chrono::milliseconds time, F done)
-{
-    for (const auto end = Clock::now() + time; !done();) {
-        if (Clock::now() > end) return false;
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    }
-    return true;
-}
-
-void Wait(std::chrono::milliseconds time) { Within(time, [] { return false; }); }
 
 struct Bgr {
     int b, g, r;
 };
 constexpr Bgr kRed{ 0, 0, 255 }, kBlue{ 255, 0, 0 }, kGreen{ 0, 255, 0 }, kWhite{ 255, 255, 255 };
 
-struct TestWindow {
-    explicit TestWindow(Size size, const QString& title = kTitle)
-    {
-        process.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-        process.start(QStringLiteral("gjs"), { folder + QStringLiteral("/window.js"), title,
-                                               QString::number(size.width), QString::number(size.height) });
-        if (!Within(10s, [&] { return process.canReadLine(); })) throw std::runtime_error("the test window does not open");
-    }
-    ~TestWindow() { Close(); }
-
-    void Tell(const QString& what) { process.write(what.toUtf8() + '\n'); }
-    void Close()
-    {
-        if (process.state() == QProcess::NotRunning) return;
-        Tell(QStringLiteral("close"));
-        if (!Within(5s, [&] { return process.state() == QProcess::NotRunning; })) process.kill();
-    }
-
-    QProcess process;
-};
-
-// What the engine of the app will do: it holds the camera, and gives it the newest picture 30 times a second.
+// The camera and the source without the rest of the app: it gives the newest picture 30 times a second.
 struct App {
     App()
     {

@@ -45,7 +45,7 @@ No test opens a real camera. On Windows they use a virtual camera of the project
 
 Run `check` before each commit. Run `e2e` too when you change capture, the camera, a menu or the connection.
 
-If you change `src/core`, also run `bun run linux:check` on a Mac with Docker. It runs the check for Linux in a container. There is no Linux app yet, but it will use that code. If you change `linux/src`, also run `bun run linux:e2e` there, with Lima. It tests the camera device in a virtual machine and deletes the machine.
+If you change `src/core`, also run `bun run linux:check` on a Mac with Docker. It runs the check for Linux in a container. The Linux app uses that code. If you change `linux/src`, also run `bun run linux:e2e` there, with Lima. It tests the camera device and the app in a virtual machine and deletes the machine.
 
 For work on the connection between machines:
 
@@ -93,7 +93,7 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 | `src/source` | The camera DLL |
 | `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, the cameras of this Mac (`CameraMenu.swift`, `CameraCapture.swift`, `SystemCameras.swift`), preview |
 | `mac/Sources/DeskCamCore` | Mac code without a user interface: drawing, the 30 pictures a second, encoder, decoder, sender, receiver, Tailscale |
-| `linux` | What there is for Linux: the picture (`src/composer.cpp`) and the camera device (`src/loopback.cpp`), their tests, the build, and the container and virtual machine for it. No app yet: [the plan](../linux-spec.md). |
+| `linux` | The app for Linux, which is not finished: tray, menu and window (`src/menu.cpp`), who needs the picture (`src/engine.cpp`), the picture (`src/composer.cpp`) and the camera device (`src/loopback.cpp`), their tests, the build, and the container and virtual machine for it. [The plan](../linux-spec.md). |
 | `tests` | Tests of the Windows app and `src/core`, and the protocol samples in `tests/protocol/samples` |
 | `mac/Tests` | Mac tests, made-up cameras, the test receiver and the end-to-end run |
 | `scripts` | Build, measuring and the site |

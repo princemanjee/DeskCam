@@ -1,5 +1,4 @@
-# DeskCam for Linux: so far the shared code, the picture, the camera device, the windows and monitors of a Wayland
-# desktop, and their tests. Started by scripts/build-linux.ts.
+# DeskCam for Linux and its tests. Started by scripts/build-linux.ts.
 cmake_minimum_required(VERSION 3.25)
 project(DeskCam LANGUAGES CXX)
 
@@ -39,7 +38,7 @@ target_link_options(shadow_tests PRIVATE -fsanitize=address,undefined)
 # The windows and monitors of a Wayland desktop.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
-find_package(Qt6 REQUIRED COMPONENTS Core DBus)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui Widgets)
 add_library(screen STATIC src/shadow.cpp src/pw_stream.cpp src/portal.cpp src/screen_source.cpp)
 set_target_properties(screen PROPERTIES AUTOMOC ON)
 target_include_directories(screen PUBLIC src)
@@ -60,7 +59,34 @@ target_link_libraries(camera PUBLIC core ${YUV})
 add_executable(device_tests tests/device_tests.cpp)
 target_link_libraries(device_tests PRIVATE camera)
 
-# These need the camera device, and the last one GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
+add_library(engine STATIC src/engine.cpp)
+target_link_libraries(engine PUBLIC camera screen)
+add_executable(engine_tests tests/engine_tests.cpp)
+target_link_libraries(engine_tests PRIVATE engine)
+
+# The app itself. Its version is written in package.json only, as for the other two.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${root}/package.json)
+file(READ ${root}/package.json package)
+string(JSON version GET "${package}" version)
+add_library(app STATIC src/menu.cpp)
+set_target_properties(app PROPERTIES AUTOMOC ON)
+qt_add_resources(app deskcam BASE ${root}/src/app FILES ${root}/src/app/deskcam.ico)
+target_compile_definitions(app PUBLIC "DESKCAM_VERSION=\"${version}\"")
+target_link_libraries(app PUBLIC engine Qt6::Widgets)
+add_executable(deskcam src/main.cpp)
+target_link_libraries(deskcam PRIVATE app)
+
+add_executable(app_tests tests/app_tests.cpp)
+target_link_libraries(app_tests PRIVATE app made_up_desktop)
+target_compile_definitions(app_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\""
+  "DESKCAM_PACKAGE=\"${root}/package.json\"" "DESKCAM=\"$<TARGET_FILE:deskcam>\"")
+add_dependencies(app_tests deskcam)
+
+# These need the camera device, and the first two GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
+add_executable(desktop_tests tests/desktop_tests.cpp)
+target_link_libraries(desktop_tests PRIVATE camera Qt6::Core Qt6::DBus)
+add_dependencies(desktop_tests deskcam)
+
 add_executable(gnome_tests tests/gnome_tests.cpp)
 target_link_libraries(gnome_tests PRIVATE camera screen)
 

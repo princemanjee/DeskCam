@@ -17,9 +17,9 @@
 
 namespace deskcam {
 
-inline std::string Camera()
+inline std::string Camera(const std::string& name = "DeskCam")
 {
-    const auto found = FindCamera();
+    const auto found = FindCamera(name);
     if (found.path.empty()) throw std::runtime_error(found.problem);
     return found.path;
 }

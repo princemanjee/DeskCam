@@ -31,6 +31,10 @@ public:
     // The picture to show, or nothing for black. From any thread.
     std::shared_ptr<const Image> Newest() const;
 
+    // What is shown now. The desktop does not say which window or monitor it is.
+    enum class Kind { Nothing, Window, Monitor };
+    Kind Now() const;
+
 signals:
     void shown();                    // Another source is there, with its first picture.
     void cancelled();                // The user picked nothing. What was shown goes on.
