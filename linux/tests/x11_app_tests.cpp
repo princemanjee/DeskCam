@@ -126,7 +126,7 @@ TEST(a_window_picked_in_the_list_is_in_the_camera_without_its_bar)
     CHECK(t.Says(kNoSource));
     t.Item(kChoose)->trigger();
     CHECK_EQ(t.Names(), std::string("Monitor screen  (1600 x 1000); White window; ")); // And not our own two.
-    CHECK_EQ(t.List()->currentRow(), -1);
+    CHECK(t.List()->selectedItems().isEmpty());
     CHECK(!t.Button(kUse)->isEnabled());
     t.Select(QStringLiteral("White window"));
     CHECK(Within(3s, [&] { return t.Preview() == 255; }));
@@ -225,7 +225,7 @@ TEST(the_list_follows_the_desktop)
         CHECK(Within(3s, [&] { return t.Button(kUse)->isEnabled(); }));
     }
     CHECK(Within(3s, [&] { return t.List()->count() == 2; }));
-    CHECK_EQ(t.List()->currentRow(), -1);
+    CHECK(t.List()->selectedItems().isEmpty());
     CHECK(!t.Button(kUse)->isEnabled());
 }
 

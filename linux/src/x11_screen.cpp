@@ -18,15 +18,14 @@ namespace deskcam {
 namespace {
 constexpr int kPreviewMs = 66, kListMs = 1000;
 
-// Qt picks the first one when the list gets the keyboard. Here nothing is picked until the user does.
+// Qt goes to the first one when the list gets the keyboard, and the first Down would then pass over it.
 class List : public QListWidget {
 protected:
     void focusInEvent(QFocusEvent* event) override
     {
-        const QSignalBlocker quiet(this);
-        const int row = currentRow();
+        const bool none = currentRow() < 0;
         QListWidget::focusInEvent(event);
-        setCurrentRow(row);
+        if (none) selectionModel()->setCurrentIndex({}, QItemSelectionModel::NoUpdate);
     }
 };
 
@@ -104,7 +103,7 @@ public:
         connect(buttons, &QDialogButtonBox::accepted, this, [this] { Use(); });
         connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
         connect(list_, &QListWidget::itemDoubleClicked, this, [this] { Use(); });
-        connect(list_, &QListWidget::currentRowChanged, this, [this] { Preview(); });
+        connect(list_, &QListWidget::itemSelectionChanged, this, [this] { Preview(); });
         connect(&pictures_, &QTimer::timeout, this, [this] { Look(); });
         connect(&lists_, &QTimer::timeout, this, [this] { Fill(Selected()); });
         Fill(current);
@@ -123,8 +122,9 @@ public:
 private:
     const X11Target* Selected() const
     {
-        const int row = list_->currentRow();
-        return row >= 0 && size_t(row) < targets_.size() ? &targets_[size_t(row)] : nullptr;
+        // What is selected, and not where the keyboard is: a screen reader changes only the first.
+        const auto rows = list_->selectionModel()->selectedRows();
+        return rows.isEmpty() ? nullptr : &targets_[size_t(rows.first().row())];
     }
 
     // Windows open, close and change their title while the list is open.
