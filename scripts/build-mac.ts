@@ -1,9 +1,10 @@
 // Builds DeskCam for the Mac with the command line tools; no Xcode needed.
 //   bun run build   build/DeskCam.app
 //   bun run check   build, and beside it the tests that need no permission and show nothing on screen
-//   bun run e2e     build, then capture and send small test windows with the real app (about 35 seconds; the
-//                   terminal needs Screen Recording)
+//   bun run e2e     build, then capture, send and receive small test windows with the real app (about a minute;
+//                   the terminal needs Screen Recording)
 //   bun run try:send   build, then the app with a test receiver beside it, to try "Send to" by hand
+//   bun run try:receive   build, then a test copy with its own settings that receives from your real machines
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -52,7 +53,7 @@ const [bin] = await Promise.all([build(), process.argv.includes("--test") ? test
 if (process.argv.includes("--e2e")) {
   // One after the other: when two of them capture at once, macOS interrupts both.
   let worst = 0;
-  for (const args of [[], ["--send"]]) {
+  for (const args of [[], ["--send"], ["--receive"]]) {
     const p = Bun.spawn([join(bin, "e2e"), ...args], { stdout: "inherit", stderr: "inherit" });
     worst = Math.max(worst, await p.exited);
   }
@@ -60,5 +61,9 @@ if (process.argv.includes("--e2e")) {
 }
 if (process.argv.includes("--try")) {
   const p = Bun.spawn([join(bin, "e2e"), "--by-hand"], { stdout: "inherit", stderr: "inherit" });
+  process.exit(await p.exited);
+}
+if (process.argv.includes("--try-receive")) {
+  const p = Bun.spawn([join(bin, "e2e"), "--receive-by-hand"], { stdout: "inherit", stderr: "inherit" });
   process.exit(await p.exited);
 }

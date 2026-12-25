@@ -35,6 +35,15 @@ public enum Identity: Equatable, Sendable {
     case refuse(Stranger)
 }
 
+/// Who is at the other end of a connection, and how the traffic gets there.
+public struct Visitor: Sendable {
+    public let identity: Identity
+    /// The owner's own number in Tailscale; an approval counts only for the same one. 0 when refused.
+    public let user: Int64
+    /// Nil when Tailscale does not say.
+    public let isRelayed: Bool?
+}
+
 /// Asks Tailscale's own command which machines are the owner's, and who is at the other end of a connection.
 /// Whatever is missing or not understood is a refusal.
 public struct Tailscale: Sendable {
@@ -54,9 +63,33 @@ public struct Tailscale: Sendable {
     }
 
     /// `address:port` is the other end, as the socket gives it.
-    public func identify(_ remote: String) async -> Identity {
+    public func identify(_ remote: String) async -> Identity { await visitor(remote).identity }
+
+    public func visitor(_ remote: String) async -> Visitor {
+        let status = await answer("status", "--json")
+        let identity = await identity(remote, status)
+        guard case .allow(let id, _) = identity else { return Visitor(identity: identity, user: 0, isRelayed: nil) }
+        let peer = status["Peer"].values.first { $0["ID"].text == id }
+        return Visitor(identity: identity, user: status["Self"]["UserID"].id ?? 0, isRelayed: peer.flatMap(Self.isRelayed))
+    }
+
+    /// The address of this Mac in Tailscale, the only one to listen on.
+    public func ownAddress() async -> Result<String, Stranger> {
+        let status = await answer("status", "--json")
+        return owner(status).flatMap { _ in
+            let address = status["Self"]["TailscaleIPs"].list.compactMap(\.text).first(where: Self.isAddress)
+            return address.map { .success($0) } ?? .failure(.tailscaleOff)
+        }
+    }
+
+    private static func isRelayed(_ peer: JSON) -> Bool? {
+        if peer["CurAddr"].text != nil { return false }
+        return (peer["Relay"].text ?? peer["PeerRelay"].text) == nil ? nil : true
+    }
+
+    private func identity(_ remote: String, _ status: JSON) async -> Identity {
         let me: (id: String, user: Int64)
-        switch owner(await answer("status", "--json")) {
+        switch owner(status) {
         case .failure(let why): return .refuse(why)
         case .success(let found): me = found
         }
@@ -86,7 +119,7 @@ public struct Tailscale: Sendable {
                 let name = peer["DNSName"].text?.prefix { $0 != "." }
                 return Machine(id: id, name: name.map(String.init) ?? peer["HostName"].text ?? address, address: address,
                                isOnline: peer["Online"] == .bool(true),
-                               isRelayed: peer["CurAddr"].text == nil && (peer["Relay"].text ?? peer["PeerRelay"].text) != nil)
+                               isRelayed: Self.isRelayed(peer) ?? false)
             }
             .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         }
