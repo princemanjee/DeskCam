@@ -501,7 +501,10 @@ TEST(a_picture_that_cannot_be_decoded_asks_for_a_key_frame_and_then_ends)
     int result = -1, asked = 0;
     for (uint64_t time = 1; time < 200 && result < 0 && !c.Ended(); ++time) {
         c.Send(FrameMessage(time, k720, true, data));
-        for (const auto end = GetTickCount64() + 50; GetTickCount64() < end;)
+        // Ten without a picture are one failure. Then it asks, unless the next key frame is there already: a busy PC
+        // may read several at once. So that one waits until it was asked for.
+        const bool wait = time == 10 && !asked;
+        for (const auto end = GetTickCount64() + (wait ? 30'000 : 50); GetTickCount64() < end && !(wait && asked) && !c.Ended();)
             if (const auto m = c.Next(10)) {
                 asked += m->type == MessageType::Key;
                 if (m->type == MessageType::Close) result = m->reason;
@@ -510,8 +513,10 @@ TEST(a_picture_that_cannot_be_decoded_asks_for_a_key_frame_and_then_ends)
     std::printf("      asked %d times, then CLOSE %d\n", asked, result);
     CHECK(asked >= 1);
     CHECK_EQ(result, 8);
-    CHECK_EQ(pc.Luma(k720), -1);
+    // CLOSE goes out before the receiver has stored why.
+    WaitFor([&] { return !pc.Reason().empty(); });
     CHECK_EQ(pc.Reason(), "The picture of mac could not be decoded.");
+    CHECK_EQ(pc.Luma(k720), -1);
 }
 
 TEST(a_lost_connection_is_black_with_a_reason)

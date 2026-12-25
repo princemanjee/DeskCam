@@ -5,7 +5,7 @@ import TestReceiver
 @testable import DeskCamCore
 
 /// The real sender on a real connection to the test receiver on this Mac. Only Tailscale's answers are made up.
-@Suite struct FeedSenderTests {
+@Suite(.fewEncoders) struct FeedSenderTests {
     static let machine = Machine(id: "nPC", name: "example-pc", address: "100.64.0.2", isOnline: true, isRelayed: false)
 
     /// What Tailscale says; may change during a test.
@@ -71,6 +71,10 @@ import TestReceiver
         }
     }
 
+    /// For pictures. How soon they come depends on what else the Mac does, so this only ends a test that hangs.
+    /// The tests that promise a speed measure it themselves.
+    static let busy = 30.0
+
     static func until(_ seconds: Double = 5, _ done: () -> Bool) async -> Bool {
         let end = ContinuousClock.now + .seconds(seconds)
         while ContinuousClock.now < end {
@@ -94,12 +98,12 @@ import TestReceiver
         let s = Setup(try TestReceiver())
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.last.map { abs(Int($0.luma) - 100) <= 3 } ?? false })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last.map { abs(Int($0.luma) - 100) <= 3 } ?? false })
         #expect(s.receiver.frames.first?.isKey == true)
         #expect(s.sender.current == FeedSender.Status(state: .connected, machine: Self.machine, wanted: .hd720))
 
         s.show { picture(.hd720, luma: 180) }
-        #expect(await Self.until { s.receiver.frames.last.map { abs(Int($0.luma) - 180) <= 3 } ?? false })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last.map { abs(Int($0.luma) - 180) <= 3 } ?? false })
 
         s.sender.stop()
         #expect(await Self.until { s.receiver.events == ["connected", "hello", "close 1", "ended"] }, "\(s.receiver.events)")
@@ -113,7 +117,7 @@ import TestReceiver
         let s = Setup(try TestReceiver())
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         s.sender.stopAndWait()
         #expect(s.receiver.events.contains("close 1"))
     }
@@ -133,7 +137,7 @@ import TestReceiver
         let s = Setup(try TestReceiver()) { $0.identity = 0.1 }
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         s.answers.set(user: 8)
         #expect(await Self.until { s.sender.current.state == .off("example-pc is not one of your own machines.") })
         #expect(await Self.until { s.receiver.events.last == "ended" })
@@ -149,7 +153,7 @@ import TestReceiver
         try await Task.sleep(for: .milliseconds(200))
         #expect(s.receiver.frames.isEmpty)
         s.receiver.allow()
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         #expect(s.sender.current.state == .connected)
     }
 
@@ -189,7 +193,7 @@ import TestReceiver
         let s = Setup(try TestReceiver())
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         s.receiver.send(raw: Data([99, 0, 0, 0, 0, 0, 0, 0]))
         #expect(await Self.until { s.receiver.events.contains("close 6") }, "\(s.receiver.events)")
         #expect(s.sender.current.state == .off("example-pc sent something this Mac does not understand (wrong-message)."))
@@ -201,10 +205,10 @@ import TestReceiver
         let s = Setup(try TestReceiver())
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         let before = s.receiver.frames.count
         s.receiver.hangUp()
-        #expect(await Self.until { s.receiver.events.filter { $0 == "hello" }.count == 2 && s.receiver.frames.count > before + 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.events.filter { $0 == "hello" }.count == 2 && s.receiver.frames.count > before + 3 })
         #expect(s.states.contains(.retrying("The connection to example-pc was lost.")))
         #expect(s.receiver.frames.last(where: \.isKey)!.time > s.receiver.frames[before - 1].time, "it begins with a key frame again")
     }
@@ -213,7 +217,7 @@ import TestReceiver
         let s = Setup(try TestReceiver()) { $0.silence = 0.8; $0.ping = 0.2 }
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         s.receiver.setPings(false)
         #expect(await Self.until { s.receiver.events.contains("close 7") }, "\(s.receiver.events)")
         s.receiver.setPings(true)
@@ -224,7 +228,7 @@ import TestReceiver
         let s = Setup(try TestReceiver())
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         s.sender.sleep()
         #expect(s.receiver.events.contains("close 9"))
         try await Task.sleep(for: .milliseconds(300))
@@ -249,23 +253,27 @@ import TestReceiver
         #expect(s.receiver.frames.isEmpty && s.sender.current.wanted == nil)
 
         s.receiver.camera(.hd720, inUse: true)
-        #expect(await Self.until { s.receiver.frames.count > 3 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 3 })
         #expect(s.receiver.frames[0].isKey && s.sender.current.wanted == .hd720)
 
         s.receiver.camera(.hd1080, inUse: true)
         #expect(await Self.until { s.sender.current.wanted == .hd1080 })
         s.show { picture(.hd1080, luma: 100) } // the feed follows
-        #expect(await Self.until { s.receiver.frames.last?.size == .hd1080 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last?.size == .hd1080 })
         #expect(s.receiver.frames.first { $0.size == .hd1080 }!.isKey)
 
         s.receiver.camera(.hd1080, inUse: false)
         #expect(await Self.until { s.sender.current.wanted == nil })
-        try await Task.sleep(for: .milliseconds(100))
-        let count = s.receiver.frames.count
+        // Until all that was sent has been read: no picture for 300 ms.
+        var count = -1, since = ContinuousClock.now
+        #expect(await Self.until(Self.busy) {
+            if s.receiver.frames.count != count { (count, since) = (s.receiver.frames.count, .now) }
+            return .now - since >= .milliseconds(300)
+        })
         try await Task.sleep(for: .milliseconds(200))
         #expect(s.receiver.frames.count == count)
         s.receiver.camera(.hd1080, inUse: true)
-        #expect(await Self.until { s.receiver.frames.count > count })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > count })
         #expect(s.receiver.frames[count].isKey)
     }
 
@@ -275,10 +283,10 @@ import TestReceiver
         var luma: UInt8 = 60
         s.show { luma = luma > 180 ? 60 : luma + 1; return picture(.hd720, luma: luma) }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 20 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 20 })
         #expect(s.receiver.frames.filter(\.isKey).count == 1)
         s.receiver.send(.key)
-        #expect(await Self.until { s.receiver.frames.filter(\.isKey).count == 2 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.filter(\.isKey).count == 2 })
         #expect(!s.receiver.events.contains { $0.hasPrefix("error") })
     }
 
@@ -286,24 +294,24 @@ import TestReceiver
         let s = Setup(try TestReceiver())
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count >= 31 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count >= 31 })
         try await Task.sleep(for: .milliseconds(500))
         #expect(s.receiver.frames.count == 31, "the first and a second of better ones")
         s.show { picture(.hd720, luma: 180) }
-        #expect(await Self.until { s.receiver.frames.last.map { abs(Int($0.luma) - 180) <= 3 } ?? false })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last.map { abs(Int($0.luma) - 180) <= 3 } ?? false })
     }
 
     @Test func withoutASourceItSendsBlack() async throws {
         let s = Setup(try TestReceiver(), picture: nil)
         defer { s.finish() }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.last.map { $0.luma <= 18 } ?? false }, "nothing chosen yet")
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last.map { $0.luma <= 18 } ?? false }, "nothing chosen yet")
         s.show { picture(.hd720, luma: 100) }
-        #expect(await Self.until { s.receiver.frames.last.map { abs(Int($0.luma) - 100) <= 3 } ?? false })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last.map { abs(Int($0.luma) - 100) <= 3 } ?? false })
         s.show { nil }
         try await Task.sleep(for: .milliseconds(100))
         s.sender.feedDidStop()
-        #expect(await Self.until { s.receiver.frames.last.map { $0.luma <= 18 } ?? false }, "stopped")
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last.map { $0.luma <= 18 } ?? false }, "stopped")
     }
 
     /// The network stands still for two and a half seconds. Without skipping, all 75 pictures of that time would come late.
@@ -314,7 +322,7 @@ import TestReceiver
         var n = 0
         s.show { n += 1; return hard[n % 8] }
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 15 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 15 })
 
         s.receiver.setReads(false)
         let stalled = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000
@@ -322,7 +330,7 @@ import TestReceiver
         let again = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000
         let arrived = s.receiver.unread
         s.receiver.setReads(true)
-        #expect(await Self.until { s.receiver.frames.last!.time > again + 500_000 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.last!.time > again + 500_000 })
 
         let frames = s.receiver.frames
         let usual = frames.prefix(15).reduce(0) { $0 + $1.bytes } / 15
@@ -347,7 +355,7 @@ import TestReceiver
         var n = 0
         s.show { n += 1; return pages[n / 8 % 6] } // another page four times a second
         s.sender.send(to: Self.machine)
-        #expect(await Self.until { s.receiver.frames.count > 5 })
+        #expect(await Self.until(Self.busy) { s.receiver.frames.count > 5 })
         try await Task.sleep(for: .seconds(4)) // to find out
         let from = s.receiver.frames.count
         try await Task.sleep(for: .seconds(3))

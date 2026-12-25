@@ -395,7 +395,7 @@ Try these first:
 
 ## Breakdown
 
-The ids are only for this list. Real ones come when the owner approves. Every Task ends with `bun run check` on the systems that it touched and with its results in `docs/verification.md`.
+The ids are only for this list. Real ones come when the owner approves. Every Task ends with `bun run check` on the systems that it touched and with its results in a file of its own under `docs/verification/`.
 
 ### Feature 1: Linux can join in
 

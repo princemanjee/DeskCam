@@ -26,6 +26,16 @@ void Equal(const A& a, const B& b, const char* text, const char* file, int line)
     Fail(file, line, s.str());
 }
 
+// For a speed that is promised. Other programs can spoil any one stretch of time, so `measure` gets three, and one
+// has to keep the whole promise. What is too slow by itself fails all three.
+template <class F>
+bool OneOfThree(F&& measure)
+{
+    for (int i = 0; i < 3; ++i)
+        if (measure()) return true;
+    return false;
+}
+
 // With a part of a name, only the tests that have it in theirs. With "2/3", every third test from the second on.
 inline int RunAll(const std::string& part = "")
 {

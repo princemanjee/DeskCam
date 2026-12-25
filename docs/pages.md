@@ -27,7 +27,7 @@ Publishing does not turn Pages on and does not change who can see the repository
 
 ## Rules
 
-- What the page says stays within [verification.md](verification.md).
+- What the page says stays within [verification.md](verification.md) and the files that it lists.
 - It names no other product, except what a reader must install or run. The same goes for the README and everything in `docs/`. `bun run check` looks for the names listed in `scripts/names.test.ts`.
 - Nothing is loaded from another site: no trackers, scripts or fonts. The build fails if something is.
 - Links inside the site are relative, because the site is under `/DeskCam/`. The build fails on a link that starts with `/`, leads nowhere, or names a heading that is not there.

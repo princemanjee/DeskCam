@@ -55,7 +55,9 @@ For work on the connection between machines:
 | `bun run try:receive` | Both | Starts a test copy that receives from your real machines over Tailscale. On the Mac it has its own settings too. |
 | `bun run measure` | Both | Measures the delay, the pictures a second and the cost, from any computer to any other. The steps are in the [README](../../README.md#measure-it). |
 
-What was shown to work, and how, is in [verification.md](../verification.md). If you change something that it describes, test it again and update it.
+What was shown to work, and how, is in [verification.md](../verification.md) and the files that it lists. If you change something that they describe, test it again.
+
+To add your results, make a new file, `docs/verification/<task id>.md`. Begin it with one heading: `# What was tried: Try it results, YYYY-MM-DD`. A link from there to another page of `docs/` begins with `../`. Do not add to `verification.md` or to the file of another Task: two people who add to the same place get a merge conflict. If your results replace older ones, say so in your file. `bun run check` fails if `verification.md` gets a result of its own, or if a link in the results leads to no file.
 
 ## Run a test copy
 
