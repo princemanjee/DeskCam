@@ -299,7 +299,7 @@ void App::ShowAbout()
 
         auto* const beside = new QVBoxLayout;
         beside->addWidget(name);
-        beside->addWidget(new QLabel(QStringLiteral("Version " DESKCAM_VERSION " Beta")));
+        beside->addWidget(new QLabel(QStringLiteral("Version " DESKCAM_VERSION)));
         auto* const top = new QHBoxLayout;
         top->addWidget(icon);
         top->addSpacing(8);

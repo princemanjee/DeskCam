@@ -13,6 +13,8 @@
 #include <QDBusMessage>
 #include <QDialog>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QProcess>
 #include <QPushButton>
@@ -339,7 +341,11 @@ TEST(about_has_the_words_of_the_document)
     CHECK(part(QStringLiteral("Text")).startsWith(QStringLiteral("DeskCam turns ")));
     CHECK(words.contains(part(QStringLiteral("Text"))));
     CHECK(words.contains(QStringLiteral("DeskCam")));
-    CHECK(words.contains(QStringLiteral("Version " DESKCAM_VERSION " Beta")));
+    QFile package(QStringLiteral(DESKCAM_PACKAGE));
+    CHECK(package.open(QIODevice::ReadOnly));
+    const QString version = QJsonDocument::fromJson(package.readAll()).object().value(QStringLiteral("version")).toString();
+    CHECK(!version.isEmpty());
+    CHECK(words.contains(QStringLiteral("Version ") + version));
     const QString page = part(QStringLiteral("Link")).mid(1).chopped(1);
     CHECK(page.startsWith(QStringLiteral("https://")));
     CHECK(words.contains(QStringLiteral("<a href=\"%1\">Open the DeskCam page</a>").arg(page)));

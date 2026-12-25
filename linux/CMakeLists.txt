@@ -64,18 +64,22 @@ target_link_libraries(engine PUBLIC camera screen)
 add_executable(engine_tests tests/engine_tests.cpp)
 target_link_libraries(engine_tests PRIVATE engine)
 
-# The app itself.
+# The app itself. Its version is written in package.json only, as for the other two.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${root}/package.json)
+file(READ ${root}/package.json package)
+string(JSON version GET "${package}" version)
 add_library(app STATIC src/menu.cpp)
 set_target_properties(app PROPERTIES AUTOMOC ON)
 qt_add_resources(app deskcam BASE ${root}/src/app FILES ${root}/src/app/deskcam.ico)
-target_compile_definitions(app PUBLIC "DESKCAM_VERSION=\"${PROJECT_VERSION}\"")
+target_compile_definitions(app PUBLIC "DESKCAM_VERSION=\"${version}\"")
 target_link_libraries(app PUBLIC engine Qt6::Widgets)
 add_executable(deskcam src/main.cpp)
 target_link_libraries(deskcam PRIVATE app)
 
 add_executable(app_tests tests/app_tests.cpp)
 target_link_libraries(app_tests PRIVATE app made_up_desktop)
-target_compile_definitions(app_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\"" "DESKCAM=\"$<TARGET_FILE:deskcam>\"")
+target_compile_definitions(app_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\""
+  "DESKCAM_PACKAGE=\"${root}/package.json\"" "DESKCAM=\"$<TARGET_FILE:deskcam>\"")
 add_dependencies(app_tests deskcam)
 
 # These need the camera device, and the first two GNOME, so `bun run linux:e2e` runs them, in a virtual machine.

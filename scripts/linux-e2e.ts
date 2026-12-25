@@ -58,7 +58,7 @@ try {
   await run(["limactl", "--log-level=warn", "start", "--tty=false", `--name=${machine}`, "linux/vm.yaml"]);
 
   step("Building in it");
-  const files = Bun.spawn(["tar", "--no-xattrs", "-cf", "-", "linux", "src/core", "src/app/deskcam.ico", "tests", "docs/about.md"], {
+  const files = Bun.spawn(["tar", "--no-xattrs", "-cf", "-", "linux", "src/core", "src/app/deskcam.ico", "tests", "docs/about.md", "package.json"], {
     cwd: root, stdout: "pipe", stderr: "inherit", env: { ...process.env, COPYFILE_DISABLE: "1" },
   });
   await run(inside("mkdir source && tar -xf - -C source"), files.stdout);

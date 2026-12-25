@@ -1,6 +1,6 @@
 # About DeskCam
 
-What the About dialog says, on Windows and on the Mac. Both apps use these sentences word for word. Change them here first; on the Mac, `bun run check` compares the app with this file.
+What the About dialog says, on Windows, on the Mac and on Linux. All three apps use these sentences word for word. Change them here first; `bun run check` compares the app with this file. They do not speak of Linux yet: that comes with L12 of [linux-spec.md](linux-spec.md), when the app is ready for users.
 
 ## Text
 
@@ -12,4 +12,4 @@ DeskCam turns one window, monitor or camera into a live picture for your calls. 
 
 ## Around it
 
-The name and the version, such as *0.9.0-beta.1*. The version is not written here: both apps take it from `package.json`, the only place where it is written.
+The name and the version, such as *0.9.0-beta.1*. The version is not written here: all three apps take it from `package.json`, the only place where it is written.
