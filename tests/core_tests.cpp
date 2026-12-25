@@ -204,6 +204,40 @@ TEST(a_link_that_keeps_up_gets_more_bit_by_bit)
     const uint32_t slow = rate.Bits(k6M);
     uint32_t last = slow;
     int steps = 0;
+    for (int i = 0; i < 1800; ++i) {
+        rate.Look(start + i * kTick, uint64_t(1'000'000 + i * 1000), false);
+        const uint32_t now = rate.Bits(k6M);
+        if (i == 60) CHECK_EQ(now, slow); // Not at once.
+        if (now == last) continue;
+        CHECK(now > last && now <= last * 1.3);
+        last = now;
+        ++steps;
+    }
+    CHECK_EQ(last, k6M);
+    CHECK(steps > 3);
+}
+
+// From here on, the rules that the sender for Linux chooses.
+
+// The link was full at 2 Mbit/s, kept up, and was empty for two seconds. Then it falls behind while it carries 8.
+// Only that counts: what it carried before the empty time is from another moment, and would make it look slow.
+TEST(a_full_link_of_before_an_empty_time_says_nothing)
+{
+    BitRate rate(BitRate::Rules::BackSoon);
+    double time = 0, bytes = 0;
+    for (; time < 0.9; time += kTick, bytes += 2e6 / 8 * kTick) rate.Look(time, uint64_t(bytes), false, true);
+    for (; time < 2.9; time += kTick) rate.Look(time, uint64_t(bytes), false, false);
+    for (; time < 3.3; time += kTick, bytes += 8e6 / 8 * kTick) rate.Look(time, uint64_t(bytes), true, true);
+    CHECK(rate.Bits(k10M) >= 4'000'000 && rate.Bits(k10M) <= 5'200'000);
+}
+
+TEST(a_link_that_keeps_up_gets_more_soon_and_step_by_step)
+{
+    BitRate rate(BitRate::Rules::BackSoon);
+    const double start = Busy(rate, 0.5, 3e6);
+    const uint32_t slow = rate.Bits(k6M);
+    uint32_t last = slow;
+    int steps = 0;
     double full = 0;
     for (int i = 0; i < 1800; ++i) {
         rate.Look(start + i * kTick, uint64_t(1'000'000 + i * 1000), false);
@@ -223,7 +257,7 @@ TEST(a_link_that_keeps_up_gets_more_bit_by_bit)
 // Each time it got more than the link carries, it falls behind again and starts from what the link carried.
 TEST(a_link_that_stays_slow_keeps_its_picture_under_what_it_carries)
 {
-    BitRate rate;
+    BitRate rate(BitRate::Rules::BackSoon);
     double time = Busy(rate, 0.5, 3e6);
     uint64_t bytes = 1'000'000;
     for (int round = 0; round < 5; ++round) {
@@ -237,7 +271,7 @@ TEST(a_link_that_stays_slow_keeps_its_picture_under_what_it_carries)
 // Between the pictures that are skipped there are some that are not, while much still waits. The link is as full then.
 TEST(a_link_that_is_full_but_skips_only_now_and_then_is_found_slow)
 {
-    BitRate rate;
+    BitRate rate(BitRate::Rules::BackSoon);
     double bytes = 0;
     for (int i = 0; i < 30; ++i, bytes += 3e6 / 8 * kTick) rate.Look(i * kTick, uint64_t(bytes), i % 4 == 0, true);
     CHECK(rate.Bits(k6M) >= 1'200'000 && rate.Bits(k6M) <= 2'400'000);
@@ -245,7 +279,7 @@ TEST(a_link_that_is_full_but_skips_only_now_and_then_is_found_slow)
 
 TEST(a_link_that_is_full_and_skips_nothing_is_left_alone)
 {
-    BitRate rate;
+    BitRate rate(BitRate::Rules::BackSoon);
     double bytes = 0;
     for (int i = 0; i < 300; ++i, bytes += 3e6 / 8 * kTick) rate.Look(i * kTick, uint64_t(bytes), false, true);
     CHECK_EQ(rate.Bits(k6M), k6M);
@@ -254,7 +288,7 @@ TEST(a_link_that_is_full_and_skips_nothing_is_left_alone)
 // One large frame every 5 seconds says nothing about the link, however often it comes.
 TEST(a_large_frame_now_and_then_is_forgotten)
 {
-    BitRate rate;
+    BitRate rate(BitRate::Rules::BackSoon);
     double bytes = 0;
     for (int second = 0; second < 60; second += 5) {
         double time = second;
@@ -266,7 +300,7 @@ TEST(a_large_frame_now_and_then_is_forgotten)
 
 TEST(one_frame_may_be_what_the_link_carries_in_a_fifth_of_a_second)
 {
-    BitRate rate;
+    BitRate rate(BitRate::Rules::BackSoon);
     // Of 4 Mbit/s, as long as nothing is known: the link may have got slow since it last had much to carry.
     CHECK_EQ(rate.LargestFrame(), 100'000u);
     // It has just fallen behind, at 2 Mbit/s: that counts at once, before the bit rate follows.
@@ -282,7 +316,7 @@ TEST(one_frame_may_be_what_the_link_carries_in_a_fifth_of_a_second)
 // With few bits a second, one frame of the usual size is much already. That is no reason to stay coarse.
 TEST(a_link_that_keeps_up_gets_more_also_while_much_waits_now_and_then)
 {
-    BitRate rate;
+    BitRate rate(BitRate::Rules::BackSoon);
     const double start = Busy(rate, 0.5, 3e6);
     double full = 0;
     for (int i = 0; i < 300 && !full; ++i) {
@@ -294,7 +328,7 @@ TEST(a_link_that_keeps_up_gets_more_also_while_much_waits_now_and_then)
 
 TEST(much_waits_before_a_picture_is_skipped)
 {
-    BitRate rate;
+    BitRate rate(BitRate::Rules::BackSoon);
     for (const double roundTrip : { 0.0, 0.032, 0.2 }) {
         CHECK(rate.MuchWaits(roundTrip) < rate.MayWait(roundTrip));
         CHECK(rate.MuchWaits(roundTrip) >= uint64_t(10e6 / 8 * roundTrip)); // More than is on the wire anyway.

@@ -150,7 +150,7 @@ private:
     int repeats_ = 0;
     Size lastSize_{ 1280, 720 };
     int64_t lastTime_ = 0, dueAt_ = 0; // Microseconds
-    BitRate rate_;
+    BitRate rate_{ BitRate::Rules::BackSoon };
 
     mutable std::mutex lock_; // For these two.
     SenderStatus status_;

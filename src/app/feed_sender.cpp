@@ -427,7 +427,7 @@ void FeedSender::Picture()
 
     const Load load = LoadOf();
     const bool behind = load.waiting >= rate_.MayWait(load.roundTrip);
-    rate_.Look(now / 1e6, load.delivered, behind, load.waiting >= rate_.MuchWaits(load.roundTrip));
+    rate_.Look(now / 1e6, load.delivered, behind);
     if (behind) return;
 
     const Size size = *c.wanted;

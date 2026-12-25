@@ -2,7 +2,10 @@
 // it carried meanwhile is its speed, and the picture gets well under that, because the encoder spends most of a
 // second on one frame when all of the picture changes. A link that keeps up again gets more, step by step: a slow
 // time of ten seconds must not leave the picture coarse for a minute.
-// The same rules as BitRate.swift on the Mac.
+// There are two sets of rules. The sender for Linux chooses the new ones, which are also those of BitRate.swift on the
+// Mac: they give the bits back sooner, measure a link that is full before a picture is skipped, and say how large one
+// frame may be. The sender for Windows has the rules of before, unchanged, until it is tried with the new ones on a
+// Windows PC: with them its tests failed there.
 #pragma once
 #include <cstdint>
 #include <limits>
@@ -12,6 +15,9 @@ namespace deskcam {
 
 class BitRate {
 public:
+    enum class Rules { AsBefore, BackSoon };
+    explicit BitRate(Rules rules = Rules::AsBefore) : rules_(rules) {}
+
     // most: for this size of picture, on a good link.
     uint32_t Bits(uint32_t most) const;
 
@@ -30,7 +36,8 @@ public:
 
     // Call at every tick. seconds: on any clock that never goes back. delivered: bytes that arrived since the
     // start of the connection. behind: MayWait or more are on their way, so a picture has to be skipped now.
-    // muchWaits: MuchWaits or more are. A sender that cannot tell leaves it out, and its link is then measured
+    // muchWaits: MuchWaits or more are; the rules of before take no notice of it. A sender that cannot tell leaves it
+    // out, and its link is then measured
     // only while pictures are skipped.
     void Look(double seconds, uint64_t delivered, bool behind, bool muchWaits = false);
 
@@ -45,10 +52,12 @@ private:
         double seconds;
         uint64_t delivered;
     };
+    void LookAsBefore(double seconds, uint64_t delivered, bool behind);
     double Speed() const;
     double Room() const;
     void Forget();
 
+    Rules rules_;
     double limit_ = std::numeric_limits<double>::infinity();
     std::optional<Seen> last_; // While the link is full.
     double busySeconds_ = 0, busyBytes_ = 0;

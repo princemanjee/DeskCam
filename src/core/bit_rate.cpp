@@ -13,6 +13,7 @@ constexpr double kShare = 0.6;      // Of the link.
 constexpr double kEnough = 0.3;     // Seconds of a full link before it counts.
 constexpr double kForget = 1;       // Seconds of an empty link after which the full ones before say nothing.
 constexpr double kCalm = 1;         // Seconds of keeping up before it gets more,
+constexpr double kCalmBefore = 3;   // The same by the rules of before, and then a quarter more each time.
 constexpr double kStep = 0.5;       // and from one step to the next.
 constexpr double kMore = 1.5;       // Times as much with each step.
 constexpr double kStandstill = 0.5; // Seconds without a byte are a break and not a speed.
@@ -46,8 +47,39 @@ uint64_t BitRate::LargestFrame() const
     return uint64_t(std::max(speed * kFrame, kLeastFrame));
 }
 
+// The rules of before, as they were: the sender for Windows.
+void BitRate::LookAsBefore(double seconds, uint64_t delivered, bool behind)
+{
+    if (!behind) {
+        last_.reset();
+        quiet_ = 0;
+        if (!std::isfinite(limit_)) return;
+        if (!calmSince_) calmSince_ = seconds;
+        if (seconds - *calmSince_ < kCalmBefore) return;
+        busySeconds_ = busyBytes_ = 0;
+        calmSince_ = seconds;
+        limit_ *= 1.25;
+        if (limit_ >= kFull) limit_ = std::numeric_limits<double>::infinity();
+        return;
+    }
+    calmSince_.reset();
+    const auto before = std::exchange(last_, Seen{ seconds, delivered });
+    if (!before) return;
+    quiet_ += seconds - before->seconds;
+    if (delivered <= before->delivered) return;
+    if (quiet_ < kStandstill) {
+        busySeconds_ += quiet_;
+        busyBytes_ += double(delivered - before->delivered);
+    }
+    quiet_ = 0;
+    if (busySeconds_ < kEnough) return;
+    limit_ = std::min(limit_, std::max(kLeast, busyBytes_ * 8 / busySeconds_ * kShare));
+    busySeconds_ = busyBytes_ = 0;
+}
+
 void BitRate::Look(double seconds, uint64_t delivered, bool behind, bool muchWaits)
 {
+    if (rules_ == Rules::AsBefore) return LookAsBefore(seconds, delivered, behind);
     if (behind) {
         calmSince_.reset();
         rising_ = false;

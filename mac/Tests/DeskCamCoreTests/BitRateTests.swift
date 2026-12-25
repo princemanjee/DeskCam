@@ -94,6 +94,26 @@ import Testing
         #expect(rate.bits(most: 6_000_000) == 6_000_000)
     }
 
+    /// The link was full at 2 Mbit/s, kept up, and was empty for two seconds. Then it falls behind while it carries 8.
+    /// Only that counts: what it carried before the empty time is from another moment, and would make it look slow.
+    @Test func aFullLinkOfBeforeAnEmptyTimeSaysNothing() {
+        var rate = BitRate()
+        var time = 0.0, bytes = 0.0
+        while time < 0.9 {
+            rate.look(at: time, delivered: Int(bytes), isBehind: false, muchWaits: true)
+            (time, bytes) = (time + Self.tick, bytes + 2e6 / 8 * Self.tick)
+        }
+        while time < 2.9 {
+            rate.look(at: time, delivered: Int(bytes), isBehind: false, muchWaits: false)
+            time += Self.tick
+        }
+        while time < 3.3 {
+            rate.look(at: time, delivered: Int(bytes), isBehind: true, muchWaits: true)
+            (time, bytes) = (time + Self.tick, bytes + 8e6 / 8 * Self.tick)
+        }
+        #expect((4_000_000...5_200_000).contains(rate.bits(most: 10_000_000)), "\(rate.bits(most: 10_000_000)) bits a second")
+    }
+
     /// One large frame every 5 seconds says nothing about the link, however often it comes.
     @Test func aLargeFrameNowAndThenIsForgotten() {
         var rate = BitRate()

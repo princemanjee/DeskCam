@@ -5,7 +5,7 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 - **Needed:** [spec.md](spec.md) promises it, and it does not work or no record shows it working. A stand-in counts as proof, unless it replaces the very thing that is promised.
 - **Optional:** everything else.
 
-**Nothing needed is known to be broken.** Every needed item is a promise without proof. One of them, N23, is likely to fail when it is tried: the same fault was found in the other two senders. One fault that was seen in a test run and is not explained is O15.
+**One needed item is known to be broken: N23.** On a way that gets slow the sender for Windows is more than a second late, as the other two senders were before they were fixed. Every other needed item is a promise without proof. One fault that was seen in a test run and is not explained is O15.
 
 ## Needed
 
@@ -27,7 +27,7 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | N20 | Linux: a camera of the computer as the source | Never with a real one, only with the made-up one of the kernel. So its light, its formats and a real unplugging were not seen. | `linux/src/camera_source.cpp`; `bun run linux:e2e` |
 | N21 | Linux: black, or trying again, when a computer sleeps | No computer slept. The system went through its steps for sleeping, and waited in place of the last one. | `bun run linux:e2e` |
 | N22 | Linux: Send and Receive over Tailscale | The container is in no Tailscale network, so there made-up answers stood in for the command. The Windows laptop that it was measured with had the real one. | verification/P7.SS6.SH1.T2.md |
-| N23 | Windows: on a network that is too slow the pictures are not late | On a way that drops from 16 to 4 Mbit/s the senders for Linux and the Mac were up to 1 and 1.5 seconds late, and were fixed. The sender for Windows has the same rules for its bit rate, but its encoder still makes frames of any size, which is what made the others late. Its test is written and was never built or run: no Windows computer was used. | verification/P7.SS6.SH1.T4.md; `tests/sender_tests.cpp` |
+| N23 | Windows: on a network that is too slow the pictures are not late | On a way that drops from 16 to 4 Mbit/s the senders for Linux and the Mac were up to 1 and 1.5 seconds late, and were fixed. The sender for Windows was left as it was: its encoder makes frames of any size, which is what made the others late, and it has the rules of before for its bit rate. With the new rules for the bit rate alone it got worse on a Windows PC, so it does not have them. Its test, which `bun run slow` runs and `bun run check` does not, fails there: 1563 ms late, and the connection was lost 4 times. That is Task P7.SS6.SH1.T6. | verification/P7.SS6.SH1.T4.md; `tests/sender_tests.cpp` |
 
 ## Optional
 

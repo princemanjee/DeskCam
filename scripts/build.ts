@@ -86,7 +86,10 @@ if (process.argv.includes("--test")) {
   }
   if (failed) process.exit(1);
 }
-if (process.argv.includes("--slow")) run([join(out, "sender_tests.exe"), "on_a_way_that_gets_slow"]);
+if (process.argv.includes("--slow")) {
+  process.env.DESKCAM_SLOW_WAY = "1"; // Without it the test says that it was not run: it is not in `bun run check`.
+  run([join(out, "sender_tests.exe"), "on_a_way_that_gets_slow"]);
+}
 if (process.argv.includes("--e2e")) {
   run([join(out, "capture_tests.exe")]);
   run([join(out, "e2e_tests.exe"), ...process.argv.slice(3)]);
