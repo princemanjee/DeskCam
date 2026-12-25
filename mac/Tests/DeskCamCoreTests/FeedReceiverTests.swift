@@ -339,7 +339,7 @@ import Testing
         defer { sender.stopAndWait() }
         func arrives(_ size: FrameSize, _ luma: UInt8) async -> Bool {
             let drawn = picture(size, luma: luma)
-            return await until {
+            return await FeedSenderTests.until(FeedSenderTests.busy) {
                 sender.receive(VideoFrame(pixelBuffer: drawn, time: CMClockGetTime(CMClockGetHostTimeClock())))
                 return s.screen.shows(Int(luma), size)
             }
@@ -369,7 +369,7 @@ import Testing
         #expect(await s.on())
         let raw = await s.connect()
         frames.forEach { raw.send(.frame($0)) }
-        #expect(await until { s.screen.shows(luma, wanted) }, "\(sample)")
+        #expect(await FeedSenderTests.until(FeedSenderTests.busy) { s.screen.shows(luma, wanted) }, "\(sample)")
         #expect(raw.heard.count == 2, "\(raw.heard)")
     }
 
@@ -428,7 +428,7 @@ import Testing
         #expect(await s.on())
         let raw = await s.connect()
         for frame in try Self.frames("720p") { raw.send(.frame(frame)) }
-        #expect(await until { s.screen.shows(138) })
+        #expect(await FeedSenderTests.until(FeedSenderTests.busy) { s.screen.shows(138) })
         raw.hangUp()
         #expect(await until { s.screen.isBlack && s.receiver.current.state == .waiting })
         #expect(s.receiver.current.lines == ["Waiting for one of your machines", "The connection to example-mac was lost."])
