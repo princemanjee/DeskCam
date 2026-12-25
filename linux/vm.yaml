@@ -28,7 +28,7 @@ provision:
       apt-get update
       # The signed module is for x86-64 only. On ARM it is compiled here, for the kernel that runs.
       apt-get install -y --no-install-recommends \
-        at-spi2-core cmake dbus-user-session g++ gir1.2-atspi-2.0 gir1.2-gtk-4.0 gjs gnome-shell \
+        at-spi2-core cmake dbus-user-session file g++ gir1.2-atspi-2.0 gir1.2-gtk-4.0 gjs gnome-shell \
         gnome-shell-ubuntu-extensions libglib2.0-bin libopenh264-dev libpipewire-0.3-dev libyuv-dev ninja-build pipewire pkg-config \
         libxcb-composite0-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-shm0-dev libxcb-xfixes0-dev xfwm4 xvfb \
         qt6-base-dev wireplumber xdg-desktop-portal-gnome "linux-headers-$(uname -r)" v4l2loopback-dkms

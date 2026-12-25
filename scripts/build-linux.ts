@@ -1,9 +1,10 @@
 // Builds DeskCam for Linux, which is build/deskcam, and its tests.
 //   bun run build   build only, in build/
 //   bun run check   build, then the tests; they need no screen and no camera
-// Needs CMake, Ninja, libyuv, OpenH264, PipeWire, Qt 6 and a C++20 compiler, and for the tests also WirePlumber, D-Bus
-// and libjpeg: linux/Dockerfile has the names of the packages. On a Mac, `bun run linux:check` runs the check in a container, and
+// Needs CMake, Ninja, libyuv, OpenH264, PipeWire, Qt 6 and a C++20 compiler, and for the tests also WirePlumber, D-Bus,
+// libjpeg, cpio, dpkg-dev and desktop-file-utils: linux/Dockerfile has the names of the packages. On a Mac, `bun run linux:check` runs the check in a container, and
 // `bun run linux:e2e` tests the app with its real camera on a real desktop in a virtual machine.
+import { rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
@@ -31,6 +32,10 @@ if (process.argv.includes("--test")) {
     console.log(name);
     run(join(out, name));
   }
+  console.log("package");
+  for (const old of new Bun.Glob("deskcam_*.deb").scanSync(out)) rmSync(join(out, old)); // Of another version.
+  run("cmake", "--build", out, "--target", "package");
+  run(join(root, "linux/tests/package.sh"), out, join(root, "package.json"));
   // With a message bus, a PipeWire and settings of their own, never those of the desktop.
   for (const name of ["receiver_tests", "sender_tests", "pw_stream_tests", "portal_tests", "camera_source_tests", "app_tests"]) {
     console.log(name);

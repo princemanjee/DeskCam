@@ -1,0 +1,44 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: DeskCam
+Source: https://github.com/princemanjee/DeskCam
+Comment:
+ This package has no library in it. DeskCam uses these, as Ubuntu ships them,
+ and each keeps its own licence. The full words are in the file that is named.
+ .
+ Qt 6 (Core, DBus, Gui, Widgets, and the client for Wayland)
+  GNU Lesser General Public License, version 3. DeskCam is linked to it
+  dynamically, so you can put another build of Qt in its place.
+  /usr/share/doc/libqt6core6t64/copyright
+  /usr/share/common-licenses/LGPL-3
+ PipeWire
+  MIT licence. /usr/share/doc/libpipewire-0.3-0t64/copyright
+ libxcb
+  MIT style licence. /usr/share/doc/libxcb1/copyright
+ libyuv
+  BSD licence, 3 clauses. /usr/share/doc/libyuv0/copyright
+ OpenH264
+  BSD licence, 2 clauses. /usr/share/doc/libopenh264-8/copyright
+  H.264 is covered by patents. The makers of OpenH264 pay the fees only for the
+  builds that they give out themselves, not for this one of Ubuntu.
+ .
+ The camera is made by v4l2loopback, a module of the kernel, under the GNU
+ General Public License, version 2 or later. It is a program of its own:
+ DeskCam is not linked to it, and this package only asks for Ubuntu's build.
+
+Files: *
+Copyright: 2026 The DeskCam authors
+License: Expat
+ Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+ associated documentation files (the "Software"), to deal in the Software without restriction, including
+ without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+ following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in all copies or substantial
+ portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+ EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+ USE OR OTHER DEALINGS IN THE SOFTWARE.

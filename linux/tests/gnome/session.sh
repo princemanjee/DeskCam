@@ -14,8 +14,8 @@ fi
 units=~/.config/systemd/user
 mkdir -p "$units" ~/.local/share/applications
 printf '%s\n' '[Unit]' 'BindsTo=graphical-session.target' 'Before=graphical-session.target' > "$units/deskcam-test.target"
-# What the package will install, so that the dialog can say who asks.
-printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=DeskCam' 'Exec=/usr/bin/true' \
+# What the package installs, so that the dialog can say who asks.
+[ -e /usr/share/applications/io.github.princemanjee.deskcam.desktop ] || printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=DeskCam' 'Exec=/usr/bin/true' \
   > ~/.local/share/applications/io.github.princemanjee.deskcam.desktop
 
 # Now and then the portal locks itself up for 75 seconds after Share, and with it every GTK program that starts: it ends

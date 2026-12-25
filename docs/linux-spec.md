@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, and a window or monitor on X11 without the title bar. Still missing: the package (L10). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app with a package, but no real Linux computer has run it.** Of the [breakdown](#breakdown), L1 to L10 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, and the package. Still missing: the real computer (L11) and the guides (L12). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -215,8 +215,10 @@ linux/src/receiver.cpp      the connection of another machine
 linux/src/receiving.cpp     Receive in the menu, and the question
 linux/src/sleep.cpp         before the computer sleeps, and after
 linux/tests/                tests, the made-up portal, the test sender
-linux/package/              desktop file, icon, module options, notices
+linux/package/              the package: desktop file, icon, module options, notices, its two scripts
+linux/tests/x64/            a PC made of software, to try the package on x86-64
 linux/Dockerfile  linux/vm.yaml
+scripts/linux-package.ts    makes the package for x86-64 on the Mac, and tries it
 scripts/build-linux.ts      started by scripts/build.ts on Linux, as build-mac.ts is on the Mac
 ```
 
@@ -361,10 +363,14 @@ Done in L2: `protocol.md`, section 3, tells the sender to list machines whose `O
 
 Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the desktop file, icon, module options and notices.
 
-`Depends`: the libraries, found by CPack, and `linux-modules-v4l2loopback-generic | linux-modules-v4l2loopback-generic-hwe-26.04 | v4l2loopback-dkms`.
+`Depends`: the libraries, found by CPack, `libqt6waylandclient6`, and `linux-modules-v4l2loopback-generic | linux-modules-v4l2loopback-generic-hwe-26.04 | v4l2loopback-dkms`.
+
+- **`libqt6waylandclient6`** has Qt's part for Wayland. Qt loads it by itself, so CPack does not find it, and Qt's other packages do not bring it.
+- **`v4l2loopback-dkms`** is what every signed module calls itself too. An up-to-date kernel of either line brings its own module, and then nothing more is installed. Not `v4l2loopback-modules`, their other name: on ARM, where only kernels for special computers have a signed module, `apt` then installed such a kernel (tried).
+- The version 0.9.0-beta.1 is written `0.9.0~beta.1`, which is older than 0.9.0. With a `-` it would be newer.
 
 - After installing: `modprobe v4l2loopback`. If that fails, the package still installs, and DeskCam says what to run.
-- After removing: the module is unloaded if nobody uses it. The settings stay.
+- After removing: the module is unloaded if nobody uses it and its only camera is DeskCam. The settings stay.
 - Ubuntu has two kernel lines, and the module must be of the line that runs. The builder tries both.
 
 ## Tests
@@ -413,8 +419,8 @@ Try these first:
 - **Plasma.** From its source: the picture of a window is its frame with title bar, and grows when a pop-up opens. [5] Not tried.
 - **Browsers on Ubuntu** come in a sandbox. That it lets them read `/dev/video60` was not checked.
 - **How call apps treat the colours** of the device. It says BT.709; nobody was seen reading that.
-- That the package for the second kernel line stays in step with its kernel.
-- The signed module itself: it is for x86-64, and the trial was on ARM with the compiled one, version 0.15.3. Also the option `video_nr=60`; the trial left the number open.
+- That the module package of either kernel line stays in step with its kernel, over a longer time. On 25 December 2026 it did.
+- The signed module on a real computer. L10 used it on PCs made of software, with Secure Boot on.
 - Speeds on x86-64. All numbers are from an ARM container on the Mac.
 - **The H.264 of the Windows encoders in OpenH264.** The samples work, and the Mac's stream since L7. Look at the pictures, not only at their number.
 - Whether a minimised window keeps its last picture on Plasma. On GNOME it does.

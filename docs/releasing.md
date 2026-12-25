@@ -15,6 +15,8 @@ It needs the same tools as `bun run build`. It takes the current commit, not the
 
 It publishes nothing, and a DeskCam that is running is left alone.
 
+The download for Linux is made on the Mac, in containers: `bun run release --linux`. It runs `bun run linux:check` and `bun run linux:package` in the clean checkout, and needs [Docker](https://www.docker.com). The file is `DeskCam-VERSION-linux-x64.deb`, without a signature. No release has one yet: that comes after a real Linux computer has run it (L11 of [linux-spec.md](linux-spec.md)).
+
 | | Windows | Mac |
 | --- | --- | --- |
 | File | `DeskCam-VERSION-windows-x64.zip` | `DeskCam-VERSION-mac-arm64.zip` |
