@@ -34,7 +34,7 @@ func middle(_ buffer: CVPixelBuffer) -> Int {
     return Int(y[CVPixelBufferGetHeight(buffer) / 2 * CVPixelBufferGetBytesPerRowOfPlane(buffer, 0) + CVPixelBufferGetWidth(buffer) / 2])
 }
 
-@Suite struct H264EncoderTests {
+@Suite(.fewEncoders) struct H264EncoderTests {
     /// The checks a receiver makes, and the pictures come back in the order they went in.
     @Test(arguments: [FrameSize.hd720, .hd1080])
     func whatItMakesFollowsTheProtocol(_ size: FrameSize) async throws {
