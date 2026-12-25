@@ -1,0 +1,31 @@
+DeskCam VERSION for Windows 11
+
+DeskCam turns one window or monitor into a webcam for your call apps.
+
+START
+
+1. Extract the whole zip to a folder you will keep. DeskCam.exe and
+   deskcam_source.dll must stay together.
+2. Start DeskCam.exe. It is not signed, so Windows may show "Windows
+   protected your PC". If you trust the file: More info, Run anyway.
+3. The first time, DeskCam adds its camera to Windows. Press OK, then Yes.
+   This needs administrator rights once.
+4. Pick a window or a monitor and press "Use this source".
+5. In your call app, choose the camera "DeskCam".
+
+DeskCam then stays beside the clock. Click its icon for the menu.
+
+REMOVE
+
+1. Choose Quit in the DeskCam menu.
+2. Open this folder in Terminal and run:  .\DeskCam.exe --uninstall
+3. Delete this folder.
+
+MORE
+
+Guides:         https://cv.princerehman.com/DeskCam/
+Source:         https://github.com/princemanjee/DeskCam
+Report a fault: https://github.com/princemanjee/DeskCam/issues
+
+This is a beta. Its known limits are in the release notes, on the page where
+you downloaded it. The licence is in LICENSE.txt.

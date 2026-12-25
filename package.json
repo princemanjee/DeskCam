@@ -1,5 +1,7 @@
 {
   "name": "deskcam",
+  "version": "0.9.0-beta.1",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +10,7 @@
     "e2e": "bun scripts/build.ts --e2e",
     "linux:check": "bun scripts/linux-check.ts",
     "linux:e2e": "bun scripts/linux-e2e.ts",
+    "release": "bun scripts/release.ts",
     "measure": "bun scripts/build.ts && bun scripts/measure.ts",
     "try:receive": "bun scripts/build.ts --try-receive",
     "try:send": "bun scripts/build.ts --try",

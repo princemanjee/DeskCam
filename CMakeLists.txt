@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.25)
-project(DeskCam VERSION 1.0.0 LANGUAGES CXX RC)
+
+# The version is written in package.json only, for both apps. CMake itself takes only the numbers of it.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS package.json)
+file(READ package.json package)
+string(JSON version GET "${package}" version)
+string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" version_numbers "${version}")
+project(DeskCam VERSION ${version_numbers} LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,6 +39,7 @@ add_executable(DeskCam WIN32
   src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/question.cpp src/app/about.cpp
   src/app/app.rc src/app/app.manifest)
 target_include_directories(DeskCam PRIVATE ${CMAKE_BINARY_DIR})
+target_link_options(DeskCam PRIVATE /PDBALTPATH:%_PDB%) # Or the program names the folder it was built in.
 target_link_libraries(DeskCam PRIVATE
   feed comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)
@@ -69,6 +76,7 @@ target_link_libraries(capture_tests PRIVATE core d3d11 dxgi dwmapi user32 gdi32 
 target_include_directories(capture_tests PRIVATE tests)
 
 add_executable(e2e_tests tests/e2e_tests.cpp src/app/app.manifest)
+target_include_directories(e2e_tests PRIVATE ${CMAKE_BINARY_DIR})
 target_link_libraries(e2e_tests PRIVATE sender mfplat mf mfreadwrite mfuuid dwmapi user32 gdi32 ole32 windowsapp)
 target_compile_definitions(e2e_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 add_dependencies(e2e_tests DeskCam)

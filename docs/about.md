@@ -12,4 +12,4 @@ DeskCam turns one window or monitor into a live picture for your calls. On Windo
 
 ## Around it
 
-The name, the version and the word *Beta*. The version is not written here: each app has it in one place, on the Mac `mac/Info.plist`.
+The name and the version, such as *0.9.0-beta.1*. The version is not written here: both apps take it from `package.json`, the only place where it is written.
