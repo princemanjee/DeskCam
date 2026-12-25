@@ -70,13 +70,14 @@
 <tr><th></th><th>Windows 11</th><th>Mac</th></tr>
 </thead>
 <tbody>
-<tr><td>What you get</td><td>A camera named <strong>DeskCam</strong> for your call apps</td><td>A preview, and a way to send the picture to your PC. <strong>It is not a camera.</strong></td></tr>
+<tr><td>What you get</td><td>A camera named <strong>DeskCam</strong> for your call apps</td><td>The picture in a preview. <strong>It is not a camera.</strong></td></tr>
 <tr><td>Needs</td><td>Windows 11 on an x64 processor</td><td>macOS 15.2 or later, Apple silicon</td></tr>
+<tr><td>Sends to and receives from your other computers</td><td>Yes</td><td>Yes</td></tr>
 <tr><td>Administrator</td><td>Once, to add the camera</td><td>No</td></tr>
 <tr><td>Permissions</td><td>Camera access for desktop apps must be on</td><td>None. Picking a window is the permission.</td></tr>
 </tbody>
 </table></div>
-<p>To send from the Mac to the PC, both also need <a href="https://tailscale.com/download">Tailscale</a>, signed in as the same user. For the camera alone you do not need it.</p>
+<p>To <a href="user-guide.html#between-your-computers">send the picture from one computer to another</a>, both also need <a href="https://tailscale.com/download">Tailscale</a>, signed in as the same user. For the camera alone you do not need it.</p>
 <p>The Mac app has been tried on macOS 27.2.1 only.</p>
 <h2 id="before-you-start">Before you start</h2>
 <p>DeskCam has no signing certificate for Windows and is not notarised by Apple. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.</p>
@@ -156,7 +157,7 @@
 </code></pre>
 <p>If it says that the path does not exist, there were no settings to remove.</p>
 <h2 id="mac">Mac</h2>
-<p><strong>DeskCam on the Mac is not a camera.</strong> Call apps on the Mac will not list it. It shows a window or monitor in a preview, and it sends that picture to DeskCam on your Windows PC.</p>
+<p><strong>DeskCam on the Mac is not a camera.</strong> Call apps on the Mac will not list it. It shows a window or monitor in a preview, sends that picture to your other computers, and shows the picture that they send.</p>
 <h3 id="install-2">Install</h3>
 <ol>
 <li>Download the Mac zip from the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a> and open it.</li>

@@ -56,7 +56,7 @@
 <li><a href="#what-deskcam-is">What DeskCam is</a></li>
 <li><a href="#on-windows">On Windows</a></li>
 <li><a href="#on-the-mac">On the Mac</a></li>
-<li><a href="#send-from-a-mac-to-a-pc">Send from a Mac to a PC</a></li>
+<li><a href="#between-your-computers">Between your computers</a></li>
 <li><a href="#when-something-is-wrong">When something is wrong</a></li>
 <li><a href="#what-has-not-been-tried-yet">What has not been tried yet</a></li>
 </ul>
@@ -76,11 +76,12 @@
 </thead>
 <tbody>
 <tr><td>Pick a window or monitor</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Pick a camera of this computer</td><td>No</td><td>Yes</td></tr>
 <tr><td>Camera for call apps</td><td>Yes</td><td><strong>No</strong></td></tr>
 <tr><td>Hide title bar</td><td>Yes</td><td>Yes</td></tr>
 <tr><td>1280 x 720 or 1920 x 1080, 30 pictures a second</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Send to another computer of yours</td><td>No</td><td>Yes</td></tr>
-<tr><td>Receive from another computer of yours</td><td>Yes</td><td>No</td></tr>
+<tr><td>Send to another computer of yours</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Receive from another computer of yours</td><td>Yes, as the camera</td><td>Yes, in the preview</td></tr>
 </tbody>
 </table></div>
 <h2 id="on-windows">On Windows</h2>
@@ -94,8 +95,8 @@
 </ul>
 <p>You can switch during a call. The call keeps its camera and shows the new source.</p>
 <h3 id="the-menu">The menu</h3>
-<p><span class="diagram" role="img" aria-label="A drawing of the menu on Windows. Its lines are in the table below. Resolution opens a choice of 1280 x 720 and 1920 x 1080. Allowed machines opens a list to remove a machine from."><svg class="roomy" style="--full:594px" aria-hidden="true" viewBox="0 0 594 319" width="594" height="319">
-<rect x="2" y="2" width="296" height="315" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<p><span class="diagram" role="img" aria-label="A drawing of the menu on Windows. Its lines are in the table below. Resolution opens a choice of 1280 x 720 and 1920 x 1080. Send to opens a list of your other computers. Allowed machines opens a list to remove a machine from."><svg class="roomy" style="--full:594px" aria-hidden="true" viewBox="0 0 594 383" width="594" height="383">
+<rect x="2" y="2" width="296" height="379" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="40" y="33" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">Your window</text>
 <path d="M14 50H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="40" y="78" text-anchor="start" style="font:700 16px var(--text);fill:var(--ink)">Choose source...</text>
@@ -105,21 +106,27 @@
 <text x="40" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
 <path d="M17 169l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
 <path d="M14 191H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
-<text x="40" y="251" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
-<path d="M278 240l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
-<path d="M14 268H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
-<rect x="330" y="111" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
-<text x="368" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
-<path d="M345 137l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="368" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
+<text x="40" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
+<path d="M278 208l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="251" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
+<text x="40" y="283" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
+<path d="M278 272l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 300H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="328" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
+<text x="40" y="360" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
+<rect x="330" y="79" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
+<path d="M345 105l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="368" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
 <path d="M304 136H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
-<rect x="330" y="220" width="262" height="52" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
-<text x="368" y="251" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Remove my-mac</text>
-<path d="M304 245H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
-</svg><svg class="narrow" style="--full:300px" aria-hidden="true" viewBox="0 0 300 319" width="300" height="319">
-<rect x="2" y="2" width="296" height="315" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<rect x="330" y="188" width="262" height="52" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">my-mac</text>
+<path d="M304 213H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="330" y="252" width="262" height="52" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="283" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Remove my-mac</text>
+<path d="M304 277H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg><svg class="narrow" style="--full:300px" aria-hidden="true" viewBox="0 0 300 383" width="300" height="383">
+<rect x="2" y="2" width="296" height="379" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="40" y="33" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">Your window</text>
 <path d="M14 50H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="40" y="78" text-anchor="start" style="font:700 16px var(--text);fill:var(--ink)">Choose source...</text>
@@ -129,11 +136,14 @@
 <text x="40" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
 <path d="M17 169l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
 <path d="M14 191H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
-<text x="40" y="251" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
-<path d="M278 240l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
-<path d="M14 268H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
+<text x="40" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
+<path d="M278 208l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="251" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
+<text x="40" y="283" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
+<path d="M278 272l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 300H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="328" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
+<text x="40" y="360" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
 </svg></span></p>
 <p>This is a drawing. The grey line at the top names your own window or monitor.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
@@ -146,8 +156,10 @@
 <tr><td><strong>Stop camera</strong> / <strong>Start camera</strong></td><td>Takes the camera away from Windows, or brings it back with the same source</td></tr>
 <tr><td><strong>Resolution</strong></td><td>1280 x 720 (the default) or 1920 x 1080</td></tr>
 <tr><td><strong>Hide title bar</strong></td><td>Leaves the title bar out of the picture: <a href="#hide-title-bar">see below</a></td></tr>
-<tr><td><strong>Receive from my machines</strong></td><td>Shows the picture that your Mac sends: <a href="#send-from-a-mac-to-a-pc">see below</a></td></tr>
+<tr><td><strong>Send to</strong></td><td>Sends the picture to another computer of yours: <a href="#between-your-computers">see below</a>. While it is on, <strong>Stop sending</strong> is here instead, and the icon is orange with an arrow.</td></tr>
+<tr><td><strong>Receive from my machines</strong></td><td>Shows the picture that another computer of yours sends, a PC or a Mac: <a href="#between-your-computers">see below</a></td></tr>
 <tr><td><strong>Allowed machines</strong></td><td>The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
+<tr><td><strong>About DeskCam</strong></td><td>Says what DeskCam is and which version you have, with a link to its page</td></tr>
 <tr><td><strong>Quit</strong></td><td>Ends DeskCam. The camera is gone.</td></tr>
 </tbody>
 </table></div>
@@ -177,57 +189,85 @@
 </ul>
 <p>If something you need is cut off, turn <strong>Hide title bar</strong> off. The whole window is back at once.</p>
 <h3 id="when-it-captures">When it captures</h3>
-<p>DeskCam captures your window or monitor only while an app is using the camera, or while the window for choosing a source is open.</p>
+<p>DeskCam captures your window or monitor only while an app is using the camera, while the window for choosing a source is open, or while a computer that you send to is using the picture.</p>
 <h2 id="on-the-mac">On the Mac</h2>
-<p><strong>This is not a camera.</strong> Call apps on the Mac do not list DeskCam. You use it to see the picture in a preview and to <a href="#send-from-a-mac-to-a-pc">send it to your PC</a>.</p>
+<p><strong>This is not a camera.</strong> Call apps on the Mac do not list DeskCam. You use it to see the picture in a preview, to <a href="#between-your-computers">send it to your other computers</a>, and to <a href="#receive-on-the-mac">see what they send</a>.</p>
 <p>DeskCam is a camera icon in the menu bar. It has no icon in the Dock.</p>
 <h3 id="pick-a-source-on-the-mac">Pick a source on the Mac</h3>
 <p>Choose <strong>Choose window or monitor...</strong>. Apple's own picker opens. Press <strong>Share This Window</strong> on a window, or <strong>Share Entire Screen</strong>. The preview opens.</p>
 <p><img src="img/mac-preview.webp" alt="The real preview window of DeskCam on a Mac, showing a test window." width="960" height="568" loading="lazy" /></p>
 <p>If you cancel, DeskCam goes on with the source it had.</p>
+<h3 id="choose-a-camera-on-the-mac">Choose a camera on the Mac</h3>
+<p>Open <strong>Choose camera</strong> and click a camera. The preview opens and shows it.</p>
+<p>The first time, macOS asks whether DeskCam may use the camera. Windows and monitors never need this. If you refuse, DeskCam keeps the source it had, and its menu says how to allow the camera: <strong>System Settings &gt; Privacy &amp; Security &gt; Camera</strong>. Then choose the camera again. After an update of DeskCam, macOS may ask once more.</p>
+<ul>
+<li><strong>The camera is on only while someone can see it:</strong> while the preview is open and not minimised, or while the other computer uses the picture. Otherwise the picture is black and the camera is off.</li>
+<li>The picture is not mirrored, so text that you hold up can be read.</li>
+<li>A camera whose picture has another shape is shown whole, with black bars.</li>
+<li>If you unplug the camera, or it gives no picture for 5 seconds, the picture turns black and the menu says so. Choose another source. If the camera is still there, <strong>Stop</strong> and then <strong>Start</strong> tries it again.</li>
+</ul>
 <h3 id="the-mac-menu">The Mac menu</h3>
-<p><span class="diagram" role="img" aria-label="A drawing of the menu on the Mac. Its lines are in the table below. Send to opens a list of your other computers, with the offline ones in grey."><svg class="roomy" style="--full:594px" aria-hidden="true" viewBox="0 0 594 396" width="594" height="396">
-<rect x="2" y="2" width="296" height="392" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<p><span class="diagram" role="img" aria-label="A drawing of the menu on the Mac. Its lines are in the table below. Choose camera opens a list of the cameras of this Mac. Send to opens a list of your other computers, with the offline ones in grey. Allowed machines opens a list to remove a machine from."><svg class="roomy" style="--full:594px" aria-hidden="true" viewBox="0 0 594 505" width="594" height="505">
+<rect x="2" y="2" width="296" height="501" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="40" y="33" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">Your window</text>
 <path d="M14 50H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="40" y="78" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose window or monitor...</text>
-<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
-<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop</text>
-<path d="M14 159H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="187" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
-<path d="M278 176l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
-<path d="M14 204H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="232" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
-<path d="M17 227l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="264" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
-<path d="M17 259l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
+<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose camera</text>
+<path d="M278 99l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
+<text x="40" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop</text>
+<path d="M14 191H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
+<path d="M278 208l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 236H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="264" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
+<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
+<path d="M278 285l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
 <path d="M14 313H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="341" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
-<text x="40" y="373" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit DeskCam</text>
-<rect x="330" y="156" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
-<text x="368" y="187" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">my-pc</text>
-<text x="368" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">my-laptop (offline)</text>
-<path d="M304 181H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
-</svg><svg class="narrow" style="--full:300px" aria-hidden="true" viewBox="0 0 300 396" width="300" height="396">
-<rect x="2" y="2" width="296" height="392" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="40" y="341" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
+<path d="M17 336l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="373" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
+<path d="M17 368l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="405" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
+<path d="M14 422H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="450" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
+<text x="40" y="482" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit DeskCam</text>
+<rect x="330" y="79" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Built-in camera</text>
+<text x="368" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">My other camera</text>
+<path d="M304 104H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="330" y="188" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">my-pc</text>
+<text x="368" y="251" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">my-laptop (offline)</text>
+<path d="M304 213H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="330" y="279" width="262" height="52" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="310" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Remove my-pc</text>
+<path d="M304 290H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg><svg class="narrow" style="--full:300px" aria-hidden="true" viewBox="0 0 300 505" width="300" height="505">
+<rect x="2" y="2" width="296" height="501" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="40" y="33" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">Your window</text>
 <path d="M14 50H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="40" y="78" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose window or monitor...</text>
-<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
-<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop</text>
-<path d="M14 159H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="187" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
-<path d="M278 176l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
-<path d="M14 204H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="232" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
-<path d="M17 227l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="264" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
-<path d="M17 259l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
+<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose camera</text>
+<path d="M278 99l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
+<text x="40" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop</text>
+<path d="M14 191H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
+<path d="M278 208l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 236H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="264" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
+<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
+<path d="M278 285l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
 <path d="M14 313H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="341" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
-<text x="40" y="373" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit DeskCam</text>
+<text x="40" y="341" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
+<path d="M17 336l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="373" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
+<path d="M17 368l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="405" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
+<path d="M14 422H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="450" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
+<text x="40" y="482" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit DeskCam</text>
 </svg></span></p>
 <p>This is a drawing. The grey line at the top says what DeskCam shows on your Mac.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
@@ -237,27 +277,53 @@
 <tbody>
 <tr><td>The grey line at the top</td><td>What DeskCam shows now</td></tr>
 <tr><td><strong>Choose window or monitor...</strong></td><td>Picks another source</td></tr>
+<tr><td><strong>Choose camera</strong></td><td>Shows a camera of this Mac: <a href="#choose-a-camera-on-the-mac">see above</a></td></tr>
 <tr><td><strong>Show preview</strong></td><td>Opens the preview again after you closed it</td></tr>
 <tr><td><strong>Stop</strong> / <strong>Start</strong></td><td>Ends the recording, or starts it again with the same source</td></tr>
 <tr><td><strong>Send to</strong></td><td>Sends the picture to another computer of yours. While it is on, <strong>Stop sending</strong> is here instead.</td></tr>
+<tr><td><strong>Receive from my machines</strong></td><td>Shows the picture that another computer of yours sends: <a href="#receive-on-the-mac">see below</a></td></tr>
+<tr><td><strong>Allowed machines</strong></td><td>The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
 <tr><td><strong>Hide title bar</strong></td><td>Leaves the title bar out of the picture</td></tr>
-<tr><td><strong>1280 x 720</strong>, <strong>1920 x 1080</strong></td><td>The size of the picture. While you send, the PC decides.</td></tr>
-<tr><td><strong>About DeskCam</strong></td><td>Opens a small window about DeskCam</td></tr>
+<tr><td><strong>1280 x 720</strong>, <strong>1920 x 1080</strong></td><td>The size of the picture. While you send, the other computer decides. While you receive, it is the size you ask for.</td></tr>
+<tr><td><strong>About DeskCam</strong></td><td>Opens a small window that says what DeskCam is and which version you have, with a link to its page</td></tr>
 <tr><td><strong>Quit DeskCam</strong></td><td>Ends DeskCam</td></tr>
 </tbody>
 </table></div>
 <h3 id="good-to-know-on-the-mac">Good to know on the Mac</h3>
 <ul>
-<li><strong>Closing the preview does not stop the recording.</strong> While you are not sending, DeskCam goes on recording the source until you choose <strong>Stop</strong>. macOS shows its purple sharing button while it records.</li>
+<li><strong>Closing the preview does not stop the recording.</strong> While you are not sending, DeskCam goes on recording the window or monitor until you choose <strong>Stop</strong>. A camera goes off. macOS shows its purple sharing button while it records.</li>
 <li><strong>Hide title bar</strong> leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard height, and the lower part of their bar stays. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.</li>
 <li><strong>A minimised window keeps its last picture.</strong> So does a window that its app only hides when you close it. When the window is really gone, the picture turns black and the menu says so.</li>
 <li>Sheets and pop-ups that belong to the window are not in the picture.</li>
 </ul>
-<h2 id="send-from-a-mac-to-a-pc">Send from a Mac to a PC</h2>
-<p>This puts a window of your Mac into a call on your Windows PC.</p>
-<p><span class="diagram" role="img" aria-label="The way of the picture. On your Mac: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On your PC: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."><svg class="roomy" style="--full:880px" aria-hidden="true" viewBox="0 0 880 156" width="880" height="156">
+<h3 id="receive-on-the-mac">Receive on the Mac</h3>
+<p>Both computers need <a href="https://tailscale.com/download">Tailscale</a>, signed in as the same user.</p>
+<ol>
+<li>Turn on <strong>Receive from my machines</strong>. The preview opens and says that it waits.</li>
+<li>On the other computer, choose this Mac under <strong>Send to</strong>.</li>
+<li>The first time only, DeskCam asks whether that computer may send its picture. Press <strong>Allow</strong>.</li>
+</ol>
+<p>The preview shows the picture. Make it as large as you like, or press its green button for full screen.</p>
+<ul>
+<li><strong>The other computer records only while you can see the preview.</strong> Close or minimise it, and the recording there stops. Open it again, and the picture is back.</li>
+<li>While Receive is on, the preview does not show your own source. You can still send that source to another computer. The picture you receive is never sent on.</li>
+<li>When the picture ends, the preview is black and says why.</li>
+<li>Receive is off every time DeskCam starts. <a href="#who-can-send-to-you">Who can send to you</a> is the same as on the PC.</li>
+</ul>
+<h2 id="between-your-computers">Between your computers</h2>
+<p>Every computer that runs DeskCam can send its picture to your others and show theirs: PC to PC, PC to Mac, Mac to PC and Mac to Mac. The steps are the same each way. Only the place where you see the picture differs:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th>The computer that receives</th><th>Where the picture is</th></tr>
+</thead>
+<tbody>
+<tr><td>A Windows PC</td><td>In the camera <strong>DeskCam</strong>, so in your call app</td></tr>
+<tr><td>A Mac</td><td>In <a href="#receive-on-the-mac">the preview</a>. Call apps on the Mac do not list it.</td></tr>
+</tbody>
+</table></div>
+<p><span class="diagram" role="img" aria-label="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On the PC that receives: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."><svg class="roomy" style="--full:880px" aria-hidden="true" viewBox="0 0 880 156" width="880" height="156">
 <rect x="0" y="4" width="316" height="148" rx="18" style="fill:var(--well)"/>
-<text x="16" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your Mac</text>
+<text x="16" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The computer that sends</text>
 <rect x="14" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="80" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
 <text x="80" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
@@ -269,7 +335,7 @@
 <path d="M322 92L400 92M400 92L393.4 96.5M400 92L393.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="361" y="114" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
 <rect x="406" y="4" width="474" height="148" rx="18" style="fill:var(--well)"/>
-<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your PC</text>
+<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The PC that receives</text>
 <rect x="420" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="486" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
 <text x="486" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
@@ -283,7 +349,7 @@
 <path d="M712 92L731 92M731 92L724.4 96.5M731 92L724.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 </svg><svg class="narrow" style="--full:320px" aria-hidden="true" viewBox="0 0 320 568" width="320" height="568">
 <rect x="0" y="0" width="320" height="212" rx="18" style="fill:var(--well)"/>
-<text x="16" y="28" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your Mac</text>
+<text x="16" y="28" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The computer that sends</text>
 <rect x="30" y="42" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="160" y="70" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Your window</text>
 <text x="160" y="90" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the one you pick</text>
@@ -295,7 +361,7 @@
 <text x="174" y="236" text-anchor="start" style="font:700 15px var(--text);fill:var(--ink)">Tailscale</text>
 <text x="174" y="254" text-anchor="start" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
 <rect x="0" y="268" width="320" height="300" rx="18" style="fill:var(--well)"/>
-<text x="16" y="296" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">On your PC</text>
+<text x="16" y="296" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The PC that receives</text>
 <rect x="30" y="310" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="160" y="338" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
 <text x="160" y="358" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
@@ -315,14 +381,17 @@
 </ul>
 <h3 id="do-it">Do it</h3>
 <ol>
-<li><strong>On the PC,</strong> turn on <strong>Receive from my machines</strong> in the DeskCam menu. The camera is black, and the menu says <em>Waiting for one of your machines</em>.</li>
-<li><strong>On the Mac,</strong> pick a window or monitor.</li>
-<li><strong>On the Mac,</strong> open <strong>Send to</strong> in the DeskCam menu and choose your PC. A computer that is offline is grey.</li>
-<li><strong>On the PC,</strong> the first time only, DeskCam asks whether the Mac may send its picture. Press <strong>Allow</strong>.</li>
-<li><strong>On the PC,</strong> choose the camera <strong>DeskCam</strong> in the call app, as always.</li>
+<li><strong>On the computer that receives,</strong> turn on <strong>Receive from my machines</strong> in the DeskCam menu. The picture is black, and the menu says <em>Waiting for one of your machines</em>.</li>
+<li><strong>On the computer that sends,</strong> pick a window or monitor. On a Mac it can also be a camera.</li>
+<li><strong>On the computer that sends,</strong> open <strong>Send to</strong> in the DeskCam menu and choose the other one. A computer that is offline is grey.</li>
+<li><strong>On the computer that receives,</strong> the first time only, DeskCam asks whether the other one may send its picture. Press <strong>Allow</strong>.</li>
+<li><strong>If a PC receives,</strong> choose the camera <strong>DeskCam</strong> in the call app, as always. On a Mac, look at the preview.</li>
 </ol>
-<p>To end it, choose <strong>Stop sending</strong> on the Mac, or turn off <strong>Receive from my machines</strong> on the PC. When you turn it off, the camera goes back to the source you had chosen on the PC, if there was one.</p>
-<p><strong>Send to</strong> lists your other Macs too, but DeskCam on a Mac cannot receive. Choose a Windows PC.</p>
+<p>To end it, choose <strong>Stop sending</strong> on the one, or turn off <strong>Receive from my machines</strong> on the other. A PC then goes back to the source you had chosen on it, if there was one.</p>
+<p>You can choose another source while you send. The connection stays.</p>
+<h3 id="both-at-once">Both at once</h3>
+<p>One computer can send and receive at the same time. It always sends its own source, never the picture that it receives, so no picture goes round in a loop.</p>
+<p>A PC's camera shows one thing at a time: choosing a source on the PC turns Receive off, unless that PC is sending.</p>
 <h3 id="who-can-send-to-you">Who can send to you</h3>
 <ul>
 <li><strong>Both switches are off every time DeskCam starts.</strong> While Receive is off, nothing listens.</li>
@@ -333,13 +402,37 @@
 <p>DeskCam trusts the machine, not the person at it. Do not allow a computer that other people use, or one that passes on other people's network traffic.</p>
 <h3 id="what-to-expect">What to expect</h3>
 <ul>
-<li><strong>The PC sets the size</strong> of the picture. While sending is on, the Mac records only while an app on the PC uses the camera, or while the preview on the Mac is open.</li>
-<li><strong>The delay is short on a direct connection.</strong> Between my Mac and my PC, a busy window took about 51 ms from the Mac's window to the PC's camera at 1280 x 720, and about 56 ms at 1920 x 1080. Your network will differ.</li>
-<li><strong>Direct or relayed:</strong> the menu says which one you have. Relayed is slower.</li>
-<li><strong>On a slow connection</strong> the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.</li>
-<li><strong>When the connection is lost,</strong> the last picture stays for about 6 seconds, then the camera is black. The Mac tries again until you stop it, and the picture comes back by itself.</li>
+<li>
+<p><strong>The computer that receives sets the size</strong> of the picture. The other one records for it only while the picture is used: while an app uses the PC's camera, or while the Mac's preview is open.</p>
+</li>
+<li>
+<p><strong>The delay is short on a direct connection.</strong> I sent a busy window at 1280 x 720 for a minute each way:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr><th>From</th><th>To</th><th>New pictures a second</th><th>Delay, in the middle</th></tr>
+</thead>
+<tbody>
+<tr><td>PC</td><td>Mac, on the home network</td><td>28</td><td>43 ms</td></tr>
+<tr><td>Mac</td><td>PC, on the home network</td><td>27</td><td>60 ms</td></tr>
+<tr><td>PC</td><td>another PC, over the internet</td><td>28</td><td>68 ms</td></tr>
+<tr><td>That other PC</td><td>the first one, over the internet</td><td>29</td><td>72 ms</td></tr>
+</tbody>
+</table></div>
+<p>Your network will differ.</p>
+</li>
+<li>
+<p><strong>Direct or relayed:</strong> the menu says which one you have. Relayed is slower.</p>
+</li>
+<li>
+<p><strong>On a slow connection</strong> the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.</p>
+</li>
+<li>
+<p><strong>When the connection is lost,</strong> the last picture stays for about 6 seconds, then it is black. The computer that sends tries again until you stop it, and the picture comes back by itself.</p>
+</li>
+<li>
+<p><strong>If DeskCam stops sending by itself,</strong> the menu says why: <em>Not sending: ...</em></p>
+</li>
 </ul>
-<p>The camera shows one thing at a time: choosing a source on the PC turns Receive off.</p>
 <h2 id="when-something-is-wrong">When something is wrong</h2>
 <h3 id="on-the-pc">On the PC</h3>
 <div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
@@ -356,18 +449,18 @@
 <tr><td>A strip of title bar stays, or content is missing at the top</td><td>Read the limits of <a href="#hide-title-bar">Hide title bar</a>, or turn it off.</td></tr>
 </tbody>
 </table></div>
-<h3 id="between-the-mac-and-the-pc">Between the Mac and the PC</h3>
+<h3 id="between-two-computers">Between two computers</h3>
 <div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr><th>What you see</th><th>What to do</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>Send to</strong> says <em>Tailscale is not running</em></td><td>Start Tailscale on the Mac and sign in.</td></tr>
-<tr><td><strong>Send to</strong> says <em>No other computer of yours in Tailscale</em></td><td>Sign in to Tailscale on the PC as the same user.</td></tr>
-<tr><td>The PC says <em>Cannot receive now</em></td><td>Read the line below it. Tailscale may not be running on the PC, or another program uses the port, such as a second DeskCam.</td></tr>
-<tr><td>The Mac says that the PC refused, is off or does not have Receive on</td><td>Turn on <strong>Receive from my machines</strong> on the PC and choose the PC under <strong>Send to</strong> again. If it is on already, Windows Firewall may be blocking DeskCam: check whether you once declined when it asked.</td></tr>
-<tr><td><em>Waiting until ... allows this Mac</em></td><td>Press <strong>Allow</strong> on the PC. The question waits for two minutes.</td></tr>
-<tr><td><em>Connected to ..., its camera is not in use</em></td><td>Nothing is wrong. Open the camera in an app on the PC.</td></tr>
+<tr><td><strong>Send to</strong> says <em>Tailscale is not running</em></td><td>Start Tailscale on this computer and sign in.</td></tr>
+<tr><td><strong>Send to</strong> says <em>No other computer of yours in Tailscale</em></td><td>Sign in to Tailscale on the other computer as the same user.</td></tr>
+<tr><td>The menu says <em>Cannot receive now</em></td><td>Read the line below it. Tailscale may not be running here, or another program uses the port, such as a second DeskCam.</td></tr>
+<tr><td>The menu says that the other computer refused, is off or does not have Receive on</td><td>Turn on <strong>Receive from my machines</strong> on the other computer and choose it under <strong>Send to</strong> again. If it is a PC and Receive is on already, Windows Firewall may be blocking DeskCam there: check whether you once declined when it asked.</td></tr>
+<tr><td><em>Waiting until ... allows this Mac</em> or <em>this PC</em></td><td>Press <strong>Allow</strong> on the other computer. The question waits for two minutes.</td></tr>
+<tr><td><em>Connected to ..., its camera is not in use</em></td><td>Nothing is wrong. Open the camera in an app on that PC, or the preview on that Mac.</td></tr>
 </tbody>
 </table></div>
 <p>Still stuck? <a href="https://github.com/princemanjee/DeskCam/issues">Open an issue</a>. Tell me your version of Windows or macOS, what you did, and what the DeskCam menu says.</p>
@@ -377,7 +470,8 @@
 <li><strong>Call apps:</strong> the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.</li>
 <li><strong>Windows:</strong> a real monitor with a display scale other than 100 %, and two apps that open the camera at once.</li>
 <li><strong>Mac:</strong> a Retina monitor, more than one monitor, and any macOS other than 27.2.1.</li>
-<li><strong>Between machines:</strong> a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.</li>
+<li><strong>A camera as the source on the Mac:</strong> a real camera, and macOS's real question for the permission. So far only made-up cameras in the tests.</li>
+<li><strong>Between machines:</strong> Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.</li>
 </ul>
 <p>What was tested, and how, is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/verification.md">verification.md</a>. Every open point is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/unfinished.md">unfinished.md</a>.</p>
 <nav class="onward" aria-label="More guides">
