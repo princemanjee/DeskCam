@@ -2,14 +2,15 @@ import AppKit
 import DeskCamCore
 
 /// The About panel of macOS: one window however often it is asked for, light or dark as the system is.
-/// It is not modal, so the picture goes on. The version is the one in Info.plist.
+/// It is not modal, so the picture goes on. The version is the one in Info.plist, where the build puts that of
+/// package.json.
 @MainActor
 enum AboutPanel {
     static func show() {
         NSApp.activate(ignoringOtherApps: true) // a menu bar app is never in front by itself
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "DeskCam",
-            .version: "Beta", // macOS puts it in brackets behind the version
+            .version: "", // or macOS puts the number of the build in brackets behind the version
             .credits: credits,
         ])
     }

@@ -144,7 +144,7 @@ INT_PTR CALLBACK AboutProc(HWND window, UINT message, WPARAM wp, LPARAM lp)
     case WM_INITDIALOG: {
         a.window = window;
         SetDialogDpiChangeBehavior(window, DDC_DISABLE_ALL, DDC_DISABLE_ALL); // Arrange does it.
-        SetDlgItemTextW(window, IDC_ABOUT_VERSION, (L"Version " + Wide(DESKCAM_VERSION) + L" Beta").c_str());
+        SetDlgItemTextW(window, IDC_ABOUT_VERSION, (L"Version " + Wide(DESKCAM_VERSION)).c_str());
         SetDlgItemTextW(window, IDC_ABOUT_TEXT, Wide(kAboutText).c_str());
         LITEM link{ LIF_ITEMINDEX | LIF_STATE }; // Its colour then comes from WM_CTLCOLORSTATIC.
         link.state = link.stateMask = LIS_DEFAULTCOLORS;
