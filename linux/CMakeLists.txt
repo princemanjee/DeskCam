@@ -105,6 +105,7 @@ add_dependencies(app_tests deskcam)
 # These need the camera device, and the first two GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
 add_executable(desktop_tests tests/desktop_tests.cpp)
 target_link_libraries(desktop_tests PRIVATE camera Qt6::Core Qt6::DBus)
+target_compile_definitions(desktop_tests PRIVATE "DESKCAM_SAMPLES=\"${root}/tests/protocol/samples\"")
 add_dependencies(desktop_tests deskcam)
 
 add_executable(gnome_tests tests/gnome_tests.cpp)
