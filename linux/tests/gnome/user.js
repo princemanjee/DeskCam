@@ -72,9 +72,33 @@ var User = class {
 
 const kRemote = 'org.gnome.Mutter.RemoteDesktop';
 let session = null;
-function call(path, name, method, values) {
-    return Gio.bus_get_sync(Gio.BusType.SESSION, null).call_sync(kRemote, path, name, method, values, null, 0, -1, null);
-}
+const send = (service, path, name, method, values) =>
+    Gio.bus_get_sync(Gio.BusType.SESSION, null).call_sync(service, path, name, method, values, null, 0, -1, null);
+const call = (path, name, method, values) => send(kRemote, path, name, method, values);
+
+// Looks again until it is so.
+var until = function (good, tries = 60) {
+    for (let i = 0; i < tries; i++) {
+        if (good())
+            return true;
+        pause(50);
+    }
+    return false;
+};
+
+// GNOME can be there, with an active window, and still take no shortcut. So Super has to open the overview first, or
+// nobody could say later whether the desktop or the program took no notice of Alt+F4.
+var proveShortcuts = function () {
+    const overview = (method, ...values) => send('org.gnome.Shell', '/org/gnome/Shell', 'org.freedesktop.DBus.Properties', method,
+        new GLib.Variant(method === 'Get' ? '(ss)' : '(ssv)', ['org.gnome.Shell', 'OverviewActive', ...values])).recursiveUnpack()[0];
+    key(SUPER);
+    if (!until(() => overview('Get')))
+        fail('GNOME takes no shortcuts: Super did not open the overview');
+    pause(300); // Until it is open.
+    overview('Set', new GLib.Variant('b', false));
+    if (!until(() => !overview('Get')))
+        fail('GNOME does not close the overview');
+};
 
 // Presses the keys together, as in Alt+F4.
 var key = function (...signs) {
@@ -82,10 +106,10 @@ var key = function (...signs) {
         [session] = call('/org/gnome/Mutter/RemoteDesktop', kRemote, 'CreateSession', null).deepUnpack();
         call(session, `${kRemote}.Session`, 'Start', null);
     }
-    const send = (sign, down) => call(session, `${kRemote}.Session`, 'NotifyKeyboardKeysym', new GLib.Variant('(ub)', [sign, down]));
+    const press = (sign, down) => call(session, `${kRemote}.Session`, 'NotifyKeyboardKeysym', new GLib.Variant('(ub)', [sign, down]));
     for (const sign of signs)
-        send(sign, true);
+        press(sign, true);
     for (const sign of signs.reverse())
-        send(sign, false);
+        press(sign, false);
     pause(150);
 };

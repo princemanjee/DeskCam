@@ -18,6 +18,16 @@ printf '%s\n' '[Unit]' 'BindsTo=graphical-session.target' 'Before=graphical-sess
 printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=DeskCam' 'Exec=/usr/bin/true' \
   > ~/.local/share/applications/io.github.princemanjee.deskcam.desktop
 
+# Now and then the portal locks itself up for 75 seconds after Share, and with it every GTK program that starts: it ends
+# a connection to PipeWire, which waits for PipeWire's module-rt, which waits for an answer of this very portal. A fault
+# of xdg-desktop-portal 1.21.1 with PipeWire 1.6.2, and not what is tested here, so the portal goes without that module.
+pipewire=~/.config/pipewire
+mkdir -p "$pipewire/deskcam-portal.conf.d" "$units/xdg-desktop-portal.service.d"
+cp /usr/share/pipewire/client.conf "$pipewire/deskcam-portal.conf"
+echo 'context.properties = { module.rt = false }' > "$pipewire/deskcam-portal.conf.d/no-rt.conf"
+printf '%s\n' '[Service]' 'Environment=PIPEWIRE_CONFIG_NAME=deskcam-portal.conf' \
+  > "$units/xdg-desktop-portal.service.d/deskcam-test.conf"
+
 export WAYLAND_DISPLAY=deskcam-test XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland GSK_RENDERER=cairo
 systemctl --user daemon-reload
 systemctl --user set-environment WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland \

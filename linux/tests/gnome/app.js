@@ -4,10 +4,10 @@
 //   gjs app.js shown                      whether the window is open
 //   gjs app.js menu <item> [<size>]       opens Menu and picks an item, or one under Resolution
 //   gjs app.js button <name>              presses a button
-//   gjs app.js close    gjs app.js minimise    as the desktop does it, with Alt+F4 and Super+H
+//   gjs app.js close    gjs app.js minimise    as the desktop does it, with Alt+F4 and Super+H; fails when that did nothing
 //   gjs app.js notification <title>       waits until GNOME shows a notification
 imports.searchPath.unshift(imports.gi.GLib.path_get_dirname(imports.system.programInvocationName));
-const {User, all, fail, is, key, pause, ALT, DOWN, F4, RETURN, RIGHT, SHIFT, SPACE, SUPER, TAB} = imports.user;
+const {User, all, fail, is, key, pause, proveShortcuts, until, ALT, DOWN, F4, RETURN, RIGHT, SHIFT, SPACE, SUPER, TAB} = imports.user;
 const {Atspi} = imports.gi;
 
 const [what, ...names] = ARGV;
@@ -49,23 +49,35 @@ if (what === 'lines') {
     user.press('button', names[0]);
 } else if (what === 'notification') {
     new User('gnome-shell').wait('label', names[0]);
+} else if (what === 'close' || what === 'minimise') {
+    proveShortcuts();
+    toFront();
+    if (what === 'close')
+        key(ALT, F4);
+    else
+        key(SUPER, 0x68);
+    // The desktop takes shortcuts and DeskCam was the active window, so it is the one that has to react.
+    const left = () => {
+        try {
+            const window = user.find(kWindow, 'DeskCam');
+            return !window || !active(window);
+        } catch {
+            return true; // It went away while it was looked at.
+        }
+    };
+    if (!until(left))
+        fail(`GNOME takes shortcuts, but DeskCam's window did not ${what}`);
 } else {
     toFront();
-    if (what === 'close') {
-        key(ALT, F4);
-    } else if (what === 'minimise') {
-        key(SUPER, 0x68);
-    } else {
-        for (let i = 0; i < 6 && !focused(user.wait('push button menu', 'Menu')); i++)
-            key(TAB);
-        key(SPACE);
-        user.wait('push button menu', 'Menu', is(Atspi.StateType.PRESSED)); // The menu is open.
-        pause(150);
-        goTo(kItems, names[0], 1);
-        if (names.length > 1) {
-            key(RIGHT); // Which also goes to the first one there.
-            goTo(kSizes, names[1], 0);
-        }
-        key(RETURN);
+    for (let i = 0; i < 6 && !focused(user.wait('push button menu', 'Menu')); i++)
+        key(TAB);
+    key(SPACE);
+    user.wait('push button menu', 'Menu', is(Atspi.StateType.PRESSED)); // The menu is open.
+    pause(150);
+    goTo(kItems, names[0], 1);
+    if (names.length > 1) {
+        key(RIGHT); // Which also goes to the first one there.
+        goTo(kSizes, names[1], 0);
     }
+    key(RETURN);
 }
