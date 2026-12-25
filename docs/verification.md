@@ -345,6 +345,6 @@ Found by the tests, and now in the spec:
 - The library's scaler for whole pixels left out two columns of three when it made a 3840x2160 picture into 1280x720. Thin lines would have vanished.
 - Its function that splits the colours ended the program at some widths.
 
-`bun run check` passes on the Mac: 86 Swift and 104 other tests.
+`bun run check` passes on the Mac with `main` merged in: 111 Swift and 104 other tests.
 
 Not shown: a real Linux computer; the signed module, which is for x86-64 only; a call app or browser that reads the camera; the package that installs the module and its options (the virtual machine sets the same options itself); that the logged-in user of a desktop may open the camera, because here the user was put into the group `video`; a computer that sleeps; anything on Windows, where nothing of this is built.
