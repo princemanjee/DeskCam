@@ -78,7 +78,7 @@ void Camera::SetUse(const CameraUser* use, Size frame)
     std::lock_guard hold(lock_);
     uses_[use] = frame;
     if (running_ || gone_) return;
-    running_ = true;
+    running_ = opening_ = true;
     state_ = State::Starting;
     pictureAt_ = GetTickCount64();
     // Nobody waits for this thread, because a device can hang while it opens or closes.
@@ -130,10 +130,16 @@ void Camera::Show()
     {
         std::lock_guard hold(lock_);
         frame = Frame();
+        opening_ = true;
         pictureAt_ = GetTickCount64();
     }
     const auto device = rules_.open(link_, frame);
-    uint64_t last = GetTickCount64(); // Some cameras are slow to open, so the time counts from here again.
+    uint64_t last = GetTickCount64();
+    {
+        std::lock_guard hold(lock_);
+        opening_ = false;
+        pictureAt_ = last;
+    }
     std::shared_ptr<CameraPicture> next;
     for (;;) {
         {
@@ -190,12 +196,15 @@ void Camera::Fail(HRESULT why)
 
 bool Camera::Finished()
 {
-    std::lock_guard hold(lock_);
-    if (Needed()) return false;
-    running_ = false;
-    state_ = State::Off;
-    picture_ = nullptr;
-    ++version_;
+    {
+        std::lock_guard hold(lock_);
+        if (Needed()) return false;
+        running_ = false;
+        state_ = State::Off;
+        picture_ = nullptr;
+        ++version_;
+    }
+    if (rules_.changed) rules_.changed();
     return true;
 }
 
@@ -205,7 +214,7 @@ void Camera::NoticeSilence()
     {
         std::lock_guard hold(lock_);
         const bool waits = running_ && (state_ == State::Starting || state_ == State::Live);
-        if (!waits || GetTickCount64() - pictureAt_ < rules_.silentMs) return;
+        if (!waits || GetTickCount64() - pictureAt_ < (opening_ ? rules_.openMs : rules_.silentMs)) return;
         picture_ = nullptr;
         ++version_;
     }

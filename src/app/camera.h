@@ -40,6 +40,7 @@ struct CameraRules {
     std::function<bool(const std::wstring& link)> isThere; // Whether Windows still lists it.
     std::function<void()> changed; // It has another state, or is gone. Called on a thread of its own.
     DWORD silentMs = 5000; // Without a picture for this long, it has failed.
+    DWORD openMs = 10000;  // And without being open for this long. Windows holds a camera back until 5 s after it was plugged in.
     DWORD retryMs = 2000;
     DWORD lingerMs = 500;  // It stays open for this long, so that the preview can hand it to the running picture.
     DWORD settleMs = 300;  // After a failure, for Windows to notice that the camera was unplugged.
@@ -93,7 +94,8 @@ private:
     std::map<const CameraUser*, Size> uses_;
     Size frame_;             // The last one that was asked for.
     uint64_t lastUsedAt_ = 0;
-    uint64_t pictureAt_ = 0; // When the last picture came, or when opening began.
+    bool opening_ = false;
+    uint64_t pictureAt_ = 0; // When the last picture came, or when opening began or ended.
     bool running_ = false;   // Its thread is there: only while it is needed.
     bool hurry_ = false;
     State state_ = State::Off;

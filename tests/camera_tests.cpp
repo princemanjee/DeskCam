@@ -60,15 +60,16 @@ private:
 };
 
 struct Test {
-    Device device;
+    Device& device = *new Device; // Never deleted: the last call of the camera's thread may come after the test.
     std::shared_ptr<Camera> camera;
     Test()
     {
         CameraRules rules;
-        rules.open = [this](const std::wstring&, Size frame) { return std::make_unique<MadeUp>(device, frame); };
-        rules.isThere = [this](const std::wstring&) { return device.there.load(); };
-        rules.changed = [this] { ++device.changes; };
+        rules.open = [&device = device](const std::wstring&, Size frame) { return std::make_unique<MadeUp>(device, frame); };
+        rules.isThere = [&device = device](const std::wstring&) { return device.there.load(); };
+        rules.changed = [&device = device] { ++device.changes; };
         rules.silentMs = 400;
+        rules.openMs = 800;
         rules.retryMs = 200;
         rules.lingerMs = 150;
         rules.settleMs = 50;
@@ -221,7 +222,7 @@ TEST(a_camera_that_hangs_while_it_opens_has_failed_and_blocks_nobody)
         eye.Grey();
         return t.camera->Now() == State::NoPicture;
     }));
-    CHECK(GetTickCount64() - begin >= 390);
+    CHECK(GetTickCount64() - begin >= 780); // Not after the 400 ms for a picture: a slow camera is not a broken one.
     {
         const auto start = GetTickCount64();
         Eye other(t);
@@ -237,10 +238,11 @@ TEST(nobody_needs_it_so_it_is_not_tried_again)
     t.device.openFails = E_FAIL;
     {
         Eye eye(t);
-        CHECK(WaitFor([&] { return t.camera->Now() == State::NoPicture; }));
+        CHECK(WaitFor([&] { return t.device.changes == 1; }));
     }
     CHECK(t.Closed());
     CHECK(t.camera->Problem().empty());
+    CHECK(WaitFor([&] { return t.device.changes == 2; })); // So that the menu's words go too.
     const int before = t.device.opened;
     Sleep(400);
     CHECK_EQ(t.device.opened.load(), before);
