@@ -15,6 +15,7 @@ test("delay counts new pictures only, with the clocks compared", () => {
   ]);
   const s = sum(frames, 1000);
   expect(s.pictures).toBe(4);
+  expect(s.seconds).toBeCloseTo(0.266);
   expect(s.delay).toEqual({ median: 80, p95: 80, worst: 80 });
   expect(s.gaps).toEqual([{ from: 5066, ms: 200 }]);
 });
@@ -28,5 +29,5 @@ test("black times", () => {
 });
 
 test("the quickest answer sets the clocks", () => {
-  expect(ahead([{ asked: 0, mac: 530, got: 40 }, { asked: 100, mac: 602, got: 104 }])).toEqual({ ms: 500, within: 2 });
+  expect(ahead([{ asked: 0, there: 530, got: 40 }, { asked: 100, there: 602, got: 104 }])).toEqual({ ms: 500, within: 2 });
 });

@@ -43,7 +43,7 @@ For less than half a second after a window is maximised, restored or moved to a 
 
 ### Receive from my machines
 
-Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). [Windows PCs](#send-to-another-computer-from-windows) and [Macs](#send-to-another-computer) can send.
+Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). [Windows PCs](#send-to-another-computer-from-windows) and [Macs](#send-to-another-computer) can both send.
 
 1. Turn on **Receive from my machines** in the tray menu. The camera is black until a machine sends. On the other machine, choose this PC under **Send to**.
 2. The first time a machine connects, DeskCam asks. Press **Allow**. It does not ask again for that machine; *Allowed machines* in the menu removes it.
@@ -106,25 +106,33 @@ A second test copy stands for the other machine. It has its own icon, settings a
 
 The two can send to each other at the same time. Both stay on 127.0.0.1, and the names in **Send to** are made up. With `--test-copy --tailscale` the menu lists your real machines and sends to them.
 
-### Try receiving from the real Mac
+### Try receiving from a real computer
 
 `bun run try:receive` builds and starts a test copy that uses the real Tailscale and its real identity check (`DeskCam.exe --test-copy --tailscale`). The DeskCam you are using goes on undisturbed.
 
 1. Close the picker of the test copy, and turn on **Receive from my machines** in its menu. The menu says *Waiting for one of your machines*.
-2. On the Mac, pick a window and choose this PC under **Send to**. Press **Allow** on this PC.
-3. Open the camera *DeskCam test copy* in any app. The Mac records only while an app uses it.
-4. Choose **Stop sending** on the Mac. The picture turns black, and the menu here says why.
+2. On the other computer, a Mac or a PC, pick a window and choose this PC under **Send to**. Press **Allow** on this PC.
+3. Open the camera *DeskCam test copy* in any app. The other computer records only while an app uses it.
+4. Choose **Stop sending** there. The picture turns black, and the menu here says why.
 
 Only one program on this PC can receive from other machines at a time. If another DeskCam has Receive on, the menu says that the port is in use.
 
 ### Measure it
 
-`bun run measure` sends a busy window from the Mac to the camera on the PC, and says how many pictures arrive, how old they are, when the camera was black and what it costs. The window shows the Mac's clock as black and white squares, and the two clocks are compared over ssh.
+`bun run measure` sends a busy window from one computer to another, and says how many pictures arrive, how old they are, when the picture was black and what it costs. The window shows the clock of the computer that sends as black and white squares, and the two clocks are compared over ssh. It runs on the Windows PC and starts the other half over ssh. The apps are test copies with settings of their own.
 
-1. On the PC: `bun run measure --mac <ssh name of the Mac>`. It starts the test copy, turns Receive on and opens its camera. Add `--height 1080` for the larger size, and `--allow` to have it press **Allow**.
-2. When it says so, on the Mac: `bun run measure <name of the PC in Tailscale>`, with `--width 1280` for a window as large as the smaller picture. The terminal needs Screen Recording. Only a corner of the window is on the monitor.
+| Way | Command on the PC, and what it runs on the other computer |
+| --- | --- |
+| Mac to PC | `bun run measure --ssh <Mac> --allow --there "cd DeskCam && bun run measure <name of the PC> --width 1280"` |
+| PC to Mac | `bun run measure --ssh <Mac> --to <name of the Mac> --width 1280 --there "cd DeskCam && bun run measure --receive-only --allow --seconds 65"` |
+| PC to PC | The same with `build\deskcam_meter.exe` on the other PC. ssh has no desktop, so it has to be started on the desktop there, by a scheduled task for example. |
 
-To try a bad network, the Mac can send through a detour on itself: `--kbits 3000 --wait 40` is slow and late, `--break 10,10` is broken for ten seconds after ten. `--sleep` tells the app that its computer sleeps, on either side; no computer does.
+- `<Mac>` is its name for ssh; the names after `measure` and `--to` are those in Tailscale. Build on both first.
+- `--height 1080`, on the side that receives, asks for the larger size. Without `--width 1280` the window is as large as the larger size. `--calm` sends a window in which only the clock moves.
+- `--port n`, on both sides, takes another port, when the DeskCam that you use has Receive on.
+- `--send <name> --receive` does both at once. `--no-camera` is for a PC where DeskCam was never set up.
+- A Mac that sends needs Screen Recording for its terminal, which ssh does not have. Leave out `--there` then, and start its command by hand when the PC says so.
+- To try a bad network, the Mac can send through a detour on itself: `--kbits 3000 --wait 40` is slow and late, `--break 10,10` is broken for ten seconds after ten. `--sleep` tells the app that its computer sleeps, on either side; no computer does.
 
 ## Setup and removal
 
@@ -149,7 +157,7 @@ or H.264 from your other machine
 
 ## Between machines
 
-One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. The Windows app [sends](#send-to-another-computer-from-windows) and [receives](#receive-from-my-machines), and the [Mac app sends](#send-to-another-computer). How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps are tested against.
+One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. Every way works: PC to PC, PC to Mac, Mac to PC and Mac to Mac. The Windows app [sends](#send-to-another-computer-from-windows) and [receives](#receive-from-my-machines), and so does the Mac app ([send](#send-to-another-computer), [receive](#receive-from-another-computer)). One computer can do both at once. How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps are tested against.
 
 ## Mac
 
@@ -181,6 +189,16 @@ While sending is on, the menu bar icon has an arrow, and the menu names the comp
 - The other computer sets the size of the picture. The Mac records the screen only while the camera there is in use, or while the preview is open here.
 - Over a slow connection the picture gets coarser and less smooth, but not much later. When all of it changes at once, it may stand still for a moment.
 - When the connection is lost, the other computer keeps the last picture for about 6 seconds, then shows black. DeskCam tries again until you stop it, and the picture comes back by itself. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
+
+### Receive from another computer
+
+1. In the menu, turn on **Receive from my machines**. The preview opens and says that it waits.
+2. On the other computer, a Mac or a Windows PC, choose this Mac under **Send to**.
+3. The first time, DeskCam asks. Press **Allow**. *Allowed machines* in the menu removes a computer again.
+
+- It is **off when DeskCam starts**, always. While it is off, nothing listens.
+- The picture is in the preview, not in a camera. The other computer records only while the preview is open and not minimised.
+- The Mac can send its own source at the same time. It never sends on what it receives.
 
 ### Build on the Mac
 

@@ -142,7 +142,7 @@ int App::Run(HINSTANCE instance)
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     winrt::check_hresult(MFStartup(MF_VERSION));
 
-    if (!IsInstalled()) {
+    if (!g_instance->withoutCamera && !IsInstalled()) {
         const int answer = MessageBoxW(nullptr,
             L"DeskCam needs a one-time setup to add its camera to Windows.\n\n"
             L"It copies one file to Program Files and registers it. Windows may ask for administrator rights.\n\nSet it up now?",
@@ -424,6 +424,7 @@ void App::Choose()
 
 void App::StartCamera()
 {
+    if (g_instance->withoutCamera) return ShowIcon();
     try {
         camera_ = std::make_unique<VirtualCamera>(userSid_, size_);
     } catch (const winrt::hresult_error& e) {
@@ -588,10 +589,23 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     int count = 0;
     wchar_t** words = CommandLineToArgvW(GetCommandLineW(), &count);
     const std::wstring option = count > 1 ? words[1] : L"", second = count > 2 ? words[2] : L"";
+    int port = 0;
+    bool withoutCamera = false;
+    for (int i = 3; i < count; ++i) {
+        const std::wstring word = words[i];
+        if (word == kPortOption && i + 1 < count) port = _wtoi(words[++i]);
+        else if (word == kNoCameraOption) withoutCamera = true;
+    }
     LocalFree(words);
     const bool testCopy = option == kTestCopyOption;
     if (testCopy)
         g_instance = second == kRealTailscaleOption ? &kTestInstanceWithTailscale : second == kSecondOption ? &kSecondTestInstance : &kTestInstance;
+    if (g_instance == &kTestInstanceWithTailscale) {
+        static Instance asked = kTestInstanceWithTailscale;
+        if (port > 0 && port < 65536) asked.port = asked.otherPort = uint16_t(port);
+        asked.withoutCamera = withoutCamera;
+        g_instance = &asked;
+    }
     if (const auto& setup = testCopy ? second : option; setup == L"--install" || setup == L"--uninstall") {
         if (!IsElevated()) return RunElevated((testCopy ? option + L" " + setup : setup).c_str());
         return setup == L"--install" ? Install() : Uninstall();
