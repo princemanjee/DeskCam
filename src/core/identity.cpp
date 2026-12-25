@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cstdio>
 #include <system_error>
+#include <tuple>
 
 namespace deskcam {
 
@@ -33,13 +35,20 @@ Identity Refuse(const char* why)
     i.refusal = why;
     return i;
 }
+
+// Why this machine has no user to compare with, or null.
+const char* RefusalOfSelf(const Json& status)
+{
+    const Json& me = status["Self"];
+    if (!IsRunning(status) || !IsText(me["ID"]) || !IsId(me["UserID"])) return "tailscale-off";
+    return IsEmptyList(me["Tags"]) ? nullptr : "self-tagged";
+}
 }
 
 Identity Identify(const std::string& address, const Json& status, const Json& whois)
 {
     const Json& me = status["Self"];
-    if (!IsRunning(status) || !IsText(me["ID"]) || !IsId(me["UserID"])) return Refuse("tailscale-off");
-    if (!IsEmptyList(me["Tags"])) return Refuse("self-tagged");
+    if (const char* why = RefusalOfSelf(status)) return Refuse(why);
 
     const Json& node = whois["Node"];
     const Json& profile = whois["UserProfile"]["ID"];
@@ -88,6 +97,39 @@ Link LinkTo(const std::string& id, const Json& status)
         return IsText(peer["Relay"]) || IsText(peer["PeerRelay"]) ? Link::Relayed : Link::Unknown;
     }
     return Link::Unknown;
+}
+
+Peers OwnMachines(const Json& status)
+{
+    Peers found;
+    if (const char* why = RefusalOfSelf(status)) {
+        found.refusal = why;
+        return found;
+    }
+    const Json& me = status["Self"];
+    for (const auto& [key, peer] : status["Peer"].fields) {
+        const Json& os = peer["OS"];
+        const Json& sharee = peer["ShareeNode"];
+        const bool shared = sharee.kind != Kind::Missing && sharee.kind != Kind::Null
+            && !(sharee.kind == Kind::Bool && sharee.text == "false");
+        if (!IsId(peer["UserID"]) || peer["UserID"].text != me["UserID"].text) continue;
+        if (!IsText(peer["ID"]) || peer["ID"].text == me["ID"].text) continue;
+        if (!IsEmptyList(peer["Tags"]) || shared) continue;
+        if (os.kind != Kind::Text || (os.text != "windows" && os.text != "macOS")) continue;
+
+        Peer p;
+        p.id = peer["ID"].text;
+        for (const Json& a : peer["TailscaleIPs"].items)
+            if (p.address.empty() && a.kind == Kind::Text && IsTailscaleAddress(a.text)) p.address = a.text;
+        if (p.address.empty()) continue;
+        if (IsText(peer["DNSName"])) p.name = peer["DNSName"].text.substr(0, peer["DNSName"].text.find('.'));
+        if (p.name.empty()) p.name = IsText(peer["HostName"]) ? peer["HostName"].text : p.address;
+        p.online = peer["Online"].kind == Kind::Bool && peer["Online"].text == "true";
+        found.machines.push_back(std::move(p));
+    }
+    std::sort(found.machines.begin(), found.machines.end(),
+        [](const Peer& a, const Peer& b) { return std::tie(a.name, a.id) < std::tie(b.name, b.id); });
+    return found;
 }
 
 }

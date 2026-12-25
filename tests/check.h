@@ -26,12 +26,13 @@ void Equal(const A& a, const B& b, const char* text, const char* file, int line)
     Fail(file, line, s.str());
 }
 
-// With a part of a name, only the tests that have it in theirs.
+// With a part of a name, only the tests that have it in theirs. With "2/3", every third test from the second on.
 inline int RunAll(const std::string& part = "")
 {
-    int failed = 0, run = 0;
+    int failed = 0, run = 0, first = 0, of = 0, at = 0;
+    const bool share = sscanf_s(part.c_str(), "%d/%d", &first, &of) == 2 && of > 0;
     for (auto& c : cases()) {
-        if (std::string(c.name).find(part) == std::string::npos) continue;
+        if (share ? at++ % of != first - 1 : std::string(c.name).find(part) == std::string::npos) continue;
         ++run;
         try {
             c.fn();

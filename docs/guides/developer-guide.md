@@ -6,7 +6,7 @@
 
 How to build DeskCam, test it, find your way in the code, and fork it.
 
-DeskCam is two apps in one repository. The Windows app is C++ and is the camera. The Mac app is Swift and **is not a camera**: it previews the picture, sends it to another computer, and shows the picture that another one sends. They share no code, only a [protocol](#the-feed-protocol) and the sample messages that both are tested against.
+DeskCam is two apps in one repository. The Windows app is C++ and is the camera. Windows and the Mac both send their picture to another computer and receive the other's. The Mac app is Swift and **is not a camera**: call apps do not list it, and it shows the picture it receives in a preview. They share no code, only a [protocol](#the-feed-protocol) and the sample messages that both are tested against.
 
 - [Build](#build)
 - [Test](#test)
@@ -74,6 +74,8 @@ To see it receive without a second computer:
 
 This test copy listens only on `127.0.0.1` and takes the word of the test sender in place of Tailscale's. The normal DeskCam does neither.
 
+To see it send, start a second test copy beside it with `.\build\DeskCam.exe --test-copy --second`, choose a source there, and choose *test-receiver* under **Send to**. Each of the two can send to the other.
+
 ## How the code is laid out
 
 ![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from your Mac. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
@@ -82,7 +84,7 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 
 | Folder | What is in it |
 | --- | --- |
-| `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, title bar, receiver, decoder, setup |
+| `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
 | `src/core` | Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
 | `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, preview |
