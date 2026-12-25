@@ -10,7 +10,8 @@ import TestReceiver
 ///
 /// The way is the detour of the other tests, which loses nothing. macOS lets nobody but root slow down its own
 /// network, so the bytes that wait are in the detour, and it tells the sender how many there are.
-@Suite(.fewEncoders) struct SlowWayTests {
+/// It measures time, so it runs by itself: `bun run slow`, and `bun run check` after the other tests.
+@Suite(.fewEncoders, .enabled(if: ProcessInfo.processInfo.environment["DESKCAM_SLOW_WAY"] != nil)) struct SlowWayTests {
     static let fast = 16_000, slow = 4_000 // kbit/s
     static let eachWay = 0.016
     static let before = 10, during = 10, after = 10 // seconds

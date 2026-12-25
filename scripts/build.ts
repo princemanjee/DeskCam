@@ -2,6 +2,7 @@
 // on Windows, with the Visual Studio C++ tools:
 //   bun run build   build only
 //   bun run check   build, then the tests that need no setup and show nothing on screen
+//   bun run slow    build, then only the test of the sender on a way that gets slow, with its table
 //   bun run e2e     build, capture test windows, then drive a test copy of the app and its camera
 //                   (needs DeskCam.exe --install once; a running DeskCam is left alone)
 //   bun run try:receive   build, then start a test copy that can receive from your real machines
@@ -85,6 +86,7 @@ if (process.argv.includes("--test")) {
   }
   if (failed) process.exit(1);
 }
+if (process.argv.includes("--slow")) run([join(out, "sender_tests.exe"), "on_a_way_that_gets_slow"]);
 if (process.argv.includes("--e2e")) {
   run([join(out, "capture_tests.exe")]);
   run([join(out, "e2e_tests.exe"), ...process.argv.slice(3)]);

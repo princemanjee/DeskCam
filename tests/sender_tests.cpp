@@ -190,7 +190,8 @@ private:
             int most = int(buffer.size());
             if (bytesPerSecond) {
                 const double now = Ms();
-                allowance = std::min(allowance + (now - last) * bytesPerSecond / 1000, 4096.0);
+                // What it may read in one go: 4 KB, or on a fast way what comes in 10 ms.
+                allowance = std::min(allowance + (now - last) * bytesPerSecond / 1000, std::max(4096.0, bytesPerSecond * 0.01));
                 last = now;
                 most = std::min(most, int(allowance));
                 if (most < 512) {
@@ -678,6 +679,81 @@ TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
         std::printf("      %zu pictures in 4 seconds, usually %llu ms old, at most %llu\n", late.size(), late[late.size() / 2] / 1000, late.back() / 1000);
         return late.size() > 40 && late[late.size() / 2] < 200'000;
     }));
+}
+
+// The same way as in linux/tests/slow_way_tests.cpp and in SlowWayTests.swift on the Mac: 16 Mbit/s, then 4 for 10
+// seconds, then 16 again, at 1920x1080, with all of the picture another every 5 seconds. Here the way is slow where
+// it is read, nothing on it takes 32 ms, and the frames are not decoded: a frame is late from when it was made to
+// when it was read, and for how sharp the picture is there are only its bits a second.
+TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_has_its_bits_again)
+{
+    constexpr int kFast = 16'000'000 / 8, kSlow = 4'000'000 / 8; // Bytes a second.
+    constexpr size_t kEach = 10; // Seconds before, in and after the slow time.
+    const auto pages = TextPages(k1080);
+    for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software }) {
+        Script script(Join({ WelcomeMessage(), CameraMessage(k1080, true) }), 16 * 1024);
+        script.bytesPerSecond = kFast;
+        const uint64_t begin = Us();
+        // The text moves up 6 lines of pixels with every picture, and it is another page every 5 seconds: the first
+        // time after 2.5, so twice before the slow time, twice in it and twice after it.
+        Pc pc(script.port, [&](Size size, std::vector<uint8_t>& nv12) {
+            const uint64_t n = (Us() - begin) / 33'333;
+            const auto& page = pages[size_t((n + 75) / 150 % pages.size())];
+            const size_t width = size.width, rows = size.height, up = size_t(n * 6 % rows);
+            nv12 = page; // Its colour is the same everywhere.
+            for (size_t y = 0; y < rows; ++y)
+                std::copy_n(page.begin() + ptrdiff_t((y + up) % rows * width), width, nv12.begin() + ptrdiff_t(y * width));
+            return true;
+        }, [&](SenderOptions& o) { o.encoder = kind; });
+        CHECK(script.WaitForMoreThan(5));
+        const uint64_t start = Us();
+        Sleep(DWORD(kEach * 1000));
+        script.bytesPerSecond = kSlow;
+        Sleep(DWORD(kEach * 1000));
+        script.bytesPerSecond = kFast;
+        Sleep(DWORD(kEach * 1000));
+        const auto frames = script.Frames();
+        CHECK_EQ(script.Count("ended"), 0);
+
+        struct Second {
+            int pictures = 0;
+            size_t bytes = 0, largest = 0;
+            uint64_t late = 0, old = 0;
+        };
+        std::vector<Second> seconds(3 * kEach + 1);
+        uint64_t late = 0, old = 0;
+        for (size_t i = 0; i < frames.size(); ++i) {
+            const auto& f = frames[i];
+            if (f.arrived < start) continue;
+            auto& s = seconds[std::min(size_t((f.arrived - start) / 1'000'000), 3 * kEach)];
+            ++s.pictures, s.bytes += f.bytes, s.largest = std::max(s.largest, f.bytes);
+            s.late = std::max(s.late, f.arrived - f.time);
+            // Until this one came, the one before was there.
+            if (i) s.old = std::max(s.old, f.arrived - frames[i - 1].time);
+            late = std::max(late, s.late), old = std::max(old, s.old);
+        }
+        std::printf("      %s\n", kind == H264Encoder::Kind::Any ? "the encoder of the GPU, if there is one" : "the encoder of Windows");
+        std::printf("      second  pictures  Mbit/s  largest, KB  latest, ms  oldest shown, ms\n");
+        for (size_t i = 0; i < 3 * kEach; ++i) {
+            const auto& s = seconds[i];
+            std::printf("      %4d %s %7d  %6.1f  %11d  %10d  %16d\n", int(i), i >= kEach && i < 2 * kEach ? "slow" : "    ", s.pictures, double(s.bytes) * 8 / 1e6,
+                int(s.largest / 1024), int(s.late / 1000), int(s.old / 1000));
+        }
+        // Its bits again: within 5 seconds after the slow time there is a second with as many as a second usually
+        // had before, or nearly.
+        std::vector<size_t> before;
+        for (size_t i = 0; i < kEach; ++i) before.push_back(seconds[i].bytes);
+        std::sort(before.begin(), before.end());
+        const size_t usual = before[kEach / 2];
+        size_t again = 0;
+        for (size_t i = 2 * kEach; i < 2 * kEach + 5; ++i) again = std::max(again, seconds[i].bytes);
+        std::printf("      %d pictures; never more than %d ms late; the picture shown never older than %d ms\n", int(frames.size()), int(late / 1000), int(old / 1000));
+        std::printf("      usually %.1f Mbit/s in a second before the slow time, and %.1f within 5 seconds after it\n", double(usual) * 8 / 1e6, double(again) * 8 / 1e6);
+        CHECK(frames.size() > 30);
+        CHECK(late < 500'000);
+        CHECK(old < 500'000);
+        CHECK(again * 3 >= usual * 2);
+    }
 }
 
 // The app's own receiver
