@@ -10,7 +10,7 @@ add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WIN
 
 add_library(core STATIC src/core/geometry.cpp src/core/frame_channel.cpp
   src/core/crop.cpp src/core/title_strip.cpp
-  src/core/json.cpp src/core/identity.cpp src/core/feed_protocol.cpp)
+  src/core/json.cpp src/core/identity.cpp src/core/feed_protocol.cpp src/core/bit_rate.cpp)
 target_include_directories(core PUBLIC src)
 target_link_libraries(core PUBLIC advapi32)
 
