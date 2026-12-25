@@ -4,7 +4,7 @@
 
 ![Artwork: a play symbol of frosted glass in front of an orange disc.](../../site/img/guide-quick-start.webp)
 
-DeskCam turns one window or one monitor into a webcam. You pick the window, and your call app sees a camera named **DeskCam**.
+DeskCam turns one window, one monitor or one camera you already have into a webcam. You pick it, and your call app sees a camera named **DeskCam**.
 
 **The camera works on Windows 11 only.** The Mac app is not a camera: call apps on the Mac do not list it. It shows the picture in a preview. PCs and Macs can all [send their picture to each other](user-guide.md#between-your-computers). If you are on a Mac, go to [On a Mac](#on-a-mac).
 
@@ -19,7 +19,7 @@ This is a beta. It has been seen working in one call app, in a browser and in th
 5. Press **Use this source**. The window closes, and DeskCam stays in the notification area beside the clock. If you do not see its icon, click the **^** arrow there.
 6. In your call app, open the video settings and choose the camera **DeskCam**. Most apps list it as *DeskCam (Windows Virtual Camera)*.
 
-That is it: the people in your call see your window.
+That is it: the people in your call see what you picked.
 
 ![The way of the picture: your window, the one you pick. Then DeskCam, which fits it to the frame. Then the camera named DeskCam. Then your call app, which shows it to the others.](../../site/img/diagrams/one-pc.svg)
 
@@ -42,7 +42,7 @@ You need macOS 15.2 or later and a Mac with Apple silicon.
 1. Download the Mac zip from the [releases page](https://github.com/princemanjee/DeskCam/releases), open it, and drag **DeskCam** to your Applications folder.
 2. Open DeskCam. The first time, macOS stops it, because Apple has not notarised the app. The [Install guide](install.md#what-macos-says) shows how to allow it.
 3. A camera icon appears in the menu bar. There is no icon in the Dock.
-4. Click the icon and choose **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**.
+4. Click the icon and choose **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. To show a camera of your Mac, open **Choose camera** and click it. The first time, macOS asks whether DeskCam may use the camera.
 5. The window *DeskCam Preview* shows the picture.
 
 To use that picture in a call, send it to a Windows PC of yours, where DeskCam is a camera: [Between your computers](user-guide.md#between-your-computers). A Mac can also show the picture that a PC or another Mac sends.

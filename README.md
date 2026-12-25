@@ -60,7 +60,7 @@ Shows the picture that another DeskCam of yours sends, over [Tailscale](https://
 
 Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
 
-1. Pick a window or monitor.
+1. Pick a window, monitor or camera.
 2. In the tray menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is offline is grey.
 3. The first time, allow this PC on the other computer.
 
@@ -147,9 +147,9 @@ After a change to the DLL, DeskCam asks for the setup again at start.
 
 ```
 DeskCam.exe (your session)                      deskcam_source.dll (Windows camera service)
-window or monitor                               media source, NV12, 30 fps
+window, monitor or camera                       media source, NV12, 30 fps
 or H.264 from your other machine
-  > Windows.Graphics.Capture, or decoder          > Windows virtual camera
+  > capture, camera reader or decoder             > Windows virtual camera
   > GPU: scale, black bars, NV12                      > call apps, browsers, Camera
   > shared memory  ------------------------------^
 ```

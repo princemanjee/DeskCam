@@ -15,7 +15,7 @@ What DeskCam does, how to use it, and where it stops. If you have not started it
 
 ## What DeskCam is
 
-DeskCam shows **one window or one monitor** as a webcam, so that a call app which only takes a camera can show your window.
+DeskCam shows **one window, one monitor or one camera** of your computer as a webcam, so that a call app which only takes a camera can show your window.
 
 It has no sound, effects, overlays, scenes, recording or streaming, and it shows one source at a time. Choose your microphone in the call app, as you always do.
 
@@ -192,7 +192,7 @@ You need:
 ### Do it
 
 1. **On the computer that receives,** turn on **Receive from my machines** in the DeskCam menu. The picture is black, and the menu says *Waiting for one of your machines*.
-2. **On the computer that sends,** pick a window or monitor. On a Mac it can also be a camera.
+2. **On the computer that sends,** pick a window, a monitor or a camera.
 3. **On the computer that sends,** open **Send to** in the DeskCam menu and choose the other one. A computer that is offline is grey.
 4. **On the computer that receives,** the first time only, DeskCam asks whether the other one may send its picture. Press **Allow**.
 5. **If a PC receives,** choose the camera **DeskCam** in the call app, as always. On a Mac, look at the preview.

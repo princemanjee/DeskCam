@@ -16,6 +16,8 @@ const pictures: { from: string; to: string; crop?: number[]; width: number }[] =
   { from: "hero-light", to: "hero-light", crop: [620, 100, 1980, 1320], width: 1500 },
   { from: "one-window", to: "one-window", width: 1400 },
   { from: "mac-to-pc", to: "mac-to-pc", width: 1600 },
+  // Less empty room above and below the cameras.
+  { from: "cameras", to: "cameras", crop: [0, 200, 2688, 1180], width: 1600 },
   // The four of guides-set, each cut so that its object is in the middle.
   { from: "guides-set", to: "guide-quick-start", crop: [71, 94, 1344, 576], width: 1344 },
   { from: "guides-set", to: "guide-install", crop: [1344, 122, 1344, 576], width: 1344 },

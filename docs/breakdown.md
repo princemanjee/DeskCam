@@ -2,9 +2,9 @@
 
 Epic, features, sprints, Tasks and work items, written from the finished work. The reasons are in [history.md](history.md), and what is left in [unfinished.md](unfinished.md).
 
-The Task ids are the real ones; commits and branches name them. In the plan all ten hung in one *Default feature* and one *Default sprint*. **The features, sprints and work items here were named afterwards.** T1 is short for P1.SS1.SH1.T1, and T1.W1 is its first work item.
+The Task ids are the real ones; commits and branches name them. In the plan T1 to T10 hung in one *Default feature* and one *Default sprint*. **The features, sprints and work items here were named afterwards.** T1 is short for P1.SS1.SH1.T1, and T1.W1 is its first work item. P5.T1 is short for P5.SS1.SH1.T1.
 
-All ten Tasks are done.
+All ten Tasks of Epic P1 below are done. Of the later work, only Epic P5 is described here; `git log --first-parent 8110e83..main` lists the rest.
 
 ## Epic P1: a window or monitor as a webcam, on Windows and from the Mac
 
@@ -128,6 +128,46 @@ T6.W3 and T6.W4 below also belong to this feature.
 | T10.W2 | A bit rate that follows the link, no gap at the start, no picture of before a pause | `bffa60f` |
 | T10.W3 | Results with a busy picture, and how to measure | `8110e83` |
 
+## Epic P5: a camera as the source
+
+### Feature 9: a camera as the source, on Windows and on the Mac
+
+**Sprint: design**
+
+**P5.T1. A camera as a source, in the spec and as a decision.** Merge `81bf559`.
+
+| Item | Work | Commit |
+| --- | --- | --- |
+| P5.T1.W1 | The spec for both systems, and ADR 7 | `6498e22` |
+
+**Sprint: both systems at the same time**
+
+**P5.T2. Windows: choose an installed camera as the source.** Merge `f606c22`.
+
+| Item | Work | Commit |
+| --- | --- | --- |
+| P5.T2.W1 | The rules for the format, and a camera that is open only while it is used, with their tests | `5154215` |
+| P5.T2.W2 | Cameras in the picker, the menu and the engine; the end-to-end tests | `fac106b` |
+| P5.T2.W3 | More time to open a camera that was just plugged in | `6f08b51` |
+| P5.T2.W4 | README, spec, guides and Try it results | `59c3e2c`, `232efcb`, `7482561` |
+
+**P5.T3. Mac: choose an installed camera as the source.** Merge `e3d350d`.
+
+| Item | Work | Commit |
+| --- | --- | --- |
+| P5.T3.W1 | *Choose camera*, the permission, the way into the picture, and made-up cameras for the tests | `cca2934` |
+| P5.T3.W2 | The end-to-end test, with the real menu, preview and connection | `410709d` |
+| P5.T3.W3 | A message in the preview that can be read over any picture | `10f3150` |
+| P5.T3.W4 | README, spec, ADR 7, guide and Try it results | `bd444a7` |
+
+**Sprint: page and guides**
+
+**P5.T4. Page and guides say that a camera can be the source.**
+
+| Item | Work | Commit |
+| --- | --- | --- |
+| P5.T4.W1 | The page with its artwork, the four guides, README, About, history and this file | `46cc835` |
+
 ## Tags to fork from
 
 Proposals only; none was created. Each is the first commit on `main` with the whole feature.
@@ -142,6 +182,7 @@ Proposals only; none was created. Each is the first commit on `main` with the wh
 | `f6-mac-sends` | `6e6e344` | And a Mac that sends; nothing on Windows receives |
 | `f7-pc-receives` | `8575c2b` | And a PC that receives: the whole path from Mac to PC |
 | `f8-real-link` | `8110e83` | And a picture that keeps up on slow links, measured between real machines |
+| `f9-camera-source` | `f606c22` | And a camera as the source on both, with all other work that was on `main` by then |
 
 The commit just before each feature is in [history.md](history.md#choose-a-commit).
 

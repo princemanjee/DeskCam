@@ -30,7 +30,9 @@ void Equal(const A& a, const B& b, const char* text, const char* file, int line)
 inline int RunAll(const std::string& part = "")
 {
     int failed = 0, run = 0, first = 0, of = 0, at = 0;
-    const bool share = sscanf_s(part.c_str(), "%d/%d", &first, &of) == 2 && of > 0;
+    char slash = 0;
+    std::istringstream words(part);
+    const bool share = (words >> first >> slash >> of) && slash == '/' && of > 0;
     for (auto& c : cases()) {
         if (share ? at++ % of != first - 1 : std::string(c.name).find(part) == std::string::npos) continue;
         ++run;

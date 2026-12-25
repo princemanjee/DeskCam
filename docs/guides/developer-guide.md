@@ -41,6 +41,8 @@ bun run build
 | `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen | Nothing more |
 | `bun run e2e` | Builds, then drives the real app and reads the pictures it makes. Coloured windows open and close by themselves; on the Mac one of them fills the monitor for a few seconds. | Windows: the setup, done once. Mac: Screen Recording and Accessibility for your terminal. |
 
+No test opens a real camera. On Windows they use a virtual camera of the project's own, on the Mac made-up ones. If you change how a camera is opened or read, try it with a real one too.
+
 Run `check` before each commit. Run `e2e` too when you change capture, the camera, a menu or the connection.
 
 If you change `src/core`, also run `bun run linux:check` on a Mac with Docker. It runs the check for Linux in a container. There is no Linux app yet, but it will use that code. If you change `linux/src`, also run `bun run linux:e2e` there, with Lima. It tests the camera device in a virtual machine and deletes the machine.
@@ -78,7 +80,7 @@ To see it send, start a second test copy beside it with `.\build\DeskCam.exe --t
 
 ## How the code is laid out
 
-![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from another computer. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
+![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, reads a camera of this PC, or decodes H.264 pictures from another computer. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
 
 The DLL only hands out pictures. It captures nothing and knows nothing about the network, so most changes are made in the app alone and need no new administrator step.
 
@@ -87,13 +89,15 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 | `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, the cameras of this PC (`camera.cpp`, `cameras.cpp`), title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
 | `src/core` | Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
-| `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, preview |
+| `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, the cameras of this Mac (`CameraMenu.swift`, `CameraCapture.swift`, `SystemCameras.swift`), preview |
 | `mac/Sources/DeskCamCore` | Mac code without a user interface: drawing, the 30 pictures a second, encoder, decoder, sender, receiver, Tailscale |
 | `linux` | What there is for Linux: the picture (`src/composer.cpp`) and the camera device (`src/loopback.cpp`), their tests, the build, and the container and virtual machine for it. No app yet: [the plan](../linux-spec.md). |
 | `tests` | Tests of the Windows app and `src/core`, and the protocol samples in `tests/protocol/samples` |
-| `mac/Tests` | Mac tests, the test receiver and the end-to-end run |
+| `mac/Tests` | Mac tests, made-up cameras, the test receiver and the end-to-end run |
 | `scripts` | Build, measuring and the site |
 | `docs` | [Spec](../spec.md), [protocol](../protocol.md), [decisions](../adr), [history](../history.md) and these guides |
+
+**A camera as the source** takes the same way as a window, so the DLL and the protocol know nothing about it. Which of a camera's formats is used, and when the camera is on, is in the [spec](../spec.md#a-camera-as-the-source); the reasons are in [ADR 7](../adr/0007-a-camera-as-a-source.md).
 
 **To do something new with the picture on the Mac,** write a `FrameSink` and add it to the feed. It is a small Swift protocol in `mac/Sources/DeskCamCore/FrameSink.swift`, and the preview and the sender both use it. A real Mac camera could be another. What that needs is in [ADR 2](../adr/0002-mac-app-without-permissions.md).
 
@@ -136,6 +140,7 @@ DeskCam was built one feature at a time, and each is a place to start from. The 
 | The whole Windows app without the Mac or the network | 2. Hide title bar |
 | The Mac app without network code, for another use of the picture | 4. The Mac app |
 | Only the protocol, to write either side anew | 5. The protocol |
+| Both apps with a camera as the source | 9. A camera as the source |
 | Everything as it is now | The newest commit on `main` |
 
 Take the commit from that table and put it in place of `COMMIT`:

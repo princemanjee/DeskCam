@@ -9,10 +9,11 @@ How to install, update and remove DeskCam, and what the security warnings mean.
 | | Windows 11 | Mac |
 | --- | --- | --- |
 | What you get | A camera named **DeskCam** for your call apps | The picture in a preview. **It is not a camera.** |
+| Can show | A window, a monitor or a camera of this PC | A window, a monitor or a camera of this Mac |
 | Needs | Windows 11 on an x64 processor | macOS 15.2 or later, Apple silicon |
 | Sends to and receives from your other computers | Yes | Yes |
 | Administrator | Once, to add the camera | No |
-| Permissions | Camera access for desktop apps must be on | None. Picking a window is the permission. |
+| Permissions | Camera access for desktop apps must be on | None for a window or a monitor: your pick is the permission. For a camera, macOS asks once. |
 
 To [send the picture from one computer to another](user-guide.md#between-your-computers), both also need [Tailscale](https://tailscale.com/download), signed in as the same user. For the camera alone you do not need it.
 
@@ -115,7 +116,7 @@ If it says that the path does not exist, there were no settings to remove.
 
 ## Mac
 
-**DeskCam on the Mac is not a camera.** Call apps on the Mac will not list it. It shows a window or monitor in a preview, sends that picture to your other computers, and shows the picture that they send.
+**DeskCam on the Mac is not a camera.** Call apps on the Mac will not list it. It shows a window, a monitor or a camera in a preview, sends that picture to your other computers, and shows the picture that they send.
 
 ### Install
 
@@ -134,7 +135,7 @@ macOS checks whether Apple has notarised an app that you downloaded. DeskCam is 
 
 macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. Apple describes the same steps in [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
 
-After that, macOS asks for no permission. You pick a window in Apple's own picker, and that pick is the permission. While DeskCam records, macOS shows its purple sharing button in the menu bar and on the window.
+After that, macOS asks for no permission to show a window or monitor. You pick it in Apple's own picker, and that pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it, and it may ask once more after an update. While DeskCam records a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.
 
 ### Update
 

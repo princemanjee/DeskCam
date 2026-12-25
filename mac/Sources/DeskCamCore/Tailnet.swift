@@ -106,14 +106,14 @@ public struct Tailscale: Sendable {
         return .allow(id: id, name: node["ComputedName"].text ?? "")
     }
 
-    /// The owner's own Windows and Mac computers, by name, without this one.
+    /// The owner's own Windows, Mac and Linux computers, by name, without this one.
     public func machines() async -> Result<[Machine], Stranger> {
         let status = await answer("status", "--json")
         return owner(status).map { me in
             status["Peer"].values.compactMap { peer in
                 guard peer["UserID"].id == me.user, let id = peer["ID"].text, id != me.id,
                       peer["Tags"].isEmptyList, peer["ShareeNode"] == .null || peer["ShareeNode"] == .bool(false),
-                      ["windows", "macOS"].contains(peer["OS"].text),
+                      ["windows", "macOS", "linux"].contains(peer["OS"].text),
                       let address = peer["TailscaleIPs"].list.compactMap(\.text).first(where: Self.isAddress)
                 else { return nil }
                 let name = peer["DNSName"].text?.prefix { $0 != "." }

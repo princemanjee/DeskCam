@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is no app yet.** Of the [breakdown](#breakdown), L1 and L3 are built: the shared code, and the camera device with the picture for it. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is no app yet.** Of the [breakdown](#breakdown), L1, L2 and L3 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, and the camera device with the picture for it. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -307,7 +307,7 @@ All of [protocol.md](protocol.md), with these answers for Linux:
 
 ### Change for every DeskCam
 
-`protocol.md`, section 3, tells the sender to list machines whose `OS` is `windows` or `macOS`. It must say `linux` too, and the Windows and Mac apps must do it. The messages do not change, so the version stays 1. Until then a Linux machine can send to the others, but none can send to it.
+Done in L2: `protocol.md`, section 3, tells the sender to list machines whose `OS` is `linux` too, beside `windows` and `macOS`, and the Windows and Mac apps do. The messages did not change, so the version stays 1. An older DeskCam does not list a Linux machine, but can receive from one.
 
 ### Settings
 
