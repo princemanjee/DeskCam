@@ -43,6 +43,8 @@ bun run build
 
 Run `check` before each commit. Run `e2e` too when you change capture, the camera, a menu or the connection.
 
+If you change `src/core`, also run `bun run linux:check` on a Mac with Docker. It runs the check for Linux in a container. There is no Linux app yet, but it will use that code.
+
 For work on the connection between machines:
 
 | Command | Where | What it does |
@@ -81,11 +83,12 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 | Folder | What is in it |
 | --- | --- |
 | `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, title bar, receiver, decoder, setup |
-| `src/core` | Windows code without a user interface: geometry, cropping, the shared memory (`frame_channel.cpp`), the protocol reader, the identity check |
+| `src/core` | Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
 | `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, preview |
 | `mac/Sources/DeskCamCore` | Mac code without a user interface: drawing, the 30 pictures a second, encoder, decoder, sender, receiver, Tailscale |
-| `tests` | Windows tests, and the protocol samples in `tests/protocol/samples` |
+| `linux` | The build of `src/core` and its tests on Linux, and the container for it. No app yet: [the plan](../linux-spec.md). |
+| `tests` | Tests of the Windows app and `src/core`, and the protocol samples in `tests/protocol/samples` |
 | `mac/Tests` | Mac tests, the test receiver and the end-to-end run |
 | `scripts` | Build, measuring and the site |
 | `docs` | [Spec](../spec.md), [protocol](../protocol.md), [decisions](../adr), [history](../history.md) and these guides |
