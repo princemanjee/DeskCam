@@ -9,6 +9,7 @@
     "measure": "bun scripts/build.ts && bun scripts/measure.ts",
     "try:receive": "bun scripts/build.ts --try-receive",
     "try:send": "bun scripts/build.ts --try",
+    "site:art": "bun scripts/art.ts",
     "site:build": "bun scripts/pages.ts build",
     "site:serve": "bun scripts/pages.ts serve",
     "site:publish": "bun scripts/pages.ts publish"

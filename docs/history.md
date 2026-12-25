@@ -10,19 +10,21 @@ Everything was built on 23 and 24 December 2026, by agents, one for each Task. T
 
 **The first version had no reviewed plan.** It was built straight from one Task. The agent wrote the spec and ADR 1 itself and went on to build. The Tasks after it also hung in one *Default feature* and one *Default sprint*, so the features below were named afterwards.
 
+**The plan files were taken out of the history** before the repository was made public. The commits that only changed the plan are gone, and so are most merges, which had nothing else left to join. The numbers here are those of the history as it is now.
+
 ## Choose a commit
 
 | Feature | Task | Just before | Just after |
 | --- | --- | --- | --- |
 | [1. A window or monitor as a camera](#1-a-window-or-monitor-as-a-camera-on-windows) | T1 | `9bd2d52` (only a README) | `c4171f9` |
 | [2. Hide title bar](#2-hide-title-bar-on-windows) | T2 | `c4171f9` | `ed688e8` |
-| [3. Repository and site](#3-repository-and-site) | T4 | `2966629` | `14a24f8` |
-| [4. The Mac app](#4-the-mac-app) | T3, T5 | `8a0d48e` | `477c00f` |
-| [5. The protocol](#5-the-protocol-between-machines) | T6 | `2f09694` | `37fb7b8` |
-| [6. The Mac sends](#6-the-mac-sends) | T8 | `b81d8cc` | `3d0ae04` |
-| [7. The PC receives](#7-the-pc-receives) | T7 | `4c018eb` | `ba6e5c8` |
-| [8. The real link](#8-the-real-link) | T9 | `7b348c5` | `9be2dd8` |
-| | T10 | `e6f1006` | `78ed455` |
+| [3. Repository and site](#3-repository-and-site) | T4 | `ed688e8` | `0a61d3f` |
+| [4. The Mac app](#4-the-mac-app) | T3, T5 | `0a61d3f` | `477c00f` |
+| [5. The protocol](#5-the-protocol-between-machines) | T6 | `477c00f` | `4034015` |
+| [6. The Mac sends](#6-the-mac-sends) | T8 | `4034015` | `6e6e344` |
+| [7. The PC receives](#7-the-pc-receives) | T7 | `6e6e344` | `8575c2b` |
+| [8. The real link](#8-the-real-link) | T9 | `8575c2b` | `3f08586` |
+| | T10 | `3f08586` | `8110e83` |
 
 T1 is short for P1.SS1.SH1.T1, and so on. A commit "just after" also holds everything above it in the table.
 
@@ -64,7 +66,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 ## 1. A window or monitor as a camera, on Windows
 
-**Asked,** 23 December: "i want to create a mini app that will take a plain windows desktop windo or monitor and convert that to a "web cam" device that i can use on zoom discord etc, kinda like OBS without all the overhead and bloat of OBS".
+**Asked,** 23 December: "i want to create a mini app that will take a plain windows desktop windo or monitor and convert that to a "web cam" device that i can use" in call apps, "without all the overhead and bloat" of a large capture tool.
 
 **Built:** a tray app with a picker and a live preview. The chosen window or monitor is a camera named DeskCam, at 1280x720 or 1920x1080 and 30 frames a second. The app captures; a small DLL in Windows' camera service hands the frames out; shared memory joins the two.
 
@@ -78,7 +80,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Commits:** `a111014`, `e2df691`, `7ac90e4`, `7d90532`, `69cd072`, `c4171f9`. No merge commit: `main` moved forward to `c4171f9`.
 
-**Proven:** 24 tests and 4 end-to-end tests; the Windows Camera app, Chrome and ffmpeg showed the picture. The owner then answered "deskcam yes" about a call app.
+**Proven:** 24 tests and 4 end-to-end tests; the Windows Camera app, a browser and a separate video tool showed the picture. The owner then answered "deskcam yes" about a call app.
 
 **Known limits:** Windows 11 only. One administrator step for each machine. A change of size takes the camera out of a running call.
 
@@ -98,35 +100,35 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Commits:** `47b87ee`, `ed688e8`. No merge commit: `main` moved forward to `ed688e8`.
 
-**Proven:** every edge to the pixel on 7 monitors, no strip in about 900 frames of moving and resizing; Notepad, Chrome and Discord looked at.
+**Proven:** every edge to the pixel on 7 monitors, no strip in about 900 frames of moving and resizing; a text editor, a browser and a chat app looked at.
 
-**Known limits:** Task Manager and FleetCommand keep the lower part of their own bar. A maximised Notepad loses about 8 pixels. Real display scales other than 100 % were not tried.
+**Known limits:** A system tool that runs as administrator and one other app keep the lower part of their own bar. A maximised text editor loses about 8 pixels. Real display scales other than 100 % were not tried.
 
 **Fork before it** (`c4171f9`) to show whole windows or to crop in another way. **After it** (`ed688e8`) is the whole Windows app without the site, the Mac or the network.
 
 ## 3. Repository and site
 
-**Asked,** 23 December: "Yes private for now, add github pages as a capability".
+**Asked,** 23 December: "Yes private for now", with a web page as something the project can publish.
 
-**Built:** a private repository on GitHub (by the First Mate, no commit), a page in `site/`, and a script that lists what it would send and only pushes it with `--yes`.
+**Built:** a private repository online (made apart from the Task, no commit), a page in `site/`, and a script that lists what it would send and only pushes it with `--yes`.
 
-**Why this way:** the Task allowed no GitHub Actions, so the site is built here and pushed as a branch. The page claims only what verification.md shows. The scripts were named `pages:build` and `pages:publish`, and became `site:build` and `site:publish` in Task T6 (`9c338fe`), because FleetCommand asks to publish whenever it finds a `pages:publish` script.
+**Why this way:** the Task allowed no automatic builds at the host, so the site is built here and pushed as a branch. The page claims only what verification.md shows. The scripts were named `pages:build` and `pages:publish`, and became `site:build` and `site:publish` in Task T6 (`9c338fe`), because the tool that ran the Tasks asks to publish whenever it finds a `pages:publish` script.
 
 **Turned down:** a public repository, and keeping the code on one PC without a backup. Publishing: closed twice as "private for now".
 
 **Main files:** `site/index.html`, `scripts/pages.ts`, `scripts/pages.test.ts`, `docs/pages.md`
 
-**Commits:** `0a61d3f`, merge `14a24f8`. Later, in T6: `9c338fe`, `4034015`.
+**Commits:** `0a61d3f`. Later, in T6: `9c338fe`, `4034015`.
 
 **Proven:** 7 tests against a repository on disk. The list was looked at and nothing was sent.
 
 **Known limits:** Pages does not work for this repository while it is private on its plan ([pages.md](pages.md)). The page describes the Windows app only.
 
-**Rebuild:** `bun run pages:build` at `14a24f8`, `bun run site:build` from `37fb7b8` on, on any system. No other feature needs it.
+**Rebuild:** `bun run pages:build` at `0a61d3f`, `bun run site:build` from `9c338fe` on, on any system. No other feature needs it.
 
 ## 4. The Mac app
 
-**Asked,** 23 December: "i would like a mac version of this app", and after the design: "Build, no OBS".
+**Asked,** 23 December: "i would like a mac version of this app", and after the design: "Build", without the camera of another capture tool.
 
 **Designed first** (T3), together with the feed between machines. The design was accepted but never committed. ADR 2 to 5 hold its reasons.
 
@@ -135,7 +137,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 **Why this way:** [ADR 2](adr/0002-mac-app-without-permissions.md). The frames leave through one interface, `FrameSink`, because the Task wanted a sender and a camera to be added later.
 
 **Turned down:**
-- *Feeding the OBS camera that was installed.* The design advised it as the free way. The owner did not want OBS.
+- *Feeding the camera of another capture tool that was installed.* The design advised it as the free way. The owner did not want it.
 - *A camera named DeskCam.* It needs Apple's membership, 99 USD a year. The owner chose the free parts first.
 - *Measuring the title bar through Accessibility.* It was built (`317f7ff`) and replaced (`e73382f`), because it is a second, far-reaching permission.
 - *A certificate of our own.* Not needed, as macOS asked for no permission.
@@ -147,7 +149,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Proven:** 21 tests, the end-to-end run, and all steps by hand in the real app. By hand it was found that *Choose* opened the wrong panel while a window was shown; the capture now pauses for the picker.
 
-**Known limits:** Claude and Antigravity keep 12 to 16 points of their bar. A window without the three buttons keeps its bar. A Retina monitor, a second monitor and older versions of macOS were not tried.
+**Known limits:** Apps that place their own window buttons keep 12 to 16 points of their bar. A window without the three buttons keeps its bar. A Retina monitor, a second monitor and older versions of macOS were not tried.
 
 **Fork here** (`477c00f`) to add a camera extension or another use of the picture: write a `FrameSink`. This is the Mac app without any network code.
 
@@ -159,17 +161,17 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Why this way:** [ADR 3](adr/0003-h264-over-one-tailscale-connection.md) for the transport and its limits, [ADR 4](adr/0004-only-the-owners-machines.md) for who may connect, [ADR 5](adr/0005-two-apps-one-protocol.md) for samples in place of shared code.
 
-**Turned down:** NDI, WebRTC, SRT, and encryption of our own.
+**Turned down:** a commercial system for video over a network, two open ones, and encryption of our own. ADR 3 has the reasons.
 
 **Main files:** `docs/protocol.md`, `tests/protocol/generate.ts`, `tests/protocol/read.ts`, `tests/protocol/identity.ts`, `tests/protocol/protocol.test.ts`
 
-**Commits:** `be56d0c`, `4f8c0f6`, merge `37fb7b8`. The Task also renamed the site scripts (`9c338fe`) and gave their tests more time (`4034015`).
+**Commits:** `be56d0c`, `4f8c0f6`. The Task also renamed the site scripts (`9c338fe`) and gave their tests more time (`4034015`).
 
 **Proven:** the test reads all samples, and one changed bit in any of the 162 files makes it fail. The H.264 rules were held against real streams of four encoders on Windows.
 
 **Known limits:** what needs a clock or a live connection is not in the samples. Tagged, shared and foreign machines are samples made from Tailscale's source.
 
-**Fork here** (`37fb7b8`) to build either side anew, in another language or for another system. The document was changed later, by T8, T7 and T10; take `docs/protocol.md` from `78ed455` for the text that both apps follow.
+**Fork here** (`4034015`) to build either side anew, in another language or for another system. The document was changed later, by T8, T7 and T10; take `docs/protocol.md` from `8110e83` for the text that both apps follow.
 
 ## 6. The Mac sends
 
@@ -183,13 +185,13 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Main files:** `mac/Sources/DeskCamCore/FeedSender.swift`, `mac/Sources/DeskCamCore/FeedLink.swift`, `mac/Sources/DeskCamCore/H264Encoder.swift`, `mac/Sources/DeskCamCore/Tailnet.swift`, `mac/Sources/DeskCamApp/SendMenu.swift`, `mac/Tests/TestReceiver/TestReceiver.swift`
 
-**Commits:** `8281151`, `fbad3fe`, `3e70f29`, `274c9d9`, `6e6e344`, merges `2b44ee0` and `3d0ae04`.
+**Commits:** `8281151`, `fbad3fe`, `3e70f29`, `274c9d9`, `6e6e344`.
 
 **Proven:** 51 Swift tests, 27 end-to-end checks about sending, and by hand to a test receiver on the same Mac. Not yet to a second computer.
 
 **Known limits:** it offers Macs too, though none can receive.
 
-**Fork here** (`3d0ae04`) for a Mac that sends, with a PC that does not yet receive: to write another receiver. `bun run try:send` shows it on one Mac.
+**Fork here** (`6e6e344`) for a Mac that sends, with a PC that does not yet receive: to write another receiver. `bun run try:send` shows it on one Mac.
 
 ## 7. The PC receives
 
@@ -203,13 +205,13 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Main files:** `src/app/receiver.cpp`, `src/app/h264_decoder.cpp`, `src/app/tailscale.cpp`, `src/app/machines.cpp`, `src/app/question.cpp`, `src/core/feed_protocol.cpp`, `src/core/identity.cpp`, `tests/sender.cpp`, `tests/receiver_tests.cpp`
 
-**Commits:** `adcef5a`, `a667a60`, `f9df506`, `7c90cea`, `121fdf5`, `8575c2b`, merge `ba6e5c8`. `7c90cea` is a merge that also has work of its own: the replaced connection and `try:receive`.
+**Commits:** `adcef5a`, `a667a60`, `f9df506`, `7c90cea`, `121fdf5`, `8575c2b`. `7c90cea` is a merge that also has work of its own: the replaced connection and `try:receive`.
 
 **Proven:** all 41 bad samples refused, the real app tested with the test sender, then the real Mac: 30.0 pictures a second for a minute, the first one 0.2 s after *Allow*.
 
 **Known limits:** 17 % of one core at 1920x1080. Real sleep, a real relay and a foreign machine were not tried.
 
-**Fork here** (`ba6e5c8`) for the whole path from Mac to PC as first built. `deskcam_test_sender.exe` sends from Windows, but only a test picture.
+**Fork here** (`8575c2b`) for the whole path from Mac to PC as first built. `deskcam_test_sender.exe` sends from Windows, but only a test picture.
 
 ## 8. The real link
 
@@ -226,10 +228,10 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Main files:** `mac/Sources/DeskCamCore/BitRate.swift`, `mac/Sources/DeskCamCore/FeedSender.swift`, `mac/Tests/TestReceiver/Detour.swift`, `mac/Tests/e2e/busy.swift`, `scripts/measure.ts`, `tests/meter.cpp`
 
-**Commits:** T9: `7472bde`, `2f1785e`, `7be5558`, `78613f5`, merges `3f08586` and `9be2dd8`. T10: `9d31a4c`, `bffa60f`, `8110e83`, merges `b2c4e43`, `48fb3a1`, `f03b8b7` and `78ed455`.
+**Commits:** T9: `7472bde`, `2f1785e`, `7be5558`, `78613f5`, merge `3f08586`. T10: `9d31a4c`, `bffa60f`, `8110e83`.
 
 **Proven:** between the two real machines, 51 ms at 1280x720 and 56 ms at 1920x1080 from window to camera, with 29.7 and 29.4 new pictures a second. After a break of ten seconds the picture came back within 0.3 s of the network.
 
 **Known limits:** the break and the slow links were made by a program on the Mac. On a slow link the picture stands still for up to 0.7 s when everything changes.
 
-**Fork before T10** (`e6f1006`) to try another way of following a slow link. `78ed455` is the last change to the apps.
+**Fork before T10** (`3f08586`) to try another way of following a slow link. `8110e83` is the state after T10.
