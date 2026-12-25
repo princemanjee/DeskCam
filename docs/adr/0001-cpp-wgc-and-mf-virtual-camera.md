@@ -4,7 +4,7 @@ Status: accepted, 2026-12-23
 
 ## Decision
 
-1. **C++20 with C++/WinRT**, built with CMake and the Visual Studio 2022 Build Tools.
+1. **C++20 with C++/WinRT**, built with CMake and the C++ build tools for Windows, version 2022.
 2. **Windows.Graphics.Capture** for windows and monitors.
 3. **`MFCreateVirtualCamera`** (session lifetime, current user) with our own Media Foundation media source DLL. There is no DirectShow filter unless a target app is shown not to see this camera.
 4. The app sends finished **NV12 frames through shared memory** to the DLL.

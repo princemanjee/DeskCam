@@ -1,6 +1,6 @@
 # The downloads of 0.9.0-beta.1: Try it results, 2026-12-25
 
-Made with `bun run release` on the PC (Windows 11, build 26300) and on the Mac Studio (macOS 27.2.1), each from a clean checkout. `bun run check` passed in both checkouts. Nothing was published.
+Made with `bun run release` on the PC (Windows 11, build 26300) and on the Mac (M3 Ultra, macOS 27.2.1), each from a clean checkout. `bun run check` passed in both checkouts. Nothing was published.
 
 | Try it | Result | How it was shown |
 | --- | --- | --- |

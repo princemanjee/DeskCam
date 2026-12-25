@@ -11,7 +11,7 @@ svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well
 <text x="314" y="27" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">Receiver</text>
 <text x="180" y="73" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">HELLO</text>
 <path d="M54 82L306 82M306 82L299.4 86.5M306 82L299.4 77.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="180" y="100" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">after both asked Tailscale</text>
+<text x="180" y="100" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">after both checked who it is</text>
 <text x="180" y="131" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">WAIT</text>
 <path d="M306 140L54 140M54 140L60.6 135.5M54 140L60.6 144.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="180" y="158" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">only for a new machine</text>

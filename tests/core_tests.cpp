@@ -364,17 +364,18 @@ namespace {
 // tenth of a whole one for each step, beside what moves.
 struct MadeUpSender {
     static constexpr uint64_t kEach = 33'333;
-    explicit MadeUpSender(uint32_t bitRate, double finer = 0.1) : how(bitRate), finer_(finer) {}
+    explicit MadeUpSender(uint32_t bitRate, double finer = 0.1, int finestStill = Coarseness::kFinest)
+        : how(bitRate, false, finestStill), finer_(finer) {}
 
     static size_t Whole(int step) { return size_t(1'000'000 * std::pow(0.9, step - 13)); }
 
     // Frames of a picture of which this share moves. Returns the sizes.
-    std::vector<size_t> Send(int frames, double moving = 0.02, size_t most = 100'000)
+    std::vector<size_t> Send(int frames, double moving = 0.02, size_t most = 100'000, bool same = false)
     {
         std::vector<size_t> sizes;
         for (int i = 0; i < frames; ++i) {
             time += kEach;
-            how.Next(time, most);
+            how.Next(time, most, false, same);
             const int before = before_.value_or(how.Step());
             size_t size = size_t(double(Whole(how.Step())) * std::min(1.0, moving + finer_ * std::max(0, before - how.Step())));
             bool isKey = false;
@@ -429,6 +430,53 @@ TEST(a_picture_that_stands_still_gets_fine_step_by_step)
     MadeUpSender page(6'000'000, 0.02);
     page.Send(90, 0.0001);
     CHECK(page.how.IsAsFineAsItGets());
+}
+
+// The step that it says is for the next picture. While that one is finer than the last and not made yet, sending the
+// picture once more does gain something: a sender that stopped there would leave the last step out.
+TEST(a_picture_that_stands_still_is_not_as_fine_as_it_gets_before_its_finest_frame_is_made)
+{
+    MadeUpSender page(6'000'000, 0.02);
+    page.Send(1, 1);
+    int finest = Coarseness::kCoarsest, madeAt = Coarseness::kCoarsest;
+    for (int i = 0; i < 300 && !page.how.IsAsFineAsItGets(); ++i) {
+        madeAt = page.how.Step();
+        page.Send(1, 0.0001);
+        finest = std::min(finest, page.how.Step());
+    }
+    CHECK(page.how.IsAsFineAsItGets());
+    CHECK_EQ(finest, Coarseness::kFinest);
+    CHECK_EQ(madeAt, Coarseness::kFinest);
+}
+
+// The encoders of Windows leave a pixel of small text 0.8 of 255 from what was drawn at step 13. A picture that
+// is the same once more may get finer than that, where the sender says so, one step at a time; one that moves may
+// not, however little, and is back at 13 at once.
+TEST(a_picture_that_is_the_same_once_more_may_get_finer_than_one_that_moves)
+{
+    MadeUpSender page(10'000'000, 0.01, 8);
+    page.Send(1, 1);
+    const int first = page.madeAgain;
+    std::vector<int> steps;
+    std::vector<size_t> sizes;
+    for (int i = 0; i < 150; ++i) {
+        sizes.push_back(page.Send(1, 0.0001, 100'000, true)[0]);
+        steps.push_back(page.how.Step());
+    }
+    CHECK(page.how.IsAsFineAsItGets());
+    CHECK_EQ(page.how.Step(), 8);
+    CHECK_EQ(page.madeAgain, first); // None was made again, coarse.
+    CHECK(*std::max_element(sizes.begin(), sizes.end()) <= 150'000);
+    for (size_t i = 1; i < steps.size(); ++i) {
+        CHECK(steps[i] <= steps[i - 1]);
+        if (steps[i] < Coarseness::kFinest) CHECK(steps[i - 1] - steps[i] <= 1);
+    }
+    page.Send(1, 0.02);
+    CHECK_EQ(page.how.Step(), Coarseness::kFinest);
+    // And one in which next to nothing moves does not get there.
+    MadeUpSender moving(40'000'000, 0.01, 8);
+    moving.Send(300, 0.0001);
+    CHECK_EQ(moving.how.Step(), Coarseness::kFinest);
 }
 
 // On a slow link a frame may be small, and each step to a finer picture is a frame. The picture gets as fine as such

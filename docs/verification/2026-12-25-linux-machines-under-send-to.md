@@ -1,6 +1,6 @@
 # Linux machines under Send to: Try it results, 2026-12-25
 
-L2 of [linux-spec.md](../linux-spec.md). The Windows and Mac apps now list the owner's Linux machines. Done on the Mac Studio, with made-up answers from Tailscale, and on the Windows PC (Windows 11 build 26300) with the same stand-in.
+L2 of [linux-spec.md](../linux-spec.md). The Windows and Mac apps now list the owner's Linux machines. Done on the Mac (M3 Ultra), with made-up answers from the private network, and on the Windows PC (Windows 11 build 26300) with the same stand-in.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

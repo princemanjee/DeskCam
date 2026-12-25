@@ -18,22 +18,25 @@ public:
     static constexpr int kFinest = 13, kCoarsest = 51, kFirst = 34;
 
     // skippingGainsNothing: what is known of the encoder before it has made a frame; see SkippingGainsNothing().
-    explicit Coarseness(uint32_t bitRate, bool skippingGainsNothing = false) : bitRate_(bitRate), gainsNothing_(skippingGainsNothing) {}
+    // finestStill: the finest step of a picture that stands still. Finer than kFinest where the encoder's picture at
+    // kFinest is not yet what was drawn.
+    explicit Coarseness(uint32_t bitRate, bool skippingGainsNothing = false, int finestStill = kFinest)
+        : bitRate_(bitRate), finestStill_(finestStill), gainsNothing_(skippingGainsNothing) {}
 
     // Bits a second. May change at any time.
     void SetBitRate(uint32_t bits) { bitRate_ = bits; }
     // For the next picture.
     int Step() const { return step_; }
-    // Nothing is gained by sending a picture that stands still once more: it is at the finest step, or the next step
-    // would be a frame larger than one may be on this link.
+    // Nothing is gained by sending a picture that stands still once more: its last frame was at the finest step, or
+    // the next step would be a frame larger than one may be on this link.
     bool IsAsFineAsItGets() const;
     // After pictures that were skipped, the last frame cost what a whole new picture does: the encoder did not find
     // again what had moved. Then skipping makes the next frame large, and that one makes pictures wait again.
     bool SkippingGainsNothing() const { return gainsNothing_; }
 
     // Call before a picture is encoded; Step() is then for it. most: bytes that its frame may have. coarsest: too
-    // much waits on the link, and this picture is as coarse as it gets.
-    void Next(uint64_t microseconds, size_t most, bool coarsest = false);
+    // much waits on the link, and this picture is as coarse as it gets. same: it is the picture before, once more.
+    void Next(uint64_t microseconds, size_t most, bool coarsest = false, bool same = false);
     // The frame is larger than it may be. True: the same picture is to be encoded again, as a key frame, at what
     // Step() is now. tries: how often this picture was encoded again already.
     bool Again(size_t size, bool isKey, size_t most, int tries);
@@ -45,6 +48,7 @@ private:
     double Room(bool still) const;
 
     uint32_t bitRate_;
+    const int finestStill_;
     int step_ = kFirst;
     double owed_ = 0;        // Bytes that the frames are ahead of the bit rate.
     uint64_t last_ = 0;      // The time of the frame before.
@@ -56,6 +60,7 @@ private:
     double keyFrame_ = 0;    // Bytes of the last key frame,
     int keyFrameAt_ = 0;     // at this step. Not forgotten.
     int skipped_ = 0;        // Pictures that were skipped before this one.
+    bool same_ = false;      // This picture is the one before, once more.
     bool gainsNothing_;
 };
 

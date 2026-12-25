@@ -347,6 +347,52 @@ TEST(no_frame_is_larger_than_it_may_be_and_the_picture_gets_fine_again)
     }
 }
 
+// A page of small text comes and then stands still, on a fast link: a frame may have 100 KB, as the sender says
+// then. The new page is coarse at first. The sender goes on with a picture that stands still until it is as fine as
+// it gets, so that is how long this goes on here too. Within 3 seconds a pixel is less than half a step of 255 from
+// what was drawn.
+TEST(a_page_that_stands_still_is_fine_within_three_seconds)
+{
+    constexpr size_t kMost = 100'000;
+    const auto pages = TextPages(k1080);
+    const size_t count = size_t(k1080.width) * k1080.height;
+    double slowest = 0;
+    int unfinished = 0;
+    size_t tooLarge = 0;
+    for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software }) {
+        H264Encoder encoder(k1080, 10'000'000, kind);
+        H264Decoder decoder(k1080);
+        std::vector<uint8_t> nv12;
+        double fineAt = -1, doneAt = -1, after = 0, last = 0;
+        size_t all = 0, largest = 0;
+        for (uint64_t frame = 0; frame < 30 + 300 && doneAt < 0; ++frame) {
+            const auto& drawn = pages[frame < 30 ? 0 : 1];
+            bool key = frame == 0;
+            const Bytes data = encoder.Encode(drawn, 1'000'000'000'000 + frame * 33'333, key, kMost, false, frame > 30);
+            CHECK(decoder.Decode(data, frame * 33'333, nv12) || WaitFor([&] { return decoder.TakeLate(nv12); }));
+            if (frame < 30) continue;
+            all += data.size();
+            largest = std::max(largest, data.size());
+            double sum = 0;
+            for (size_t i = 0; i < count; i += 7) sum += std::abs(drawn[i] - nv12[i]);
+            last = sum / double(count / 7);
+            const double seconds = double(frame - 29) / 30;
+            if (fineAt < 0 && last < 0.5) fineAt = seconds;
+            if (frame == 59) after = last;
+            if (frame > 60 && encoder.IsAsFineAsItGets()) doneAt = seconds;
+        }
+        std::printf("      %s: a pixel is off by %.1f after 1 second, and by less than 0.5 after %.1f s; as fine as it gets after %.1f s, "
+                    "off by %.2f, %zu KB in all, the largest frame %zu KB\n",
+            winrt::to_string(encoder.Name()).c_str(), after, fineAt, doneAt, last, all / 1024, largest / 1024);
+        slowest = std::max(slowest, fineAt < 0 ? 99 : fineAt);
+        unfinished += doneAt < 0;
+        tooLarge = std::max(tooLarge, largest);
+    }
+    CHECK(slowest <= 3);
+    CHECK_EQ(unfinished, 0);
+    CHECK(tooLarge <= kMost * 3 / 2 + 1000);
+}
+
 // Small text that scrolls up 6 lines of pixels with every picture. The encoder of Windows looks for what moved only
 // close by: after 5 pictures that were skipped its frame costs what a whole new picture does. The sender counts on
 // that, and does not skip with it: a picture that is as coarse as it gets is a small frame instead. What the encoder

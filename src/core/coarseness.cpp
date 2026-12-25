@@ -19,7 +19,11 @@ constexpr double kFound = 0.3;        // and one that costs less found it.
 int Steps(double times) { return int(std::ceil(std::log(times) / -std::log(kSmallerByStep))); }
 }
 
-bool Coarseness::IsAsFineAsItGets() const { return step_ <= kFinest || (whole_ > 0 && Whole(step_ - 1) / 10 > Room(true)); }
+// Not while the next picture is finer than the last: that frame is still to be made.
+bool Coarseness::IsAsFineAsItGets() const
+{
+    return finer_ == 0 && (step_ <= finestStill_ || (whole_ > 0 && Whole(step_ - 1) / 10 > Room(true)));
+}
 
 // Bytes that a frame may have which makes the picture finer. Nobody waits for the next picture of one that stands
 // still, so there it may be half as large again as other frames, which is what the link carries in 0.3 seconds: a
@@ -33,9 +37,9 @@ double Coarseness::Room(bool still) const
 // What a picture in which everything is new would cost at this step. 0: not known.
 double Coarseness::Whole(int step) const { return whole_ * std::pow(kSmallerByStep, step - wholeAt_); }
 
-void Coarseness::Next(uint64_t microseconds, size_t most, bool coarsest)
+void Coarseness::Next(uint64_t microseconds, size_t most, bool coarsest, bool same)
 {
-    most_ = most;
+    most_ = most, same_ = same;
     if (coarsest) step_ = kCoarsest, finer_ = 0;
     passed_ = last_ && microseconds > last_ ? std::min(double(microseconds - last_) / 1e6, 1.0) : 0;
     last_ = microseconds;
@@ -101,18 +105,22 @@ void Coarseness::Made(size_t bytes, bool isKey)
     owed_ = std::max(0.0, owed_ - second * passed_) + size;
     const bool wasFiner = finer_ > 0;
     finer_ = 0;
+    // Only a picture that is the same once more gets finer than a moving one may be.
+    const int finest = same_ ? std::min(finestStill_, kFinest) : kFinest;
     if (owed_ > ahead && size > each && !wasFiner) step_ += owed_ > 2 * ahead ? 2 : 1;
     else if (owed_ < ahead / 4) {
-        // Nearly nothing moves: nobody waits for the next picture, so the frame may be larger and it goes faster.
-        const bool still = size < each / 4;
-        for (const int steps : { still ? 3 : 1, 1 }) {
-            if (step_ - steps < kFinest || Whole(step_ - steps) * steps / 10 > Room(still)) continue;
+        // Nobody waits for the next picture of one that stands still, so the frame may be larger and it goes faster.
+        // Below the finest step of a moving picture it is one step at a time: three do not cost three times as much
+        // there, so what a whole picture costs would be taken for less than it is.
+        const bool small = size < each / 4;
+        for (const int steps : { small && step_ - 3 >= kFinest ? 3 : 1, 1 }) {
+            if (step_ - steps < finest || Whole(step_ - steps) * steps / 10 > Room(small || same_)) continue;
             finer_ = steps;
             break;
         }
         step_ -= finer_;
     }
-    step_ = std::clamp(step_, kFinest, kCoarsest);
+    step_ = std::clamp(step_, finest, kCoarsest);
 }
 
 }

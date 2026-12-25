@@ -9,6 +9,7 @@ What DeskCam does, how to use it, and where it stops. If you have not started it
 - [What DeskCam is](#what-deskcam-is)
 - [On Windows](#on-windows)
 - [On the Mac](#on-the-mac)
+- [On Linux](#on-linux)
 - [Between your computers](#between-your-computers)
 - [When something is wrong](#when-something-is-wrong)
 - [What has not been tried yet](#what-has-not-been-tried-yet)
@@ -19,15 +20,18 @@ DeskCam shows **one window, one monitor or one camera** of your computer as a we
 
 It has no sound, effects, overlays, scenes, recording or streaming, and it shows one source at a time. Choose your microphone in the call app, as you always do.
 
-| | Windows 11 | Mac |
-| --- | --- | --- |
-| Pick a window or monitor | Yes | Yes |
-| Pick a camera of this computer | Yes | Yes |
-| Camera for call apps | Yes | **No** |
-| Hide title bar | Yes | Yes |
-| 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes |
-| Send to another computer of yours | Yes | Yes |
-| Receive from another computer of yours | Yes, as the camera | Yes, in the preview |
+| | Windows 11 | Mac | Linux |
+| --- | --- | --- | --- |
+| Pick a window or monitor | Yes | Yes | Yes |
+| Pick a camera of this computer | Yes | Yes | Yes |
+| Camera for call apps | Yes | **No** | Yes |
+| Hide title bar | Yes | Yes | On X11 only |
+| 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes | Yes |
+| Send to another computer of yours | Yes | Yes | Yes |
+| Receive from another computer of yours | Yes, as the camera | Yes, in the preview | Yes, as the camera |
+| Download | Yes | Yes | **Not yet** |
+
+**The Linux app has no download yet, and it has never run on a real Linux computer.** It was tried in virtual machines and containers: see [what has not been tried yet](#what-has-not-been-tried-yet).
 
 ## On Windows
 
@@ -66,7 +70,7 @@ This is a drawing. The grey line at the top names your own window, monitor or ca
 | **Resolution** | 1280 x 720 (the default) or 1920 x 1080 |
 | **Hide title bar** | Leaves the title bar out of the picture: [see below](#hide-title-bar) |
 | **Send to** | Sends the picture to another computer of yours: [see below](#between-your-computers). While it is on, **Stop sending** is here instead, and the icon is orange with an arrow. |
-| **Receive from my machines** | Shows the picture that another computer of yours sends, a PC or a Mac: [see below](#between-your-computers) |
+| **Receive from my machines** | Shows the picture that another computer of yours sends: [see below](#between-your-computers) |
 | **Allowed machines** | The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one. |
 | **About DeskCam** | Says what DeskCam is and which version you have, with a link to its page |
 | **Quit** | Ends DeskCam. The camera is gone. |
@@ -113,7 +117,7 @@ DeskCam is a camera icon in the menu bar. It has no icon in the Dock.
 
 ### Pick a source on the Mac
 
-Choose **Choose window or monitor...**. Apple's own picker opens. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
+Choose **Choose window or monitor...**. The picker of macOS opens. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
 
 ![The real preview window of DeskCam on a Mac, showing a test window.](../../site/img/mac-preview.webp)
 
@@ -160,7 +164,7 @@ This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 
 ### Receive on the Mac
 
-Both computers need [Tailscale](https://tailscale.com/download), signed in as the same user.
+Both computers must be in the same private network, signed in as the same user. **Send to** names the program for it when it is not running.
 
 1. Turn on **Receive from my machines**. The preview opens and says that it waits.
 2. On the other computer, choose this Mac under **Send to**.
@@ -173,21 +177,79 @@ The preview shows the picture. Make it as large as you like, or press its green 
 - When the picture ends, the preview is black and says why.
 - Receive is off every time DeskCam starts. [Who can send to you](#who-can-send-to-you) is the same as on the PC.
 
+## On Linux
+
+DeskCam for Linux is a camera for call apps, as on Windows. It is for Ubuntu 26.04 with GNOME, KDE Plasma or Xfce. There is no download yet: [how to build and install it](install.md#linux).
+
+Start **DeskCam** from your list of apps. A window opens with a line that says what is shown, a preview, and two buttons: **Choose window or monitor...** and **Menu**. The DeskCam icon in the tray has the same menu.
+
+- **Closing the window leaves DeskCam in the tray.** Start it again, or choose **Show preview**, and the window is back. On a desktop without a tray, closing the window ends DeskCam.
+- **The camera DeskCam is there from the start,** and black until you pick something.
+
+### Pick a source on Linux
+
+Choose **Choose window or monitor...**. What opens depends on the desktop:
+
+| Desktop | What opens |
+| --- | --- |
+| GNOME and KDE Plasma (Wayland) | The desktop's own dialog. On GNOME, pick a window or a monitor and press **Share**. On Plasma, click it. DeskCam does not learn which one it is, so the menu says *Showing a window* or *Showing a monitor*. |
+| Xfce (X11) | DeskCam's own list with a preview, monitors first. Press **Use this source**. |
+
+If you cancel, DeskCam goes on with the source it had. It does not remember the source after a restart.
+
+### Choose a camera on Linux
+
+Open **Choose camera** and click a camera. DeskCam's window opens and shows it.
+
+- **The camera is on only while its picture is needed:** while DeskCam's window is open and not minimised, while an app uses DeskCam, or while a computer that you send to uses the picture. It goes off about 2 seconds after that.
+- The picture is not mirrored, and one with another shape is shown whole, with black bars.
+- If you unplug it, or it gives no picture for 5 seconds, the picture turns black and the menu says so. Plugging it in again does not bring it back: choose it again.
+
+### The Linux menu
+
+![A drawing of the menu on Linux. Its lines are in the table below. Choose camera opens a list of the cameras of this computer. Resolution opens a choice of 1280 x 720 and 1920 x 1080. Send to opens a list of your other computers, with the offline ones in grey. Allowed machines opens a list to remove a machine from.](../../site/img/diagrams/menu-linux.svg)
+
+This is a drawing of the menu on X11.
+
+| Item | What it does |
+| --- | --- |
+| The grey lines at the top | What is shown now, or why the picture is black |
+| **Choose window or monitor...** | Picks another window or monitor |
+| **Choose camera** | Shows a camera of this computer: [see above](#choose-a-camera-on-linux) |
+| **Show preview** | Opens the window of DeskCam |
+| **Stop camera** / **Start camera** | Takes the camera away from call apps, or brings it back with the same source |
+| **Resolution** | 1280 x 720 (the default) or 1920 x 1080. While an app uses the camera, the change waits until it stops. |
+| **Hide title bar** | On X11: leaves the title bar out of the picture. On Wayland it is grey. |
+| **Send to** | Sends the picture to another computer of yours: [see below](#between-your-computers). While it is on, **Stop sending** is here instead, and the icon has an arrow. |
+| **Receive from my machines** | Shows the picture that another computer of yours sends, in the camera: [see below](#between-your-computers) |
+| **Allowed machines** | The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one. |
+| **About DeskCam** | Says what DeskCam is and which version you have, with a link to its page |
+| **Quit** | Ends DeskCam. The camera is gone. |
+
+### Good to know on Linux
+
+- **On Wayland the title bar stays in the picture.** The desktop does not tell DeskCam where it ends. So GNOME and Plasma always show it.
+- **On X11, an app that draws its own title bar keeps it,** also with **Hide title bar** on. Ordinary windows are cut to their content exactly.
+- **A minimised window keeps its last picture.** A closed one turns black, and DeskCam asks for another source.
+- **One app at a time can use the camera.** The second one is refused.
+- An app that takes its cameras from PipeWire, and not from the system directly, may not list DeskCam.
+
 ## Between your computers
 
-Every computer that runs DeskCam can send its picture to your others and show theirs: PC to PC, PC to Mac, Mac to PC and Mac to Mac. The steps are the same each way. Only the place where you see the picture differs:
+Every computer that runs DeskCam can send its picture to your others and show theirs, whether it runs Windows, macOS or Linux. The steps are the same each way. Only the place where you see the picture differs:
 
 | The computer that receives | Where the picture is |
 | --- | --- |
 | A Windows PC | In the camera **DeskCam**, so in your call app |
+| A Linux computer | In the camera **DeskCam**, and in DeskCam's window |
 | A Mac | In [the preview](#receive-on-the-mac). Call apps on the Mac do not list it. |
 
-![The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On the PC that receives: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it.](../../site/img/diagrams/mac-to-pc.svg)
+![The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over a private network, encrypted. On the computer that receives, here one with Windows or Linux: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it.](../../site/img/diagrams/mac-to-pc.svg)
 
 You need:
 
 - DeskCam on both, [installed](install.md) and started
-- [Tailscale](https://tailscale.com/download) on both, signed in as the same user. It connects your own computers and encrypts what goes between them.
+- The same private network on both, signed in as the same user. **Send to** names the program for it when it is not running. It connects your own computers and encrypts what goes between them.
 
 ### Do it
 
@@ -195,9 +257,9 @@ You need:
 2. **On the computer that sends,** pick a window, a monitor or a camera.
 3. **On the computer that sends,** open **Send to** in the DeskCam menu and choose the other one. A computer that is offline is grey.
 4. **On the computer that receives,** the first time only, DeskCam asks whether the other one may send its picture. Press **Allow**.
-5. **If a PC receives,** choose the camera **DeskCam** in the call app, as always. On a Mac, look at the preview.
+5. **If a PC or a Linux computer receives,** choose the camera **DeskCam** in the call app, as always. On a Mac, look at the preview.
 
-To end it, choose **Stop sending** on the one, or turn off **Receive from my machines** on the other. A PC then goes back to the source you had chosen on it, if there was one.
+To end it, choose **Stop sending** on the one, or turn off **Receive from my machines** on the other. A PC or a Linux computer then goes back to the source you had chosen on it, if there was one.
 
 You can choose another source while you send. The connection stays.
 
@@ -205,12 +267,12 @@ You can choose another source while you send. The connection stays.
 
 One computer can send and receive at the same time. It always sends its own source, never the picture that it receives, so no picture goes round in a loop.
 
-A PC's camera shows one thing at a time: choosing a source on the PC turns Receive off, unless that PC is sending.
+The camera shows one thing at a time: on a PC or a Linux computer, choosing a source turns Receive off, unless that computer is sending.
 
 ### Who can send to you
 
 - **Both switches are off every time DeskCam starts.** While Receive is off, nothing listens.
-- DeskCam asks Tailscale who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.
+- DeskCam asks the private network who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.
 - A new machine of yours needs your **Allow** once. If you refuse it, you are not asked again until you next turn Receive on.
 - To take a machine off the list, open **Allowed machines** and choose it.
 
@@ -218,7 +280,7 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 
 ### What to expect
 
-- **The computer that receives sets the size** of the picture. The other one records for it only while the picture is used: while an app uses the PC's camera, or while the Mac's preview is open.
+- **The computer that receives sets the size** of the picture. The other one records for it only while the picture is used: while an app uses the camera DeskCam, or while the preview on a Mac or the window on Linux is open.
 - **The delay is short on a direct connection.** I sent a busy window at 1280 x 720 for a minute each way:
 
   | From | To | New pictures a second | Delay, in the middle |
@@ -229,8 +291,11 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
   | That other PC | the first one, over the internet | 29 | 72 ms |
 
   Your network will differ.
+
+  Linux ran in a container on the Mac, not on a computer of its own, and in no private network. A minute each way at 1280 x 720 gave 29 to 30 new pictures a second and 30 to 59 ms with that Mac, and 27 to 29 a second and 65 to 68 ms with a Windows laptop over the internet. At 1920 x 1080, sending to that laptop fell up to 2 seconds behind once. The cause was the way in which the test passed the picture on.
+- **Between a Mac and Linux, build both from the same source.** The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux.
 - **Direct or relayed:** the menu says which one you have. Relayed is slower.
-- **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, a Mac sends the new picture coarse at first, and it gets sharp in a second or two. From a Windows PC it may stand still for a moment instead.
+- **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, the new picture is coarse at first, and it gets sharp in a second or two. The apps of 0.9.0-beta.1, which has none for Linux yet, may let it stand still for a moment instead, and can be more than a second late when the network gets slow: the correction came after that release.
 - **When the connection is lost,** the last picture stays for about 6 seconds, then it is black. The computer that sends tries again until you stop it, and the picture comes back by itself.
 - **If DeskCam stops sending by itself,** the menu says why: *Not sending: ...*
 
@@ -250,27 +315,41 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 | DeskCam asks for the setup again | Its camera file has changed, normally after an update. Allow it. |
 | A strip of title bar stays, or content is missing at the top | Read the limits of [Hide title bar](#hide-title-bar), or turn it off. |
 
+### On Linux itself
+
+| What you see | What to do |
+| --- | --- |
+| *The DeskCam camera is not installed* | Run the command that DeskCam names, and restart the computer. |
+| *Another program uses the camera module of this computer* | Another program has set up the module for a camera of its own. DeskCam changes nothing there. Remove that setup, or go without DeskCam's camera: the preview, sending and receiving still work. |
+| The call app does not list DeskCam | Open the DeskCam menu. If it says **Start camera**, choose it. Then reopen the camera menu of the call app, or restart the app. |
+| The call app cannot open the camera | Another app may be using it. Close that one and try again. |
+| *The camera changes to ... when the app stops using it* | Nothing is wrong. Stop the camera in the call app for a moment, and the new size is there. |
+| *The camera gives no picture* | Close the other app that uses this camera, and choose the camera again. |
+| Nothing happens after **Share** | Wait. In two test runs on GNOME the desktop's own dialog got stuck, and the picture came more than a minute late. DeskCam cannot prevent it. |
+
 ### Between two computers
 
 | What you see | What to do |
 | --- | --- |
-| **Send to** says *Tailscale is not running* | Start Tailscale on this computer and sign in. |
-| **Send to** says *No other computer of yours in Tailscale* | Sign in to Tailscale on the other computer as the same user. |
-| The menu says *Cannot receive now* | Read the line below it. Tailscale may not be running here, or another program uses the port, such as a second DeskCam. |
+| **Send to** says that a program *is not running* | That program is your private network. Install or start it on this computer, and sign in. |
+| **Send to** says *No other computer of yours* | Sign in to the private network on the other computer as the same user. |
+| The menu says *Cannot receive now* | Read the line below it. The private network may not be running here, or another program uses the port, such as a second DeskCam. |
 | The menu says that the other computer refused, is off or does not have Receive on | Turn on **Receive from my machines** on the other computer and choose it under **Send to** again. If it is a PC and Receive is on already, Windows Firewall may be blocking DeskCam there: check whether you once declined when it asked. |
-| *Waiting until ... allows this Mac* or *this PC* | Press **Allow** on the other computer. The question waits for two minutes. |
-| *Connected to ..., its camera is not in use* | Nothing is wrong. Open the camera in an app on that PC, or the preview on that Mac. |
+| *Waiting until ... allows this Mac*, *this PC* or *this computer* | Press **Allow** on the other computer. The question waits for two minutes. |
+| *Connected to ..., its camera is not in use* | Nothing is wrong. Open the camera in an app there, or the preview on a Mac. |
 
-Still stuck? [Open an issue](https://github.com/princemanjee/DeskCam/issues). Tell me your version of Windows or macOS, what you did, and what the DeskCam menu says.
+Still stuck? [Open an issue](https://github.com/princemanjee/DeskCam/issues). Tell me your version of Windows, macOS or Linux, what you did, and what the DeskCam menu says.
 
 ## What has not been tried yet
 
 I would rather tell you here than have you find out in a call:
 
-- **Call apps:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
+- **Call apps on Windows:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
 - **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
 - **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
-- **A camera as the source, on Windows and on the Mac:** a real camera, and what each system says when it does not allow it. So far only cameras made by the tests.
-- **Between machines:** Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
+- **Linux:** GNOME and Plasma on x86-64: both were tested on ARM only. A real Linux computer, its Secure Boot, an update of its kernel, real sleep, and what DeskCam costs in processor time. Also a call made by a person: the test calls in two browsers and a call app were made by a program, on an ARM processor. The package for x86-64 was a camera on a computer made of software and was used on an Xfce desktop, but never both at once.
+- **Linux in a real private network.** The network's answers were made up. Linux to Linux ran between two copies on one computer.
+- **A camera as the source, on Windows, the Mac and Linux:** a real camera, and what each system says when it does not allow it. So far only cameras made by the tests.
+- **Between machines:** Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another user of the private network. The last one is tested only with made-up answers.
 
 What was tested, and how, is in [verification.md](../verification.md). Every open point is in [unfinished.md](../unfinished.md).

@@ -72,7 +72,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 | Item | Work | Commit |
 | --- | --- | --- |
 | T6.W1 | `docs/protocol.md`, the samples, their generator and test; README and site say that the camera was seen in a call app | `be56d0c` |
-| T6.W2 | What a renamed Tailscale field would do; Try it results | `4f8c0f6` |
+| T6.W2 | What a renamed field in the private network's answer would do; Try it results | `4f8c0f6` |
 | T6.W3 | `pages:build` and `pages:publish` become `site:build` and `site:publish` | `9c338fe` |
 | T6.W4 | More time for the tests of the site | `4034015` |
 

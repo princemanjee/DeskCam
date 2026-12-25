@@ -40,7 +40,8 @@ public:
     // is a key frame that nobody asked for. Only the coarsest picture there is may still be larger, and any frame
     // of an encoder that does not say how coarse its pictures are.
     // `coarsest`: too much waits on the link, and this picture is to cost as little as it can.
-    Bytes Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key, size_t most = SIZE_MAX, bool coarsest = false);
+    // `same`: it is the picture before, once more. Only such a one gets as fine as the encoder can make it.
+    Bytes Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key, size_t most = SIZE_MAX, bool coarsest = false, bool same = false);
 
     // May change at any time. The next frame may then be a key frame.
     void SetBitRate(uint32_t bits);

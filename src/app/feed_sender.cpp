@@ -468,7 +468,7 @@ void FeedSender::Picture()
     try {
         // No frame is larger than the link carries in a fifth of a second: a larger one makes the picture late by
         // itself, however empty the link is.
-        data = encoder_->Encode(nv12_, lastTime_, key, encoder_->SaysHowCoarse() ? size_t(rate_.LargestFrame()) : SIZE_MAX, coarsest);
+        data = encoder_->Encode(nv12_, lastTime_, key, encoder_->SaysHowCoarse() ? size_t(rate_.LargestFrame()) : SIZE_MAX, coarsest, repeats_ > 0);
     } catch (const winrt::hresult_error&) {
         return EncoderFailed();
     }

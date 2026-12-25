@@ -61,7 +61,7 @@ const onePcNarrow = picture(320, 376,
   ...onePc.map((n, i) => stop(30, 8 + i * 98, 260, 66, n)),
   ...[0, 1, 2].map((i) => arrow(160, 79 + i * 98, 160, 101 + i * 98)));
 
-// How the picture travels, from one computer to a PC
+// How the picture travels, from one computer to another that is a camera: one with Windows or Linux
 const mac: Node[] = [
   { name: "Your window", about: "the one you pick" },
   { name: "DeskCam", about: "sends the picture" },
@@ -75,10 +75,11 @@ const macToPcWide = picture(880, 156,
   group(0, 4, 316, 148, "The computer that sends"),
   ...mac.map((n, i) => stop(14 + i * 156, 50, 132, 84, n)),
   arrow(149, 92, 167, 92),
-  text(361, 78, "Tailscale", { size: 15, weight: 700, at: "middle" }),
+  text(361, 60, "Private", { size: 15, weight: 700, at: "middle" }),
+  text(361, 78, "network", { size: 15, weight: 700, at: "middle" }),
   arrow(322, 92, 400, 92),
   text(361, 114, "encrypted", { size: 14, fill: "quiet", at: "middle" }),
-  group(406, 4, 474, 148, "The PC that receives"),
+  group(406, 4, 474, 148, "The computer that receives"),
   ...pc.map((n, i) => stop(420 + i * 157, 50, 132, 84, n)),
   arrow(555, 92, 574, 92),
   arrow(712, 92, 731, 92));
@@ -87,9 +88,9 @@ const macToPcNarrow = picture(320, 568,
   ...mac.map((n, i) => stop(30, 42 + i * 88, 260, 64, n)),
   arrow(160, 109, 160, 127),
   arrow(160, 218, 160, 262),
-  text(174, 236, "Tailscale", { size: 15, weight: 700 }),
+  text(174, 236, "Private network", { size: 15, weight: 700 }),
   text(174, 254, "encrypted", { size: 14, fill: "quiet" }),
-  group(0, 268, 320, 300, "The PC that receives"),
+  group(0, 268, 320, 300, "The computer that receives"),
   ...pc.map((n, i) => stop(30, 310 + i * 88, 260, 64, n)),
   arrow(160, 377, 160, 395),
   arrow(160, 465, 160, 483));
@@ -138,7 +139,7 @@ const codeNarrow = picture(320, 720,
 
 // The feed protocol, in order: docs/protocol.md, section 4
 const messages: { words: string; about: string; from: "sender" | "receiver" | "both" }[] = [
-  { words: "HELLO", about: "after both asked Tailscale", from: "sender" },
+  { words: "HELLO", about: "after both checked who it is", from: "sender" },
   { words: "WAIT", about: "only for a new machine", from: "receiver" },
   { words: "WELCOME", about: "the sender is let in", from: "receiver" },
   { words: "CAMERA", about: "the size, and if it is in use", from: "receiver" },
@@ -160,7 +161,7 @@ const protocol = picture(360, end + 4,
     return [text(180, y - 9, words, { weight: 700, size: 15, at: "middle" }), line, text(180, y + 18, about, { size: 14, fill: "quiet", at: "middle" })];
   }));
 
-// The menus. The words are those in src/app/main.cpp and mac/Sources/DeskCamApp.
+// The menus. The words are those in src/app/main.cpp, mac/Sources/DeskCamApp and linux/src/menu.cpp.
 type Item = { words: string; grey?: boolean; tick?: boolean; more?: boolean; bold?: boolean } | "line";
 function menu(x: number, y: number, w: number, items: Item[]) {
   const parts: string[] = [];
@@ -218,6 +219,24 @@ const macItems: Item[] = [
   { words: "About DeskCam" },
   { words: "Quit DeskCam" },
 ];
+// On X11. On Wayland, "Hide title bar" is grey.
+const linuxItems: Item[] = [
+  { words: "Showing a window", grey: true },
+  "line",
+  { words: "Choose window or monitor..." },
+  { words: "Choose camera", more: true },
+  { words: "Show preview" },
+  { words: "Stop camera" },
+  { words: "Resolution", more: true },
+  { words: "Hide title bar", tick: true },
+  "line",
+  { words: "Send to", more: true },
+  { words: "Receive from my machines" },
+  { words: "Allowed machines", more: true },
+  "line",
+  { words: "About DeskCam" },
+  { words: "Quit" },
+];
 /** The menu with what opens beside some of its lines, and the menu by itself. */
 function menus(items: Item[], beside: { line: number; items: Item[]; up?: number }[]) {
   const main = menu(2, 2, 296, items);
@@ -236,6 +255,12 @@ const [menuMac, menuMacNarrow] = menus(macItems, [
   { line: 3, items: [{ words: "Built-in camera" }, { words: "My other camera" }] },
   { line: 7, items: [{ words: "my-pc" }, { words: "my-laptop (offline)", grey: true }] },
   { line: 10, up: -14, items: [{ words: "Remove my-pc" }] },
+]);
+const [menuLinux, menuLinuxNarrow] = menus(linuxItems, [
+  { line: 3, up: 32, items: [{ words: "Built-in camera" }, { words: "My other camera" }] },
+  { line: 6, up: 24, items: [{ words: "1280 x 720", tick: true }, { words: "1920 x 1080" }] },
+  { line: 9, up: 10, items: [{ words: "my-pc" }, { words: "my-mac (offline)", grey: true }] },
+  { line: 11, up: -14, items: [{ words: "Remove my-pc" }] },
 ]);
 
 // The three steps of the product page. The words beside them say it all, so these have hardly any.
@@ -290,6 +315,8 @@ export const diagrams: Record<string, string> = {
   "menu-pc-narrow": menuPcNarrow,
   "menu-mac": menuMac,
   "menu-mac-narrow": menuMacNarrow,
+  "menu-linux": menuLinux,
+  "menu-linux-narrow": menuLinuxNarrow,
   "step-pick": pick,
   "step-choose": choose,
   "step-change": change,

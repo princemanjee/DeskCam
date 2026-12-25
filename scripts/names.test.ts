@@ -1,6 +1,6 @@
 // README.md, docs/ and site/ name no other product. Say what kind of program it is: "a call app", "a browser",
-// "another capture tool". Named only where a reader must install or run it: Windows, macOS, the build tools
-// and Tailscale.
+// "another capture tool", "a container", "a virtual machine", "a private network". Named only: the systems that
+// DeskCam runs on, and the free tools that must be installed or typed to build it.
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -23,6 +23,13 @@ const names = [
   // AI tools, and the tool that runs the Tasks
   "FleetCommand", "fleetctl", "Claude", "Anthropic", "Antigravity", "OpenAI", "ChatGPT", "Codex", "Gemini",
   "Copilot", "OpenCode",
+  // networks between computers
+  "Tailscale", "Tailscale[A-Za-z]+", "tailnet", "ZeroTier", "WireGuard",
+  // containers, virtual machines and paid build tools
+  "Docker", "Podman", "OrbStack", "Colima", "Lima", "Parallels", "VMware", "VirtualBox", "QEMU", "UTM", "Hyper-V",
+  "Visual Studio", "VisualStudio", "Homebrew",
+  // who makes them, and which model: say the Mac, macOS, a browser. The site needs the word apple-touch-icon.
+  "Apple(?!-touch-icon)", "Mac Studio", "MacBook", "iPhone", "Mozilla",
   // remote desktop apps
   "RustDesk", "TeamViewer", "AnyDesk", "Parsec", "Splashtop", "Moonlight",
 ];
@@ -49,7 +56,8 @@ function textFiles(): string[] {
 test("README.md, docs/ and site/ name no other product", () => {
   const files = textFiles();
   expect(files.length).toBeGreaterThan(10);
-  const found = files.flatMap((file) => namesIn(readFileSync(join(root, file), "utf8")).map((f) => `${file}:${f.line} names ${f.name}`));
+  // The name of the file is read too, as line 0.
+  const found = files.flatMap((file) => namesIn(`${file}\n${readFileSync(join(root, file), "utf8")}`).map((f) => `${file}:${f.line - 1} names ${f.name}`));
   expect(found).toEqual([]);
 });
 
@@ -59,5 +67,9 @@ test("a name is found with its line, and ordinary words are not names", () => {
     { line: 2, name: "Teams" },
   ]);
   expect(namesIn("https://zoom.us")).toHaveLength(1);
+  expect(namesIn("[a private network](https://tailscale.com)\n`Self.TailscaleIPs`\nVisual Studio 2022")).toHaveLength(3);
+  expect(namesIn("[Tools](https://visualstudio.microsoft.com/downloads/), [a page](https://support.apple.com/guide)")).toHaveLength(2);
+  expect(namesIn('<link rel="apple-touch-icon" href="img/icon.png">')).toEqual([]);
+  expect(namesIn("The packages that [this list](../../linux/Dockerfile) names.")).toEqual([]);
   expect(namesIn("the edge of the window, two teams, cursor: pointer, https://github.com/princemanjee/DeskCam")).toEqual([]);
 });

@@ -1,6 +1,6 @@
 # ADR 8: DeskCam for Linux is a C++ app with Qt, a kernel loopback camera and the desktop's own screen dialog
 
-Status: proposed, 2026-12-24. So far the shared code (L1), Linux machines in the lists of the Windows and Mac apps (L2), the camera device (L3), a window or monitor on Wayland (L4), the app with tray, window and settings (L5), installed cameras (L6), Receive (L7), Send (L8), a window or monitor on X11 (L9) and the package (L10) are built, and it was used on all three desktops, in calls, and with Windows and the Mac (L11). What it does and how to build it: [linux-spec.md](../linux-spec.md), which also has the sources and what was tried.
+Status: proposed, 2026-12-24. So far the shared code (L1), Linux machines in the lists of the Windows and Mac apps (L2), the camera device (L3), a window or monitor on Wayland (L4), the app with tray, window and settings (L5), installed cameras (L6), Receive (L7), Send (L8), a window or monitor on X11 (L9) and the package (L10) are built, and it was used on all three desktops, in calls, and with Windows and the Mac (L11). The page, the guides and the About dialogs describe it (L12). What it does and how to build it: [linux-spec.md](../linux-spec.md), which also has the sources and what was tried.
 
 ## Decision
 
@@ -25,7 +25,7 @@ Status: proposed, 2026-12-24. So far the shared code (L1), Linux machines in the
 | PipeWire for cameras | One stream code for screen and cameras. It also has the cameras that need `libcamera`. | Reading `/dev/video*` ourselves |
 | OpenH264 | Small, BSD licence, decodes the real streams of the project | The larger codec library in Ubuntu is built with GPL parts. Graphics card encoders differ by driver and are not needed for the speed. |
 | Ubuntu 26.04 | Its kernel packages include the loopback module **signed**, so Secure Boot can stay on. It is supported until 2031. | Fedora: the module is not in its own packages, and its browser reads PipeWire cameras. Ubuntu 24.04: its module is too old to say when an app reads the camera. |
-| `.deb` | It can depend on the kernel module and set its options | Sandboxed and single-file formats can do neither, and a sandbox hides the `tailscale` command |
+| `.deb` | It can depend on the kernel module and set its options | Sandboxed and single-file formats can do neither, and a sandbox hides the private network's command |
 
 ## Consequences
 

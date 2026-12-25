@@ -21,6 +21,9 @@ namespace deskcam {
 namespace {
 constexpr DWORD kAnswerMs = 500; // A GPU encoder takes a few milliseconds.
 constexpr uint32_t kSecond = 10'000'000; // In Media Foundation's unit.
+// A picture that is the same once more gets this fine. At 13, the finest step of one that moves, a pixel of small
+// text is 0.7 of 255 from what was drawn, with the encoder of a GPU and with the one of Windows; here it is 0.4.
+constexpr int kFinestStill = 8;
 
 VARIANT Number(uint32_t v)
 {
@@ -225,7 +228,7 @@ com_ptr<IMFMediaType> H264Encoder::Type(const GUID& subtype) const
 void H264Encoder::Open(com_ptr<IMFTransform> transform, bool saysHowCoarse)
 {
     transform_ = std::move(transform);
-    if (saysHowCoarse) how_.emplace(bitRate_, searchesNear_);
+    if (saysHowCoarse) how_.emplace(bitRate_, searchesNear_, kFinestStill);
     else how_.reset();
     com_ptr<IMFAttributes> options;
     if (SUCCEEDED(transform_->GetAttributes(options.put())) && MFGetAttributeUINT32(options.get(), MF_TRANSFORM_ASYNC, FALSE)) {
@@ -295,7 +298,7 @@ void H264Encoder::Try()
             bytes[i] = Once(dots, time, key).size();
         }
         if (bytes[1] < bytes[0] * 2) winrt::throw_hresult(E_NOTIMPL);
-        how_.emplace(bitRate_, searchesNear_);
+        how_.emplace(bitRate_, searchesNear_, kFinestStill);
     }
     firstTime_ = -1;
     startAt_ = kSecond; // After those.
@@ -322,10 +325,10 @@ void H264Encoder::SetBitRate(uint32_t bits)
     codec_->SetValue(&CODECAPI_AVEncCommonMeanBitRate, &value);
 }
 
-Bytes H264Encoder::Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key, size_t most, bool coarsest)
+Bytes H264Encoder::Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key, size_t most, bool coarsest, bool same)
 {
     if (!how_) return Once(nv12, microseconds, key);
-    how_->Next(microseconds, most, coarsest);
+    how_->Next(microseconds, most, coarsest, same);
     Tell(how_->Step());
     Bytes data = Once(nv12, microseconds, key);
     // Too large: the same picture again, coarser. The first try is never sent, but the encoder builds on it, so only

@@ -1,6 +1,6 @@
 # A camera on the Mac: Try it results, 2026-12-25
 
-Mac Studio, macOS 27.2.1. **No real camera was used, and macOS's real question for the permission was never shown.** This Mac has no camera, only two virtual ones of other programs, and using them needs a permission that only the owner can give. The steps ran in the real app in the test program, with its real menu, preview, encoder and connection. The cameras, and the answer to the question, were made up. `bun run check`: 111 Swift and 104 other tests pass, 25 of the Swift ones about cameras. `bun run e2e`: all 147 checks, with `main` merged in.
+Mac with an M3 Ultra, macOS 27.2.1. **No real camera was used, and macOS's real question for the permission was never shown.** This Mac has no camera, only two virtual ones of other programs, and using them needs a permission that only the owner can give. The steps ran in the real app in the test program, with its real menu, preview, encoder and connection. The cameras, and the answer to the question, were made up. `bun run check`: 111 Swift and 104 other tests pass, 25 of the Swift ones about cameras. `bun run e2e`: all 147 checks, with `main` merged in.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |

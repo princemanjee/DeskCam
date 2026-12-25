@@ -2,7 +2,7 @@
 
 How it came about: [history.md](history.md). What is promised here but was never shown to work: [unfinished.md](unfinished.md). Every Task and commit: [breakdown.md](breakdown.md).
 
-DeskCam shows one window, one monitor or one camera of this computer as a webcam named **DeskCam**. It is a tray app for Windows 11 (build 22000 or later).
+DeskCam shows one window, one monitor or one camera of this computer as a webcam named **DeskCam**. This page is about the tray app for Windows 11 (build 22000 or later) and, below, [the Mac app](#deskcam-for-the-mac-first-version). The app for Linux has [a spec of its own](linux-spec.md).
 
 ## What v1 does
 
@@ -17,7 +17,7 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 - **Quit.** The camera disappears, and no DeskCam process is left. The same is true if DeskCam crashes.
 - **Idle cost.** DeskCam captures only while an app is reading the camera, the picker is open, or another machine uses the picture that DeskCam sends.
 - **Receive from my machines** (after v1). Off at every start. While on, the camera shows the picture of another machine of the same owner in place of a source on this PC. A new machine is allowed once. Rules: [protocol.md](protocol.md).
-- **Send to** (after v1) another computer of the owner, by the same rules. Off at every start. The menu lists the owner's Windows PCs and Macs; one that is offline is grey. While it is on, the tray icon is another one, and the menu names the machine and has *Stop sending*. The other machine gets the source of this PC, in the size it asks for.
+- **Send to** (after v1) another computer of the owner, by the same rules. Off at every start. The menu lists the owner's Windows PCs, Macs and Linux computers; one that is offline is grey. While it is on, the tray icon is another one, and the menu names the machine and has *Stop sending*. The other machine gets the source of this PC, in the size it asks for.
 - **Both at once.** One PC may send and receive at the same time. What it receives goes to its camera only: it is never sent on, so no picture goes round in a loop.
 
 ## Behaviour at the edges
@@ -33,19 +33,19 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 | A source is chosen while Receive is on | The source is shown and Receive is off. While DeskCam also sends, the source is for the other machine, and Receive stays on. |
 | Another source is chosen while sending | The connection stays, and the other machine sees the new source. |
 | Sending, but the other machine's camera is not in use | Nothing is captured for it and no picture is sent. The menu says so. |
-| Sending, and the network is too slow | Pictures are skipped and the rest get coarser, so that they are not late. |
+| Sending, and the network is too slow | Pictures are skipped and the rest get coarser, so that they are not late. When everything changes at once the new picture is coarse at first, and sharp within two seconds once it stands still. |
 | Sending, and the connection is lost, or a machine slept | DeskCam tries again by itself until *Stop sending*. The menu says so. |
 | The other machine refuses, is busy, switches Receive off, has another version or does not answer the first time | Sending is switched off. The menu says why until the next *Send to*, and a tray notification too. |
 | The GPU cannot encode the picture | Windows' own encoder does it on the processor. |
-| Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. *Send to* says so and lists nothing. |
+| The private network is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. *Send to* says so and lists nothing. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
 | A window blocks capture (DRM, password managers) | It is black, also when it starts to block during a call. This is Windows policy. |
 
 ## A camera as the source
 
-Built on both, and in the unfinished [app for Linux](linux-spec.md#installed-cameras), which follows the rules *On both*. Not yet tried with a real camera: [verification.md](verification.md). Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
+Built on Windows, the Mac and [Linux](linux-spec.md#installed-cameras). All three follow the rules *On every system*. Not yet tried with a real camera: [verification.md](verification.md). Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
 
-### On both
+### On every system
 
 - **One source at a time.** A camera takes the place of the window or monitor, also during a call.
 - **Never offered:** a camera whose name is `DeskCam` or `DeskCam test copy`, or begins with one of these followed by ` (`.
@@ -91,13 +91,13 @@ Audio, effects, overlays, scenes, more than one source at a time, recording, str
 
 The same picture as on Windows, without the camera: a menu bar app with a live preview.
 
-- **Pick a source** with Apple's picker, also while another source is shown. Cancelling keeps the source. Or [choose a camera](#a-camera-as-the-source-on-the-mac).
+- **Pick a source** with the picker of macOS, also while another source is shown. Cancelling keeps the source. Or [choose a camera](#a-camera-as-the-source-on-the-mac).
 - **Follow the window**, hide its title bar (on by default, remembered; limits: see the README), black bars, 1280x720 (default) or 1920x1080 at 30 fps. While the other machine asks for pictures, it decides the size.
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
 - **About DeskCam** says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
 - **Quit** leaves no process.
-- **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs and Macs.
-- **Receive from my machines.** Off at every start. While on, the preview shows the picture of another machine of the same owner in place of the own source, in the size chosen here. A new machine is allowed once: DeskCam asks, and *Refuse* is the default. *Allowed machines* removes one. It listens on this Mac's Tailscale address only. Rules: [protocol.md](protocol.md).
+- **Send to** another computer of the owner over the private network, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs, Macs and Linux computers.
+- **Receive from my machines.** Off at every start. While on, the preview shows the picture of another machine of the same owner in place of the own source, in the size chosen here. A new machine is allowed once: DeskCam asks, and *Refuse* is the default. *Allowed machines* removes one. It listens on this Mac's address in the private network only. Rules: [protocol.md](protocol.md).
 - **Send and receive at the same time.** What is sent is always the own source, never the picture that was received.
 - **The preview** can be made as large as the monitor, or full screen with the green button.
 - **One way out for the frames** (`FrameSink`): the preview and the sender use it, a camera extension could later.
@@ -119,11 +119,11 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 | Receiving, and nobody sends | Black, and the preview and the menu say that it waits, or why the last picture ended. |
 | The sending machine stops, dies, sleeps or breaks a rule | Black at once, or after 6 seconds when it only fell silent. The preview and the menu say why. |
 | A source is chosen while Receive is on | Receive stays on. The source can be sent, and is captured only while it is. |
-| Receive is on without Tailscale | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
+| Receive is on without the private network | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
 
 ### A camera as the source on the Mac
 
-Built, but not yet tried with a real camera: [verification.md](verification.md). The rules *On both* above apply.
+Built, but not yet tried with a real camera: [verification.md](verification.md). The rules *On every system* above apply.
 
 - **The menu:** *Choose camera*, a submenu below *Choose window or monitor...*. It lists the cameras by name, with a check mark at the current one, or *No camera found*. A click shows that camera and opens the preview. A camera is known by its `uniqueID`.
 - **Permission** is asked at that click, and only if macOS has not asked before. Opening the menu, starting DeskCam, windows and monitors never ask. Until the answer, the source of before goes on.

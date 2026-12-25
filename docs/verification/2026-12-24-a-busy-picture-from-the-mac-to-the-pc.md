@@ -1,6 +1,6 @@
 # A busy picture from the Mac to the PC: Try it results, 2026-12-24
 
-Measured with `bun run measure` (see the README) between the Mac Studio and the PC, over the real Tailscale, direct. A window with small scrolling text and a grainy moving picture, all of it changing at once every 5 seconds. A program read the camera *DeskCam test copy* on the PC and the Mac's clock in each picture. The two clocks were compared over ssh before and after, to within 0.3 ms.
+Measured with `bun run measure` (see the README) between the Mac (M3 Ultra) and the PC, over the real private network, direct. A window with small scrolling text and a grainy moving picture, all of it changing at once every 5 seconds. A program read the camera *DeskCam test copy* on the PC and the Mac's clock in each picture. The two clocks were compared over ssh before and after, to within 0.3 ms.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
@@ -40,4 +40,4 @@ Nothing was found to change in the Windows app.
 
 Sleep was only pretended: each app got the message that the system sends. The other side was told, showed black or stopped, and the picture was back about 1 s after waking.
 
-Not tested: a real loss of the network, a real relay, lost packets, real sleep, and the camera in a call app. `measure` picks the window and the PC by itself; Apple's picker was not used in these runs, and the menu only in `e2e`.
+Not tested: a real loss of the network, a real relay, lost packets, real sleep, and the camera in a call app. `measure` picks the window and the PC by itself; the picker of macOS was not used in these runs, and the menu only in `e2e`.
