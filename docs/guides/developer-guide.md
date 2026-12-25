@@ -57,8 +57,8 @@ There is no `e2e` on Linux itself. The Linux app is tested from a Mac, and each 
 | --- | --- | --- |
 | `bun run linux:check` | Runs `check` for Linux in a container. Run it when you change `src/core` or `linux`. | A program for Linux containers |
 | `bun run linux:e2e` | Uses the app and its camera on GNOME and Plasma in a virtual machine, also in calls. Run it when you change `linux/src`. | A program for virtual machines. The script names it when it is missing. |
-| `bun run linux:desktop` | Installs the package on an Xfce desktop in a container and uses it with the mouse. With `--measure` it sends to and receives from this Mac. | The same as `linux:check`, and a ready-made Ubuntu image: see the head of [the script](../../scripts/linux-desktop.ts) |
-| `bun run linux:package --try` | Installs the package on x86-64 computers made of software, with Secure Boot | The same as `linux:check`, and about an hour |
+| `bun run linux:desktop` | Installs the package on an Xfce desktop in a container and uses it with the mouse. With `--measure` it sends to and receives from this Mac. | A program for Linux containers, and a ready-made Ubuntu image: see the head of [the script](../../scripts/linux-desktop.ts) |
+| `bun run linux:package --try` | Installs the package on x86-64 computers made of software, with Secure Boot | A program for Linux containers, and about an hour |
 
 For work on the connection between machines:
 

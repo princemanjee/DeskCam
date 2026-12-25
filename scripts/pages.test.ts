@@ -190,10 +190,10 @@ test.skipIf(process.platform !== "darwin")("no table is wider than its box, on a
         for (const cell of table.querySelectorAll("th, td"))
           if (cell.getClientRects().length && (cell.getBoundingClientRect().right > edge || cell.scrollWidth > cell.clientWidth + 1))
             out.push(name + ": cut off: " + cell.textContent.slice(0, 40));
-        // A short name such as "linux" must not be broken in two. Each word of it is on one line.
-        for (const code of table.querySelectorAll("td:first-child code")) {
+        // A short name such as "linux" must not be broken in two. Each word of it is on one line; a line may end at a hyphen.
+        for (const code of table.querySelectorAll("td:first-child code, .many td code")) {
           const text = code.firstChild, range = document.createRange();
-          for (const word of text.data.matchAll(/[^ ]+/g)) {
+          for (const word of text.data.matchAll(/[^ -]+/g)) {
             range.setStart(text, word.index);
             range.setEnd(text, word.index + word[0].length);
             if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push(name + ": broken: " + word[0]);

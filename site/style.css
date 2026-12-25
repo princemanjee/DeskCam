@@ -288,7 +288,7 @@ pre code { padding: 0; background: none; overflow-wrap: normal; }
 @container (max-width: 34rem) {
   .prose :is(table, tbody, tr) { display: block; }
   .prose thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .prose tr { padding: .8rem 1rem; }
+  .prose tr { padding: .8rem; }
   .prose tbody tr:first-child { border-top: 0; }
   .prose td { display: block; padding: .2rem 0; }
   .prose td:first-child { font-weight: 650; }
@@ -300,8 +300,8 @@ pre code { padding: 0; background: none; overflow-wrap: normal; }
 /* With a column for each system the values are short: they stand beside its name. */
 @container (max-width: 34rem) {
   .prose .many td { padding-inline: 0; }
-  .prose .many td:not(:first-child) { display: flow-root; padding-left: 6.2rem; }
-  .prose .many td:not(:first-child)::before { float: left; width: 5.8rem; margin-left: -6.2rem; }
+  .prose .many td:not(:first-child) { display: flow-root; padding-left: 5.5rem; }
+  .prose .many td:not(:first-child)::before { float: left; width: 5.2rem; margin-left: -5.5rem; }
 }
 .onward { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
 
