@@ -419,8 +419,8 @@ Try these first:
 - **Plasma.** From its source: the picture of a window is its frame with title bar, and grows when a pop-up opens. [5] Not tried.
 - **Browsers on Ubuntu** come in a sandbox. That it lets them read `/dev/video60` was not checked.
 - **How call apps treat the colours** of the device. It says BT.709; nobody was seen reading that.
-- That the package for the second kernel line stays in step with its kernel.
-- The signed module itself: it is for x86-64, and the trial was on ARM with the compiled one, version 0.15.3. Also the option `video_nr=60`; the trial left the number open.
+- That the module package of either kernel line stays in step with its kernel, over a longer time. On 25 December 2026 it did.
+- The signed module on a real computer. L10 used it on PCs made of software, with Secure Boot on.
 - Speeds on x86-64. All numbers are from an ARM container on the Mac.
 - **The H.264 of the Windows encoders in OpenH264.** The samples work, and the Mac's stream since L7. Look at the pictures, not only at their number.
 - Whether a minimised window keeps its last picture on Plasma. On GNOME it does.
