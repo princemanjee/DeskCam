@@ -143,17 +143,19 @@ func processorSeconds() -> Double {
 
 /// `--measure <PC> [--seconds n] [--width points] [--sleep at,seconds]` and, for a detour that spoils the connection,
 /// `[--kbits n] [--wait ms] [--break at,seconds]`. `[--port n]` is for both ends. With `--receive` it receives at the
-/// same time, with the words of `--measure-receive`, and its lines go to standard output.
+/// same time, with the words of `--measure-receive`, and its lines go to standard output. `--here` sends to
+/// `--measure-receive --here` on this Mac, over 127.0.0.1 and with made-up answers from Tailscale.
 @MainActor func runMeasure(_ words: [String]) async throws {
     func value(_ name: String) -> String? { words.firstIndex(of: name).flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil } }
-    let name = value("--measure") ?? ""
+    let isHere = words.contains("--here")
+    let name = isHere ? "test-receiver" : value("--measure") ?? ""
     let port = value("--port").flatMap { UInt16($0) } ?? FeedProtocol.port
     let seconds = Double(value("--seconds") ?? "") ?? 60
 
     let ask: @Sendable ([String]) async -> Data? = { arguments in
         await Tailscale.run("/Applications/Tailscale.app/Contents/MacOS/Tailscale", arguments, limit: 5)
     }
-    var tailscale = Tailscale(ask: ask)
+    var tailscale = isHere ? pretendTailscale() : Tailscale(ask: ask)
     guard case .success(let machines) = await tailscale.machines(), let machine = machines.first(where: { $0.name == name }) else {
         print("Tailscale knows no computer of yours called \"\(name)\".")
         exit(1)
@@ -169,7 +171,7 @@ func processorSeconds() -> Double {
             return Data(String(decoding: answer, as: UTF8.self).replacingOccurrences(of: "\"\(machine.address)/32\"", with: "\"127.0.0.1/32\"").utf8)
         }
     }
-    let detourPort = detour?.port
+    let detourPort = isHere ? port : detour?.port
     let sender = FeedSender(tailscale: tailscale, detour: detour.map { d in { d.load } }) { machine in detourPort.map { ("127.0.0.1", $0) } ?? (machine.address, port) }
 
     let other = Process()

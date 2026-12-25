@@ -128,16 +128,17 @@ private final class Screen: NSObject, SCStreamOutput {
     }
 }
 
-/// `--measure-receive [--height 1080] [--seconds n] [--port n] [--allow] [--screen] [--pictures folder]`
+/// `--measure-receive [--height 1080] [--seconds n] [--port n] [--allow] [--screen] [--pictures folder] [--here]`
 @MainActor func runMeasureReceive(_ words: [String]) async throws {
     func value(_ name: String) -> String? { words.firstIndex(of: name).flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil } }
     let port = value("--port").flatMap { UInt16($0) } ?? FeedProtocol.port
     let settings = UserDefaults(suiteName: "deskcam-measure-receive")!
     settings.removePersistentDomain(forName: "deskcam-measure-receive")
     defer { settings.removePersistentDomain(forName: "deskcam-measure-receive") }
-    let tailscale = Tailscale(find: AppDelegate.findTailscale)
+    let isHere = words.contains("--here")
+    let tailscale = isHere ? pretendOtherMac() : Tailscale(find: AppDelegate.findTailscale)
     let receiver = FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings),
-                                place: { await tailscale.ownAddress().map { ($0, port) } })
+                                place: { isHere ? .success(("127.0.0.1", port)) : await tailscale.ownAddress().map { ($0, port) } })
     let cameras = TestCameras() // so that no real camera is looked for
     let app = AppDelegate(engine: Engine(settings: settings, cameras: cameras), tailscale: tailscale, sender: FeedSender(tailscale: tailscale), receiver: receiver, cameras: cameras)
     app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
