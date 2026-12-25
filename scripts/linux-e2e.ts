@@ -1,8 +1,8 @@
 // `bun run linux:e2e`, on the Mac: tests the Linux camera device, and a real window on a GNOME that nobody sees, in a
 // virtual machine with Ubuntu's own kernel, because a container has no camera devices and no desktop. It makes the
 // machine (linux/vm.yaml), copies this folder into it, builds and tests there, and deletes the machine, also after a
-// failure or Ctrl+C. No window opens on the Mac, and nothing in
-// this folder changes. Only Lima's download of Ubuntu stays, which makes the next run quicker.
+// failure or Ctrl+C. No window opens on the Mac, and nothing in this folder changes. Only Lima's download of Ubuntu
+// stays, which makes the next run quicker.
 import { resolve } from "node:path";
 
 if (process.platform !== "darwin") {
