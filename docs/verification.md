@@ -540,7 +540,7 @@ The tests found nothing that reads or writes outside of a picture (address sanit
 
 **The build for Linux was broken on `main`** since Windows' sender was merged: `tests/check.h` used `sscanf_s`, which exists only on Windows. It is now written without it.
 
-`bun run check` passes on the Mac: 111 Swift and 104 other tests.
+With `main` merged in, all three pass again: `linux:check`, `linux:e2e`, and `bun run check` on the Mac with 112 Swift and 106 other tests. One of three runs on the Mac failed before that, and one of six repeats of its sender tests: each time another test that waits for a number of pictures gave up, while the Mac was busy. Nothing under `mac/` was changed here.
 
 Not shown:
 
