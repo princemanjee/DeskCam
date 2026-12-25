@@ -99,8 +99,8 @@ target_link_libraries(app PUBLIC engine installed x11 Qt6::Widgets)
 add_executable(deskcam src/main.cpp)
 target_link_libraries(deskcam PRIVATE app)
 
-add_executable(x11_app_tests tests/x11_app_tests.cpp)
-target_link_libraries(x11_app_tests PRIVATE app)
+add_executable(x11_app_tests tests/x11_app_tests.cpp tests/made_up_webcam.cpp)
+target_link_libraries(x11_app_tests PRIVATE app jpeg)
 
 add_executable(app_tests tests/app_tests.cpp tests/made_up_webcam.cpp)
 target_link_libraries(app_tests PRIVATE app made_up_desktop jpeg)
