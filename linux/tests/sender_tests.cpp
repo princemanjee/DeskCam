@@ -774,6 +774,38 @@ TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
     }));
 }
 
+// Some rows are another text in every picture. At full quality that is twice what the network takes, so either the
+// pictures get coarser, or half of them are missing.
+TEST(on_a_slow_network_the_bit_rate_goes_down_and_every_picture_comes)
+{
+    Script script(kUse, 16 * 1024);
+    script.bytesPerSecond = 2'500'000 / 8;
+    const auto pages = TextPages(k720);
+    Computer here(script.port, [&, n = size_t(0)](Size, std::vector<uint8_t>& i420) mutable {
+        i420 = pages[0];
+        const auto& other = pages[1 + n++ % 4];
+        const auto from = ptrdiff_t(k720.width) * 270, to = from + ptrdiff_t(k720.width) * 36;
+        std::copy(other.begin() + from, other.begin() + to, i420.begin() + from);
+        return true;
+    }, [](SenderOptions& o) { o.silence = 60'000; }); // The script does not ping.
+    CHECK(script.WaitForMoreThan(5));
+    Pause(3000); // To find out.
+    CHECK(check::OneOfThree([&] {
+        const auto from = script.Frames().size();
+        Pause(3000);
+        const auto frames = script.Frames();
+        size_t bytes = 0;
+        std::vector<int64_t> late;
+        for (size_t i = from; i < frames.size(); ++i) bytes += frames[i].bytes, late.push_back(frames[i].arrived - frames[i].time);
+        if (late.empty()) return false;
+        std::sort(late.begin(), late.end());
+        std::printf("      %zu pictures in 3 seconds, %.1f Mbit/s, usually %lld ms old, at most %lld\n", late.size(), double(bytes) * 8 / 3e6,
+                    static_cast<long long>(late[late.size() / 2] / 1000), static_cast<long long>(late.back() / 1000));
+        return late.size() >= 80 && late[late.size() / 2] < 200'000;
+    }));
+    CHECK_EQ(script.Count("ended"), 0);
+}
+
 // The app's own receiver
 
 namespace {
