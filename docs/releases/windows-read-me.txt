@@ -1,6 +1,6 @@
 DeskCam VERSION for Windows 11
 
-DeskCam turns one window or monitor into a webcam for your call apps.
+DeskCam turns one window, monitor or camera into a webcam for your call apps.
 
 START
 
