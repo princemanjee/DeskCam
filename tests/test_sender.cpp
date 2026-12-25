@@ -26,6 +26,7 @@ using namespace deskcam::testing;
 namespace {
 int StandInForTailscale(const std::string& question, const std::string& remote)
 {
+    if (const winrt::handle off{ OpenEventW(SYNCHRONIZE, FALSE, kNoTailscaleEvent) }) return 1;
     if (question == "status") {
         const bool relayed = GetEnvironmentVariableW(L"DESKCAM_TEST_RELAYED", nullptr, 0) != 0;
         const char* path = relayed ? "" : "127.0.0.1:41641";

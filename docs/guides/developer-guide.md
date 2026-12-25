@@ -6,9 +6,7 @@
 
 How to build DeskCam, test it, find your way in the code, and fork it.
 
-DeskCam is two apps in one repository. The Windows app is C++ and is the camera. The Mac app is Swift and **is not a camera**: it previews the picture, sends it to another computer, and shows the picture that another one sends. They share no code, only a [protocol](#the-feed-protocol) and the sample messages that both are tested against.
-
-DeskCam is two apps in one repository. The Windows app is C++ and is the camera; it sends its picture and receives others. The Mac app is Swift and **is not a camera**: it previews the picture and sends it to the Windows app. They share no code, only a [protocol](#the-feed-protocol) and the sample messages that both are tested against.
+DeskCam is two apps in one repository. The Windows app is C++ and is the camera. Windows and the Mac both send their picture to another computer and receive the other's. The Mac app is Swift and **is not a camera**: call apps do not list it, and it shows the picture it receives in a preview. They share no code, only a [protocol](#the-feed-protocol) and the sample messages that both are tested against.
 
 - [Build](#build)
 - [Test](#test)
@@ -45,6 +43,8 @@ bun run build
 
 Run `check` before each commit. Run `e2e` too when you change capture, the camera, a menu or the connection.
 
+If you change `src/core`, also run `bun run linux:check` on a Mac with Docker. It runs the check for Linux in a container. There is no Linux app yet, but it will use that code.
+
 For work on the connection between machines:
 
 | Command | Where | What it does |
@@ -78,15 +78,6 @@ To see it send, start a second test copy beside it with `.\build\DeskCam.exe --t
 
 ## How the code is laid out
 
-```
-DeskCam.exe (your session)               deskcam_source.dll (Windows camera service)
-  window or monitor,                       newest picture, 30 a second
-  or H.264 from your other machine           > Windows virtual camera
-    > capture, or decode                       > call apps
-    > scale, black bars, NV12
-    > shared memory  --------------------^
-```
-
 ![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from your Mac. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
 
 The DLL only hands out pictures. It captures nothing and knows nothing about the network, so most changes are made in the app alone and need no new administrator step.
@@ -94,11 +85,12 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 | Folder | What is in it |
 | --- | --- |
 | `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
-| `src/core` | Windows code without a user interface: geometry, cropping, the shared memory (`frame_channel.cpp`), the protocol reader, the identity check |
+| `src/core` | Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
 | `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, preview |
 | `mac/Sources/DeskCamCore` | Mac code without a user interface: drawing, the 30 pictures a second, encoder, decoder, sender, receiver, Tailscale |
-| `tests` | Windows tests, and the protocol samples in `tests/protocol/samples` |
+| `linux` | The build of `src/core` and its tests on Linux, and the container for it. No app yet: [the plan](../linux-spec.md). |
+| `tests` | Tests of the Windows app and `src/core`, and the protocol samples in `tests/protocol/samples` |
 | `mac/Tests` | Mac tests, the test receiver and the end-to-end run |
 | `scripts` | Build, measuring and the site |
 | `docs` | [Spec](../spec.md), [protocol](../protocol.md), [decisions](../adr), [history](../history.md) and these guides |

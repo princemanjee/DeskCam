@@ -23,6 +23,9 @@
 #define IDM_SEND_FIRST   2000 // One for each machine under "Send to", in the order of the menu.
 #define IDM_SEND_LAST    2999
 
+// A property of the tray window: how many notifications Windows has shown. Only the end-to-end test reads it.
+#define kNotificationsShown L"DeskCamNotificationsShown"
+
 #define IDC_LIST    201
 #define IDC_USE     202
 #define IDC_PREVIEW 203

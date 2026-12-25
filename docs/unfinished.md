@@ -1,8 +1,6 @@
 # What is unfinished or untested
 
-As of commit `8110e83`, the end of T10, with O5 and O8 brought up to date for the Mac's receiver. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
-
-As of commit `78ed455`, of Task P6.SS1.SH1.T1, which made the Windows app send, and of commit `8110e83`, the end of T10 on main. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
+As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end of T10, with O5 and O8 brought up to date for the Mac's receiver, and with the Windows app's sending from Task P6.SS1.SH1.T1 (`78ed455`). Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features. The numbers stay as they were: N1, N2 and N3 are shown now and gone from the list.
 
 - **Needed:** [spec.md](spec.md) promises it, and it does not work or no record shows it working. A stand-in counts as proof, unless it replaces the very thing that is promised.
 - **Optional:** everything else.
@@ -13,20 +11,19 @@ As of commit `78ed455`, of Task P6.SS1.SH1.T1, which made the Windows app send, 
 
 | # | Promise in the spec | What is missing | Evidence |
 | --- | --- | --- | --- |
-| N1 | Windows: covering the window does not break the picture | Never shown on Windows. It was on the Mac. | The Try it results name moving, resizing and black bars. The test windows in `tests/capture_tests.cpp` and `tests/e2e_tests.cpp` are always on top. |
-| N2 | Windows: a window that blocks capture is black | Never tried | No record, no test |
-| N3 | Windows: a second app that opens the camera is normally refused | Never tried. The camera also tells Windows that its stream may be shared (`MF_DEVICESTREAM_FRAMESERVER_SHARED`), so the answer is not obvious. | `src/source/media_stream.cpp`; no record, no test |
-| N4 | Windows: a tray notification when the source closes, when the sending machine ends, and when sending stops by itself; another tray icon while it sends | Black and the menu text are tested. That the notification and the icon appear in the tray is not. | `tests/e2e_tests.cpp` never looks for one |
-| N5 | Both: the resolution is remembered. Mac: Hide title bar is remembered. | Stored in the code, but no test or record starts the app again to see it. Hide title bar on Windows is tested. | `src/app/main.cpp`, `mac/Sources/DeskCamApp/Engine.swift` |
-| N6 | Windows: `--uninstall` undoes the setup | No record that it was ever run | `src/app/setup.cpp`; no test |
-| N7 | Windows: without Tailscale nothing listens, the menu says so, and DeskCam looks again every 3 seconds | Tested only for a connection that is already there. The tests listen on 127.0.0.1 and skip the search for Tailscale's address. | `Receiver::Listen` in `src/app/receiver.cpp`; `tests/receiver_tests.cpp` |
+| N4 | Windows: a tray notification when the source closes, and when the sending machine ends | Windows confirms each one to DeskCam, but none was seen on the screen: *Do not disturb* was on. With it off, `bun run e2e` reads them from the screen. | verification.md, *The promises never shown on Windows* |
+| N5 | Mac: the resolution and Hide title bar are remembered | Stored in the code, but no test or record starts the app again to see it. Windows is tested. | `mac/Sources/DeskCamApp/Engine.swift` |
+| N6 | Windows: `--uninstall` removes the DLL, also while Windows' camera service has it loaded | Tried only with a DLL that nothing had loaded. A loaded one is renamed, and Windows should delete it at the next restart; that was never tried, and no test for it is left in the e2e file, because it rewrites the PC's system list of files to delete at restart. | `MoveAway` in `src/app/setup.cpp` |
+| N7 | Windows: nothing listens when the real Tailscale is switched off | The owner's Tailscale was not switched off. A stand-in gave its answers, and a test took the address away. That the real one takes its address away from Windows is assumed. | `Receiver::Listen` in `src/app/receiver.cpp` |
 | N8 | Windows: Hide title bar, for any window | Never on a real display with a scale other than 100 %. A test window imitated 125, 150 and 200 %. | verification.md, *Hide title bar* |
 | N9 | Mac: follow the window and hide its title bar | Never on a Retina monitor, with more than one monitor, or with a full-screen window in the app. For Retina and full screen there are only unit tests of the arithmetic. | verification.md, *DeskCam for the Mac* |
 | N10 | Both: black, or trying again, when a machine sleeps | No computer slept. The apps only got the message that the system sends. | verification.md, *A busy picture* |
 | N11 | Both: only machines of the same owner | No machine of another user, shared or tagged was on the network. Refusing them is tested with made-up answers from Tailscale, for which the names of two fields come from its source. | verification.md, *Protocol* and *Receive* |
 | N12 | Mac: *Stop Sharing* does the same as Stop, and opening DeskCam twice opens the picker | No record, no test | `mac/Sources/DeskCamApp/Engine.swift`, `mac/Sources/DeskCamApp/AppDelegate.swift` |
-| N13 | Windows 11 from build 22000 | Which build it was tried on is not recorded for v1. Sending was tried on build 26300 only. | verification.md, *Windows sends* |
+| N13 | Windows 11 from build 22000 | Tried only on build 26300 (26H2), none older | verification.md, *The promises never shown on Windows* |
 | N14 | Windows sends to another computer | Shown between two copies of the app on one PC, with a stand-in for Tailscale. No picture went from this PC to a second computer yet. | verification.md, *Windows sends* |
+| N15 | Windows: another tray icon while it sends | Not seen on the screen. The e2e test does not look for one. | `tests/e2e_tests.cpp` |
+| N16 | Mac: a camera of the Mac as the source | Never with a real camera, and never with macOS's own question for the permission. The tests use made-up cameras. Opening a camera, choosing its format, not mirroring it and noticing that it was unplugged are written by Apple's documents and have not run. | verification.md, *A camera on the Mac*; `mac/Sources/DeskCamApp/SystemCameras.swift` |
 
 ## Optional
 
@@ -38,9 +35,7 @@ As of commit `78ed455`, of Task P6.SS1.SH1.T1, which made the Windows app send, 
 | O5 | The Mac can receive since P6.SS1.SH1.T2, but only from a sender on the same Mac so far. No second computer, Mac or PC, has sent to it. | verification.md, *The Mac receives* |
 | O6 | While it is not sending, the Mac app goes on recording the source with the preview closed, until *Stop* | `follow()` in `mac/Sources/DeskCamApp/AppDelegate.swift` |
 | O7 | The Mac app is not a camera. It needs Apple's membership, 99 USD a year. | [ADR 2](adr/0002-mac-app-without-permissions.md) |
-| O8 | Windows cannot send. The Mac receives now, and shows the picture in its preview; as a camera for call apps it needs O7. | Task P1.SS1.SH1.T5.D2; the spec does not promise it |
-
-| O8 | The Mac cannot receive. Windows sends since Task P6.SS1.SH1.T1; receiving on the Mac is Task P6.SS1.SH1.T2. | "Not in this version" in the spec |
+| O8 | The Mac is no camera for call apps. It sends and receives; as a camera it needs O7. | Task P1.SS1.SH1.T5.D2; the spec does not promise it |
 | O9 | Windows decodes without the GPU: 15 % of one core at 720p, 25 % at 1080p | verification.md |
 | O10 | macOS before 27.2.1 was never tried. The README says 15.2 or later. | verification.md, *DeskCam for the Mac* |
 | O11 | The site was never published, and `site:publish --yes` only ran against a repository made by its test. | `scripts/pages.test.ts`; the owner: "private for now" |

@@ -47,11 +47,16 @@ struct ReceiverStatus {
 // The one or two lines for the menu.
 std::vector<std::wstring> StatusLines(const ReceiverStatus& status);
 
+// Whether this PC has that address now.
+bool HasAddress(const std::string& ipv4);
+
 struct ReceiverOptions {
     Tailscale tailscale;
     uint16_t port = kFeedPort;
-    // Only for tests: listens on 127.0.0.1, which no other machine can reach, and not on Tailscale's address.
+    // Only for tests: once Tailscale has given its address, listens on 127.0.0.1 in place of it, which no
+    // other machine can reach.
     bool loopback = false;
+    std::function<bool(const std::string&)> hasAddress = HasAddress; // Tests take the address away here.
     // The time limits of the protocol, in milliseconds.
     uint32_t hello = 10'000, approval = 120'000, ping = 2'000, silence = 6'000, recheck = 60'000;
     // A new link often starts relayed and turns direct in seconds, so the first look is early.

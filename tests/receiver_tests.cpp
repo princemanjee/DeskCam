@@ -49,15 +49,18 @@ Bytes Sample(const fs::path& file)
 // What the tailscale command says. A test can change it while the receiver runs.
 struct Tailnet {
     std::string id = "nMAC", user = "7", curAddr = "10.0.0.2:41641";
-    bool running = true;
+    bool running = true, answers = true;
+    std::vector<uint64_t> asked; // When it was asked for its status.
     std::mutex lock;
 
     std::optional<std::string> Answer(const std::wstring& arguments)
     {
         std::lock_guard hold(lock);
+        if (arguments == L"status --json") asked.push_back(GetTickCount64());
+        if (!answers) return std::nullopt;
         if (arguments == L"status --json")
             return std::string(R"({"BackendState":")") + (running ? "Running" : "Stopped")
-                + R"(","Self":{"ID":"nPC","UserID":7},"Peer":{"k":{"ID":"nMAC","CurAddr":")" + curAddr + R"(","Relay":"fra"}}})";
+                + R"(","Self":{"ID":"nPC","UserID":7,"TailscaleIPs":["100.64.0.1"]},"Peer":{"k":{"ID":"nMAC","CurAddr":")" + curAddr + R"(","Relay":"fra"}}})";
         if (!arguments.starts_with(L"whois --json --proto tcp 127.0.0.1:")) return std::nullopt;
         return R"({"Node":{"StableID":")" + id + R"(","User":)" + user + R"(,"Addresses":["127.0.0.1/32"],"ComputedName":"mac"},"UserProfile":{"ID":)" + user + "}}";
     }
@@ -65,8 +68,9 @@ struct Tailnet {
 
 // A receiver as the app has it, with a camera that a test switches on and off.
 struct Pc {
-    explicit Pc(bool approved = true, std::function<void(ReceiverOptions&)> change = {})
+    explicit Pc(bool approved = true, std::function<void(ReceiverOptions&)> change = {}, bool tailscale = true)
     {
+        tailnet.answers = tailscale;
         RegDeleteTreeW(HKEY_CURRENT_USER, kKey.c_str());
         if (approved) machines.Add({ "nMAC", "7", "mac" });
         ReceiverOptions options;
@@ -75,7 +79,7 @@ struct Pc {
         options.port = kPort;
         if (change) change(options);
         receiver = std::make_unique<Receiver>(std::move(options), machines, feed, [] {});
-        CHECK(WaitFor([&] { return Is(State::Waiting); }));
+        CHECK(WaitFor([&] { return Is(tailscale ? State::Waiting : State::Off); }));
     }
     ~Pc()
     {
@@ -228,6 +232,60 @@ TEST(nothing_listens_before_and_after)
         CHECK(Client(kLoopback, kPort).Connected());
     }
     CHECK(!Client(kLoopback, kPort).Connected());
+}
+
+TEST(without_tailscale_nothing_listens_and_it_looks_again_every_3_seconds)
+{
+    CHECK(HasAddress(kLoopback));
+    CHECK(!HasAddress("192.0.2.1")); // Kept free for examples: no PC has it.
+
+    std::atomic<bool> there = true;
+    Pc pc(true, [&](ReceiverOptions& o) { o.hasAddress = [&](const std::string&) { return there.load(); }; }, false);
+    const auto off = [&] {
+        CHECK(pc.Is(State::Off));
+        const auto lines = StatusLines(pc.receiver->Status());
+        CHECK_EQ(lines.size(), size_t(2));
+        CHECK(lines[0] == L"Cannot receive now");
+        CHECK(lines[1] == L"Black: Tailscale is not running or not connected.");
+        CHECK_EQ(ListeningPorts(GetCurrentProcessId()), 0);
+    };
+    const auto asked = [&] {
+        std::lock_guard hold(pc.tailnet.lock);
+        return pc.tailnet.asked;
+    };
+    off(); // The command gives no answer: not installed, or its service does not run.
+    {
+        std::lock_guard hold(pc.tailnet.lock);
+        pc.tailnet.answers = true;
+        pc.tailnet.running = false; // Now it answers that it is switched off.
+    }
+    CHECK(WaitFor([&] { return asked().size() == 2; }));
+    Sleep(100);
+    off();
+    {
+        std::lock_guard hold(pc.tailnet.lock);
+        pc.tailnet.running = true;
+    }
+    CHECK(WaitFor([&] { return pc.Is(State::Waiting); }));
+    CHECK_EQ(ListeningPorts(GetCurrentProcessId()), 1);
+    const auto times = asked();
+    CHECK_EQ(times.size(), size_t(3));
+    for (size_t i = 1; i < times.size(); ++i) {
+        std::printf("      looked again after %llu ms\n", times[i] - times[i - 1]);
+        CHECK(times[i] - times[i - 1] >= 2900 && times[i] - times[i - 1] < 5000);
+    }
+
+    // It goes while a machine is connected.
+    Client c(kLoopback, kPort);
+    LetIn(c);
+    {
+        std::lock_guard hold(pc.tailnet.lock);
+        pc.tailnet.answers = false;
+    }
+    there = false;
+    CHECK_EQ(Closed(c, 5000), 0);
+    CHECK(WaitFor([&] { return pc.Is(State::Off); }));
+    off();
 }
 
 TEST(a_new_machine_is_asked_about_once)
@@ -490,17 +548,31 @@ TEST(a_stranger_does_not_hide_why_the_picture_ended)
 
 TEST(silence_on_either_side)
 {
-    Pc pc(true, [](ReceiverOptions& o) { o.ping = 100; o.silence = 500; });
+    constexpr uint64_t kLimit = 1500;
+    Pc pc(true, [](ReceiverOptions& o) { o.ping = 100; o.silence = kLimit; });
     Client c(kLoopback, kPort);
     LetIn(c);
-    int pings = 0;
-    for (const auto end = GetTickCount64() + 1000; GetTickCount64() < end;) { // Longer than the limit.
-        if (const auto m = c.Next(100); m && m->type == MessageType::Ping) ++pings;
+    // Five pings within one second, and connected for longer than the limit. A busy PC can spoil any one
+    // second, so this waits for a second that has them. It speaks more often than the receiver, whose clock
+    // it wakes: speaking every 100 ms too, the two missed each other and 5 in a second was the most.
+    const auto begin = GetTickCount64();
+    std::vector<uint64_t> pings;
+    const auto five_in_a_second = [&] {
+        for (size_t i = 4; i < pings.size(); ++i)
+            if (pings[i] - pings[i - 4] <= 1000) return true;
+        return false;
+    };
+    while (!five_in_a_second() || GetTickCount64() < begin + kLimit * 4 / 3) {
+        CHECK(GetTickCount64() < begin + 15'000);
+        if (const auto m = c.Next(20); m && m->type == MessageType::Ping) pings.push_back(GetTickCount64());
+        CHECK(!c.Ended());
         c.Send(PingMessage());
     }
-    CHECK(pings >= 3); // The receiver looks at the clock 4 times a second.
+    CHECK(pings.size() >= 3); // The receiver looks at the clock 4 times a second.
     CHECK(pc.Is(State::Connected));
-    CHECK_EQ(Closed(c), 7);
+    const auto silent = GetTickCount64();
+    CHECK_EQ(Closed(c, 10'000), 7);
+    CHECK(GetTickCount64() - silent >= kLimit - 100); // Not before its time.
 }
 
 TEST(no_hello_in_time_is_closed_without_a_byte)

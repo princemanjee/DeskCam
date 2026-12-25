@@ -7,7 +7,7 @@ namespace deskcam {
 // True when the DLL next to this program is the one that is registered.
 bool IsInstalled();
 
-// These need administrator rights.
+// These need administrator rights. They add and remove what g_instance names.
 HRESULT Install();
 HRESULT Uninstall();
 

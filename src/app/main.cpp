@@ -184,6 +184,10 @@ LRESULT App::Handle(HWND window, UINT message, WPARAM wp, LPARAM lp)
     }
     switch (message) {
     case kTrayMessage:
+        if (LOWORD(lp) == NIN_BALLOONSHOW) {
+            const auto shown = reinterpret_cast<UINT_PTR>(GetPropW(window, kNotificationsShown));
+            SetPropW(window, kNotificationsShown, reinterpret_cast<HANDLE>(shown + 1));
+        }
         if (LOWORD(lp) == WM_CONTEXTMENU || LOWORD(lp) == NIN_SELECT || LOWORD(lp) == NIN_KEYSELECT) Menu();
         return 0;
     case kReceiverMessage:
@@ -540,17 +544,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
         else if (word == kNoCameraOption) withoutCamera = true;
     }
     LocalFree(words);
-    if (option == L"--install" || option == L"--uninstall") {
-        if (!IsElevated()) return RunElevated(option.c_str());
-        return option == L"--install" ? Install() : Uninstall();
-    }
-    if (option == kTestCopyOption)
+    const bool testCopy = option == kTestCopyOption;
+    if (testCopy)
         g_instance = second == kRealTailscaleOption ? &kTestInstanceWithTailscale : second == kSecondOption ? &kSecondTestInstance : &kTestInstance;
     if (g_instance == &kTestInstanceWithTailscale) {
         static Instance asked = kTestInstanceWithTailscale;
         if (port > 0 && port < 65536) asked.port = asked.otherPort = uint16_t(port);
         asked.withoutCamera = withoutCamera;
         g_instance = &asked;
+    }
+    if (const auto& setup = testCopy ? second : option; setup == L"--install" || setup == L"--uninstall") {
+        if (!IsElevated()) return RunElevated((testCopy ? option + L" " + setup : setup).c_str());
+        return setup == L"--install" ? Install() : Uninstall();
     }
 
     CreateMutexW(nullptr, TRUE, g_instance->mutex);

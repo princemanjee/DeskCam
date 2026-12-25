@@ -1,0 +1,12 @@
+# Where `bun run linux:check` (scripts/linux-check.ts) runs `bun run check` for Linux.
+FROM oven/bun:1.5.0 AS bun
+
+FROM ubuntu:26.04
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends cmake g++ git ninja-build \
+  && rm -rf /var/lib/apt/lists/*
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+
+WORKDIR /deskcam
+COPY . .
+CMD ["bun", "run", "check"]

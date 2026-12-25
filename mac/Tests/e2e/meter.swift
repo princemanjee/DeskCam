@@ -5,6 +5,7 @@ import AppKit
 import DeskCamApp
 import DeskCamCore
 import ScreenCaptureKit
+import TestCameras
 
 private func wallClock() -> Double { Date().timeIntervalSince1970 * 1e6 } // microseconds
 
@@ -137,7 +138,8 @@ private final class Screen: NSObject, SCStreamOutput {
     let tailscale = Tailscale(find: AppDelegate.findTailscale)
     let receiver = FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings),
                                 place: { await tailscale.ownAddress().map { ($0, port) } })
-    let app = AppDelegate(engine: Engine(settings: settings), tailscale: tailscale, sender: FeedSender(tailscale: tailscale), receiver: receiver)
+    let cameras = TestCameras() // so that no real camera is looked for
+    let app = AppDelegate(engine: Engine(settings: settings, cameras: cameras), tailscale: tailscale, sender: FeedSender(tailscale: tailscale), receiver: receiver, cameras: cameras)
     app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
     let meter = ReceiveMeter(app)
     try await meter.start(height: Int(value("--height") ?? "") ?? 720, allow: words.contains("--allow"), onScreen: words.contains("--screen"))
