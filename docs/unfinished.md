@@ -1,6 +1,6 @@
 # What is unfinished or untested
 
-Written at commit `78ed455`; what was shown later on the Mac, on 2026-12-24 and 25 (N12, and parts of N5 and N9), is no longer listed. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
+As of commit `8110e83`, the end of T10, with O5 and O8 brought up to date for the Mac's receiver. Items shown later on the Mac, on 2026-12-24 and 25 (N12, and parts of N5 and N9), are no longer listed (written at commit `78ed455`). Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
 
 - **Needed:** [spec.md](spec.md) promises it, and it does not work or no record shows it working. A stand-in counts as proof, unless it replaces the very thing that is promised.
 - **Optional:** everything else.
@@ -28,19 +28,18 @@ Written at commit `78ed455`; what was shown later on the Mac, on 2026-12-24 and 
 
 | # | What | Evidence |
 | --- | --- | --- |
-| O1 | Zoom, Discord and Teams are not confirmed by name. The owner saw the picture in one call app and did not say which. | verification.md, step 4; the README names all three in its first line |
 | O2 | The Mac's picture was never looked at in a call app on the PC, only by a program that reads the camera | verification.md, *A busy picture* |
 | O3 | A real loss of the network, a real relay and lost packets. A break of ten seconds and slow links were made by a program on the Mac. | the same |
 | O4 | On a slow link the picture stands still for 0.4 to 0.7 s when everything changes, and is up to 1.4 s late in the first second | the same |
-| O5 | The Mac offers the owner's other Macs under *Send to*, but no DeskCam for the Mac can receive | `mac/Sources/DeskCamCore/Tailnet.swift`; "Not in this version" in the spec |
+| O5 | The Mac can receive since P6.SS1.SH1.T2, but only from a sender on the same Mac so far. No second computer, Mac or PC, has sent to it. | verification.md, *The Mac receives* |
 | O6 | While it is not sending, the Mac app goes on recording the source with the preview closed, until *Stop* | `follow()` in `mac/Sources/DeskCamApp/AppDelegate.swift` |
 | O7 | The Mac app is not a camera. It needs Apple's membership, 99 USD a year. | [ADR 2](adr/0002-mac-app-without-permissions.md) |
-| O8 | Windows cannot send and the Mac cannot receive. The design had PC to Mac; it needs the camera of O7. | Task P1.SS1.SH1.T5.D2; the spec does not promise it |
+| O8 | Windows cannot send. The Mac receives now, and shows the picture in its preview; as a camera for call apps it needs O7. | Task P1.SS1.SH1.T5.D2; the spec does not promise it |
 | O9 | Windows decodes without the GPU: 15 % of one core at 720p, 25 % at 1080p | verification.md |
 | O10 | macOS before 27.2.1 was never tried. The README says 15.2 or later. | verification.md, *DeskCam for the Mac* |
 | O11 | The site was never published, and `site:publish --yes` only ran against a repository made by its test. | `scripts/pages.test.ts`; the owner: "private for now" |
 | O12 | The design of the Mac app and the feed is not in the repository, although its Task asked for it in `docs/`. ADR 3 to 5 now hold its reasons. | Task P1.SS1.SH1.T3; no commit has the file |
-| O13 | That the title bar was gone on the PC in the second real run is written only in the plan, not in verification.md | acceptance of P1.SS1.SH1.T9 in `.fleet-plan/plan.json` |
+| O13 | That the title bar was gone on the PC in the second real run is written only in the plan, which is not in this repository, and not in verification.md | acceptance of P1.SS1.SH1.T9 |
 | O14 | Mac: where a user finds *Stop Sharing* for DeskCam. The panel behind macOS's purple menu bar icon named only RustDesk, which was recording the screen at the same time, and not DeskCam. Not tried without another app recording. | verification.md, *Promises on the Mac* |
 | O15 | Mac: why the picture of a full-screen window was black in one test run, and perhaps in a second. It did not come again. | verification.md, *Promises on the Mac* |
 

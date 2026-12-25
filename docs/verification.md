@@ -4,10 +4,10 @@
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
-| 1. Pick a window | Pass | Picker driven by script, with a Notepad window and with the test window. The tray menu itself was not opened by hand. |
-| 2. Live picture, follows the window | Pass | Windows Camera app showed Notepad (screenshot looked at). Moving, resizing and black bars were measured in Media Foundation frames of the coloured test window. |
+| 1. Pick a window | Pass | Picker driven by script, with a text editor's window and with the test window. The tray menu itself was not opened by hand. |
+| 2. Live picture, follows the window | Pass | Windows Camera app showed a text editor (screenshot looked at). Moving, resizing and black bars were measured in Media Foundation frames of the coloured test window. |
 | 3. Switch to a monitor without restart | Pass | Same open stream: the monitor picture arrived after 78 ms, and the window again after 110 ms. Also done with the Camera app left open. |
-| 4. Zoom or Discord | Pass, in one call app | Seen working by the owner, who did not say in which app. So neither Zoom, Discord nor Teams is confirmed by name. Chrome (`getUserMedia`, 30 fps) and a DirectShow reader (ffmpeg, 30 fps) both show the picture. |
+| 4. A call app | Pass, in one call app | Seen working by the owner, who did not say in which app. A browser (`getUserMedia`, 30 fps) and a DirectShow reader (30 fps) both show the picture. |
 | 5. Quit | Pass | No DeskCam process and no DeskCam camera after Quit, and also after the process is killed. |
 
 Cost on the owner's PC: 0.00 % of one core with nobody watching, 3.65 % while streaming a 4096x2160 monitor at 1280x720.
@@ -18,9 +18,9 @@ Done beside the owner's running DeskCam, which kept its process throughout. The 
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
-| 1. Pick Notepad | Pass | Real Notepad through the capture code of the camera and preview (picture looked at): starts at its menu. |
-| 2. Maximise and resize | Pass | Notepad and Chrome: normal, resized, maximised, and both on a second monitor. Coloured test windows: every edge checked to the pixel in each state on all 7 monitors, and no strip in about 900 frames of live resizing, moving, maximising and restoring. |
-| 3. Chrome or Discord | Pass | Both looked at: the tab strip (41 px) and Discord's bar (35 px) are gone. |
+| 1. Pick a text editor | Pass | A real text editor through the capture code of the camera and preview (picture looked at): starts at its menu. |
+| 2. Maximise and resize | Pass | The text editor and a browser: normal, resized, maximised, and both on a second monitor. Coloured test windows: every edge checked to the pixel in each state on all 7 monitors, and no strip in about 900 frames of live resizing, moving, maximising and restoring. |
+| 3. A browser or a chat app | Pass | Both looked at: the browser's tab strip (41 px) and the chat app's bar (35 px) are gone. |
 | 4. Turn Hide title bar off | Pass | Menu command sent to the test copy, real camera read: the whole window is back at once, and the choice is kept after a restart. |
 
 Not tested on real hardware: a display scale other than 100 %, as all 7 monitors are at 100 %. The heights are measured from the window, not assumed. A test window that changes its caption height and size at once, as at 125, 150 and 200 %, is followed to the pixel. The arithmetic for old apps that Windows stretches is covered only by a unit test.
@@ -39,7 +39,7 @@ Mac Studio, macOS 27.2.1, one 1920x1080 monitor. `bun run check`: 21 tests pass.
 
 Also done in the app: Hide title bar off and on, Stop, Start, cancelling a pick.
 
-Title bars of the apps open on that Mac, through the real engine: Safari, Notes, Finder, Preview and Tips 52 points, TextEdit 32, all equal to what Accessibility reports. Claude and Antigravity: 32 cut, where their own bars are 44 and 48, so a strip stays.
+Title bars of the apps open on that Mac, through the real engine: five apps that come with macOS, a browser and the file manager among them, 52 points, and a text editor 32, all equal to what Accessibility reports. Two apps that place their own window buttons: 32 cut, where their own bars are 44 and 48, so a strip stays.
 
 Cost while showing the 1920x1080 monitor at 1280x720 with the preview open: about 6 % of one core, 290 MB.
 
@@ -57,8 +57,8 @@ A document, samples and their test. No app sends or receives yet, so nothing her
 | 2. `bun run check` reads every sample | Pass | On Windows, and the samples also from a fresh clone with `core.autocrlf=true`. |
 | 3. Change one byte in a sample | Pass | One random bit changed in each of the 162 sample files in turn, bad ones too: the test failed every time. |
 
-- The pictures in the good samples were decoded with ffmpeg: right size, BT.709 video range, one flat grey, no error.
-- The H.264 rules were held against real streams in both sizes from Media Foundation, NVIDIA, AMD and x264. All pass, except AMD's second key frame, which has no SPS and PPS; the document tells the sender to add them. VideoToolbox on the Mac was not tried.
+- The pictures in the good samples were decoded with a separate video tool: right size, BT.709 video range, one flat grey, no error.
+- The H.264 rules were held against real streams in both sizes from four encoders: that of Media Foundation, those of two makes of graphics card, and one in software. All pass, except the second key frame of one graphics card, which has no SPS and PPS; the document tells the sender to add them. VideoToolbox on the Mac was not tried.
 - The identity fields were read from the real `tailscale` 1.106.3 on Windows. A tagged machine, a shared one and one of another user were not there to look at; their samples follow Tailscale's source.
 
 # The Mac sends its picture: Try it results, 2026-12-24
@@ -107,7 +107,7 @@ The real `build/DeskCam.app` on the Mac Studio sent to PRINCE-Desktop over Tails
 - The processor time includes the open preview and opening the menu once. In run 1 macOS's video encoder used about 3 % more, in a process of its own.
 - The traffic was only about 0.1 Mbit/s, because the test window is black with one green bar. A busy picture was not tried.
 
-Found by the run: in run 1 the title bar was in the picture on the PC. The test window had been made without close, minimise and zoom buttons, and macOS reports such a window exactly like one without a title bar, so DeskCam does not cut it. That is a limit of measuring without permissions (ADR 2), now also in the README and in `e2e`; the app was not changed. Run 2 used a window with the buttons. `e2e` now looks for a title bar in every picture that its receiver decodes, also after the capture has stopped and started again. Whether the bar was gone on the PC in run 2 was not seen from the Mac; that is for the PC's side to say.
+Found by the run: in run 1 the title bar was in the picture on the PC. The test window had been made without the three round buttons, and macOS reports such a window exactly like one without a title bar, so DeskCam does not cut it. That is a limit of measuring without permissions (ADR 2), now also in the README and in `e2e`; the app was not changed. Run 2 used a window with the buttons. `e2e` now looks for a title bar in every picture that its receiver decodes, also after the capture has stopped and started again. Whether the bar was gone on the PC in run 2 was not seen from the Mac; that is for the PC's side to say.
 
 Also found: `bun run check` crashed once, because a timer in the sender tests outlived its test. Fixed in the test; 14 runs after it passed.
 
@@ -218,7 +218,7 @@ The Mac's part of N5, N9 and N12 in [unfinished.md](unfinished.md). Mac Studio, 
 | Promise | Result | How it was shown |
 | --- | --- | --- |
 | N5: the resolution and Hide title bar are remembered | Pass | 2026-12-24, `e2e`: both changed in the menu of the test copy, Quit, no process left, opened again: the menu has the new choices. Changed back, the same. The picture of a second process with the same settings has 1080 rows with a title bar, then 720 without. |
-| N12: opening DeskCam twice opens the picker | Pass | 2026-12-24, `e2e`: the test copy is opened a second time as Finder does. Apple's picker comes, in the process that was running, and there is no second one. |
+| N12: opening DeskCam twice opens the picker | Pass | 2026-12-24, `e2e`: the test copy is opened a second time, as a double-click does. Apple's picker comes, in the process that was running, and there is no second one. |
 | N12: *Stop Sharing* does the same as Stop | Pass | 2026-12-25, `e2e`, six whole runs in a row: the real button in macOS's own panel is pressed once. DeskCam is stopped, no more frames come, the menu is word for word that after *Stop*, and *Start* brings the same window back. The app ran inside the test program, which opens the panel by calling the picker during a capture. |
 | N9: a full-screen window | Pass, after a fix | 2026-12-24 and 25, `e2e`, the same six runs: into full screen, chosen while in it, and back to a window. The content is whole, from its first row to its last, and no frame has a title bar. By hand: with another app in front on another Space, the picture stays. See also the black picture below. |
 | N9: a Retina monitor, a second monitor | **Not shown** | 2026-12-24: this Mac has neither. |
@@ -235,3 +235,42 @@ Not explained:
 - **A black picture in full screen**, in one whole run of `e2e` shortly after midnight, also when the window was chosen again there. A run at 23:10 failed the same three checks, but what its picture was is not recorded; a pointer at the top of the monitor failed one of them too, which the test now allows for. Back as a window it was right. It did not come again in the whole runs after that (seven), nor in about ten of this part alone. While Mission Control was open, all pictures of that part were black too, but it was not seen open in that run. `e2e` now says what was in front and when the Mac was last used, should it come again.
 - *Stop Sharing* did nothing in two runs on 2026-12-24, when macOS was asking whether the terminal may go on recording the screen and the test pressed the button at once. It now waits until the panel is open. Which of the two it was is not known.
 - macOS does not always open its panel when it is asked, so the test asks up to three times.
+
+# The Mac receives: Try it results, 2026-12-24
+
+Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from Tailscale: **no second computer has sent to the Mac yet.** `bun run check`: 86 Swift and 104 other tests pass, 26 of them about the receiver. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. The preview shows the sender's window at 30 pictures a second | Pass | `e2e`: 30.0 a second were given to the preview over 3 s. Single pictures of the preview, taken off the screen 70 times in that time, had the moving bar at another place 69 times. In earlier runs a lasting capture of the preview saw 90 different places in 3 s, at most 24 ms apart. One picture was looked at. |
+| 2. A machine that is not allowed yet | Pass | `e2e`: DeskCam asks. *Refuse*: the sender is told, no picture comes, and it is not asked about again until Receive is next switched on. *Allow*: pictures come, and *Allowed machines* has it. The question was looked at. |
+| 3. Close the preview, open it | Pass | `e2e`: closed or minimised, the sender's capture ends and no picture comes. Opened, the bar is on the screen again. |
+| 4. Restart | Pass | `e2e` quits with Receive on and a sender connected, and starts again with the same settings: Receive is off, nothing listens, and the machine is still allowed. |
+| 5. `bun run check`, `bun run e2e` | Pass | Both on the code with `main` merged in; `e2e`: all 115 checks. The full run before that failed, because macOS gave no pictures to any capture (see below). |
+
+Also shown:
+
+- **Both at once:** while the other Mac's picture was in the preview, this Mac sent its own window to a third receiver. None of the 62 pictures sent was the received one. In the code, received pictures go to the preview only and never into the feed that is sent.
+- **Every bad sample** (41) against one receiver: each closed with the reason that the protocol asks for, and the receiver stayed.
+- **The real Tailscale:** with Receive off nothing listens; with it on, only this Mac's Tailscale address, port 47653. A connection from this Mac itself was closed without a byte.
+- **1920x1080:** 60 pictures in 2 s.
+- **Full screen** with the green button: 31 pictures in a second; the screen was looked at. Not a part of `e2e`, because it takes the monitor: `e2e --receive --full-screen`.
+- Four rules were taken out of the code one after the other (the user of an approval, no frames before CAMERA, the time limit for HELLO, dropping frames of the old size): a test failed each time.
+
+Found on the way: after many test runs macOS gave pictures to only one capture on the whole Mac, and later to none. A small program without any code of DeskCam showed the same; single screenshots still worked. The cause is not known. Several test runs had crashed while they captured, which may have to do with it. After macOS's capture service (`replayd`) was restarted, with the owner's approval, everything worked again, also two captures at once. `e2e` no longer needs two captures at once.
+
+Not tested: a second computer, Windows as the sender, answering the question with the mouse (the test program pressed the buttons), real sleep, a relayed link, a monitor as the own source while receiving, and what receiving costs in processor time.
+
+# About on Windows: Try it results, 2026-12-24
+
+Done with the test copy. The owner's running DeskCam kept its process throughout, and the camera DLL is byte for byte the installed one, so no new setup is needed.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. Open About while the camera is in use | Pass | `e2e`: a program reads the camera while the source keeps changing colour. With the dialog opening, open and closed, every change was in the picture within 0.1 s. |
+| 2. Click the link | Pass, with mouse messages sent to the link | One new tab in the default browser, at `https://cv.princerehman.com/DeskCam/`, and the page was there. |
+| 3. Choose About twice | Pass | `e2e`: the same single dialog. |
+| Light and dark | Pass | Both looked at, also at 200 %. The real dialog code ran in a small program that read its own copy of the setting, switched while the dialog was open; the system's own setting was not changed. |
+| Keyboard | Pass | Tab goes to the link and shows it, Esc closes. |
+
+Not tested: a contrast theme, a larger text size in Windows, moving the dialog between monitors of different scale, and a screen reader.

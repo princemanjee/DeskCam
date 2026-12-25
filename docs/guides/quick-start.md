@@ -2,6 +2,8 @@
 
 **Quick Start** | [Install](install.md) | [User Guide](user-guide.md) | [Developer Guide](developer-guide.md)
 
+![Artwork: a play symbol of frosted glass in front of an orange disc.](../../site/img/guide-quick-start.webp)
+
 DeskCam turns one window or one monitor into a webcam. You pick the window, and your call app sees a camera named **DeskCam**.
 
 **The camera works on Windows 11 only.** The Mac app is not a camera: call apps on the Mac do not list it. It shows the picture in a preview, and it can send that picture to DeskCam on your Windows PC. If you are on a Mac, go to [On a Mac](#on-a-mac).
@@ -18,6 +20,8 @@ This is a beta. It has been seen working in one call app, in a browser and in th
 6. In your call app, open the video settings and choose the camera **DeskCam**. Most apps list it as *DeskCam (Windows Virtual Camera)*.
 
 That is it: the people in your call see your window.
+
+![The way of the picture: your window, the one you pick. Then DeskCam, which fits it to the frame. Then the camera named DeskCam. Then your call app, which shows it to the others.](../../site/img/diagrams/one-pc.svg)
 
 **DeskCam is not in the list?** Reopen the camera menu of the call app, or restart the app. Some apps read the list of cameras only once.
 

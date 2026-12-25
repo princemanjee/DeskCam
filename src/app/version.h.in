@@ -1,0 +1,3 @@
+// Made by CMake from the version in CMakeLists.txt, the only place where it is written.
+#define DESKCAM_VERSION "@PROJECT_VERSION@"
+#define DESKCAM_VERSION_NUMBERS @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0

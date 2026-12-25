@@ -275,6 +275,23 @@ if CommandLine.arguments.contains("--remembered") {
     }
     app.run()
 }
+if CommandLine.arguments.contains("--receive-restarted") {
+    Task { @MainActor in
+        await runReceiveRestarted()
+        exit(0)
+    }
+    app.run()
+}
+if CommandLine.arguments.contains("--receive-by-hand") {
+    MainActor.assumeIsolated { runReceiveByHand() }
+}
+if CommandLine.arguments.contains("--listen") {
+    Task { @MainActor in
+        await runListen()
+        exit(failures == 0 ? 0 : 1)
+    }
+    app.run()
+}
 guard CGPreflightScreenCaptureAccess() else {
     print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)
@@ -296,6 +313,8 @@ Task { @MainActor in
             try await runSystem(copy: URL(fileURLWithPath: CommandLine.arguments[at + 1]))
         } else if CommandLine.arguments.contains("--send") {
             try await runSend()
+        } else if CommandLine.arguments.contains("--receive") {
+            try await runReceive()
         } else {
             try await run()
         }

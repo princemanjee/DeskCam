@@ -13,7 +13,7 @@ Status: accepted, 2026-12-23. Written down afterwards, 2026-12-24, from the Task
 
 ## Why
 
-- **The hit test and not only the button height:** the Task asked for the button height "or better". An app's own bar can be taller than its buttons: 41 pixels in Chrome and 35 in Discord, where the buttons give 30.
+- **The hit test and not only the button height:** the Task asked for the button height "or better". An app's own bar can be taller than its buttons: 41 pixels in a browser and 35 in a chat app, where the buttons give 30.
 - **Several columns, closer together beside the buttons:** tabs, a menu or a search box are not title parts, and a full tab strip still has a gap there.
 - **A border that is only believed when the window stands still, and the largest cut while it changes:** a frame and the desktop are never read at the same moment. While a window is maximised, the newest frame may still show the shape before.
 - **A time limit of 50 ms for each question:** the window may be busy, or run as administrator and not answer other programs.
@@ -23,7 +23,7 @@ Turned down: the button height alone. It stays as the lower limit.
 
 ## Consequences
 
-- An app that does not answer keeps the lower part of a tall bar. Seen with Task Manager and FleetCommand.
+- An app that does not answer keeps the lower part of a tall bar. Seen with a system tool that runs as administrator and with one other app.
 - A window with a normal style but no visible title bar, which does not say so, loses about 30 pixels of its content.
 - Tabs in the title bar go with it.
 - For less than half a second after a window is maximised, restored or moved to a monitor with another scale, a few lines of content may be missing.
