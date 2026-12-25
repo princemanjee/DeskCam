@@ -1,6 +1,6 @@
 # DeskCam
 
-Turn any Windows desktop window or monitor into a webcam for your call apps. A small tray app, not a studio.
+Turn any Windows desktop window, monitor or installed camera into a webcam for your call apps. A small tray app, not a studio.
 
 The owner has seen the camera working in a call app, but which one is not recorded. What else was tried: [docs/verification.md](docs/verification.md).
 
@@ -11,12 +11,20 @@ To rebuild it or fork from a certain feature: [docs/history.md](docs/history.md)
 ## Use
 
 1. Start `build\DeskCam.exe`. The first time, it asks to add its camera to Windows (one step, as administrator).
-2. Pick a window or a monitor and press **Use this source**.
+2. Pick a monitor, a window or a camera and press **Use this source**.
 3. In the call app, choose the camera **DeskCam**. Windows shows it as *DeskCam (Windows Virtual Camera)* in most apps.
 
 Click the tray icon to change the source during a call, stop the camera, set 1280x720 or 1920x1080, or quit.
 
 If a call app was already running and does not list DeskCam, reopen its camera menu or restart it. Some apps read the camera list only once.
+
+### A camera as the source
+
+The cameras of this PC are at the end of the list, as **Camera: ...**. DeskCam's own camera is not among them.
+
+- The camera is on only while it is selected in the open list, while an app reads DeskCam, or while another machine uses the picture. It goes off within 3 seconds after that.
+- The picture is shown whole and never mirrored.
+- Unplugged, it turns black, and you choose another source. When it gives no picture, DeskCam says so and tries again every 2 seconds. Only one app at a time can use most cameras.
 
 ### Hide title bar
 

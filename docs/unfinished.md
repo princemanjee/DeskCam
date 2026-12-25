@@ -24,6 +24,8 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | N15 | Windows: another tray icon while it sends | Not seen on the screen. The e2e test does not look for one. | `tests/e2e_tests.cpp` |
 | N16 | Mac: a camera of the Mac as the source | Never with a real camera, and never with macOS's own question for the permission. The tests use made-up cameras. Opening a camera, choosing its format, not mirroring it and noticing that it was unplugged are written by Apple's documents and have not run. | verification.md, *A camera on the Mac*; `mac/Sources/DeskCamApp/SystemCameras.swift` |
 
+| N17 | Windows: a camera of this PC as the source | Never with a real camera, only with a virtual one made by the tests. So its light, its real formats, a real unplugging and the refusal by the privacy settings were not seen. | verification.md, *A camera on Windows*; `src/app/cameras.cpp` |
+
 ## Optional
 
 | # | What | Evidence |

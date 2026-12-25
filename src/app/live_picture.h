@@ -30,7 +30,7 @@ private:
     void ShowBlack(Size size, const std::function<void(const Planes&)>& show);
 
     std::unique_ptr<Gpu> gpu_; // First: the others use it to their end.
-    std::unique_ptr<Capture> capture_;
+    std::unique_ptr<SourceCapture> capture_;
     std::unique_ptr<Renderer> renderer_;
     std::optional<unsigned> version_;
     uint64_t blankAt_ = 0; // When to go black if the new source has shown nothing.
