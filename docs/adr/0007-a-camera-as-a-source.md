@@ -83,10 +83,16 @@ What the sources say:
 
 Confirmed on macOS 27.2.1: listing cameras asks for no permission. It was tried with two virtual cameras, so that it lights nothing was not seen.
 
+Confirmed on Windows 11 build 26300, with a virtual camera:
+
+- Listing cameras takes up to 15 ms and opens none.
+- Opening one waits until 5 seconds after it was plugged in. Later it takes about 15 ms.
+- A second app is refused with `0xC00D3704`. Reading a camera that was unplugged fails with `0xC00D3EA2`.
+
 Not confirmed, so try these first:
 
-- That listing cameras asks for no permission on Windows, and lights nothing on either system.
-- Which error Windows gives for a busy camera, and whether macOS refuses one at all.
+- That listing cameras lights nothing on a real camera, on either system.
+- Which error Windows gives for a real busy camera, and whether macOS refuses one at all.
 - That keeping the device locked until the session runs holds the format. Apple points to the lock but does not spell this out.
 - That a phone used as a camera is listed. Apple's header `AVCaptureDevice.h` says that without the key `NSCameraUseContinuityCameraDeviceType` it counts as a built-in wide angle camera, which DeskCam looks for.
 - That macOS asks again after each build. This comes from developer forum posts, not from a promise by Apple.

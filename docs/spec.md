@@ -60,7 +60,7 @@ Built on both. Not yet tried with a real camera: [verification.md](verification.
 - **Another shape** is shown whole and centred, with black bars. Nothing is cropped, stretched or turned.
 - **Hide title bar** does nothing to a camera. The setting stays as it is for the next window.
 - **Never mirrored**, in the camera, the preview or what is sent. Text held up to the camera can be read.
-- **No picture for 5 seconds**, at the start or later, counts as a failure.
+- **No picture for 5 seconds**, at the start or later, counts as a failure. On Windows this counts from when the camera is open, and opening may take 10 seconds: Windows holds a camera back until 5 seconds after it was plugged in.
 - Opening and closing a camera never blocks the menu, the picker or the frames.
 - The chosen camera is not remembered after a restart, like every other source.
 
