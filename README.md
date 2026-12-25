@@ -121,7 +121,7 @@ DeskCam for the Mac (macOS 15.2 or later) shows one window or monitor in a previ
 
 1. Start `build/DeskCam.app`. A camera icon appears in the menu bar; there is no Dock icon.
 2. Click it, then **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
-3. The same menu has **Stop** and **Start**, **Hide title bar**, 1280 x 720 or 1920 x 1080, and **Quit DeskCam**.
+3. The same menu has **Stop** and **Start**, **Hide title bar**, 1280 x 720 or 1920 x 1080, **About DeskCam** and **Quit DeskCam**.
 
 macOS asks for no permission: your pick is the permission. While DeskCam captures, macOS shows its purple sharing button in the menu bar and on the window.
 

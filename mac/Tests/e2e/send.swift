@@ -145,6 +145,22 @@ func pretendTailscale() -> Tailscale {
     check(frames.count >= 55 && late[late.count / 2] < 50_000, late.isEmpty ? "no frames in 2 seconds" :
           "\(frames.count) frames in 2 seconds, \(frames.reduce(0) { $0 + $1.bytes } * 4 / 1000) kbit/s, drawn to decoded: median \(late[late.count / 2] / 1000) ms, worst \(late.last! / 1000) ms")
 
+    print("About DeskCam, while the picture is sent")
+    let windows = Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
+    let shownBefore = receiver.frames.count
+    check(press(app.menu, "About DeskCam"), "chosen in the menu")
+    await pause(0.5)
+    _ = titles(app)
+    check(press(app.menu, "About DeskCam"), "and once more")
+    await pause(1)
+    let about = NSApp.windows.filter { $0.isVisible && $0.level == .normal && !windows.contains($0.windowNumber) }
+    check(about.count == 1, "one dialog (\(about.count))")
+    let during = receiver.frames.dropFirst(shownBefore).map { Int($0.time) }
+    let pauseInPicture = zip(during, during.dropFirst()).map { $1 - $0 }.max() ?? .max
+    check(during.count > 35 && pauseInPicture < 100_000, "the picture goes on: \(during.count) frames, at most \(pauseInPicture / 1000) ms apart")
+    about.forEach { $0.close() }
+    check(app.engine.isCapturing && app.iconDescription == "DeskCam, sending", "closed: still sending")
+
     print("the other machine's camera")
     receiver.camera(.hd1080, inUse: true)
     check(await until { receiver.frames.last?.size == .hd1080 && bar(receiver.lastPicture) != nil }, "1920x1080 when it asks for that")
