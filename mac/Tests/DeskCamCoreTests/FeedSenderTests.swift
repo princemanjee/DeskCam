@@ -5,7 +5,7 @@ import TestReceiver
 @testable import DeskCamCore
 
 /// The real sender on a real connection to the test receiver on this Mac. Only Tailscale's answers are made up.
-@Suite struct FeedSenderTests {
+@Suite(.fewEncoders) struct FeedSenderTests {
     static let machine = Machine(id: "nPC", name: "example-pc", address: "100.64.0.2", isOnline: true, isRelayed: false)
 
     /// What Tailscale says; may change during a test.

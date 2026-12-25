@@ -330,7 +330,7 @@ import Testing
 
     // MARK: - The picture
 
-    @Test func thePictureOfTheRealSenderArrivesInBothSizes() async {
+    @Test(.fewEncoders) func thePictureOfTheRealSenderArrivesInBothSizes() async {
         let s = Setup()
         defer { s.finish() }
         #expect(await s.on())
