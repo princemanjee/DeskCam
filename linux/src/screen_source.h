@@ -27,6 +27,9 @@ public:
     void Choose(const QString& window);
     void Choose() override { Choose(QString()); }
 
+    // Another source was chosen: nothing is shown and shared any more. A dialog that is open stays.
+    void Stop() override;
+
     // While nobody needs the picture, the desktop makes none. It then keeps the source, so no dialog comes again.
     void SetNeeded(bool needed) override;
 

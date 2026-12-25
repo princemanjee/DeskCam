@@ -2,12 +2,14 @@
 // reads it. Runs in the virtual machine of `bun run linux:e2e`, inside of gnome/session.sh.
 //   desktop_tests <folder of app.js and the others> <deskcam> <way>
 // The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
-// `copies` (two cameras, for DeskCam and its test copy), `receive` (the same with the tray, and with a system that only
-// pretends to sleep) or `missing` (no camera module). `x11` is another desktop: inside of x11.sh, with our own list.
+// `webcam` (as `tray`, with an installed camera), `copies` (two cameras, for DeskCam and its test copy), `receive` (the
+// same with the tray, and with a system that only pretends to sleep) or `missing` (no camera module). `x11` is another
+// desktop: inside of x11.sh, with our own list.
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "desktop.h"
 #include "instance.h"
+#include "webcam.h"
 #include "x11_window.h"
 
 #include <QDBusConnection>
@@ -32,8 +34,10 @@ QString program;
 bool tray = false;
 const QString kChoose = QStringLiteral("Choose window or monitor..."), kStop = QStringLiteral("Stop camera"),
               kStart = QStringLiteral("Start camera"), kResolution = QStringLiteral("Resolution"),
-              kLarge = QStringLiteral("1920 x 1080"), kSmall = QStringLiteral("1280 x 720"), kQuit = QStringLiteral("Quit");
-const std::string kNoSource = "No source. Choose a window or monitor.", kShown = "Showing a window";
+              kLarge = QStringLiteral("1920 x 1080"), kSmall = QStringLiteral("1280 x 720"), kQuit = QStringLiteral("Quit"),
+              kCamera = QStringLiteral("Choose camera");
+const std::string kNoSource = "No source. Choose a window or monitor.", kShown = "Showing a window",
+                  kWebcamShown = std::string("Showing ") + Webcam::kName;
 
 // By the menu of the tray, or by the one in the window.
 QString Way() { return tray ? QStringLiteral("tray.js") : QStringLiteral("app.js"); }
@@ -139,7 +143,7 @@ void PickWindow()
 struct Yuv {
     int y, u, v;
 };
-constexpr Yuv kBlueYuv{ 32, 240, 118 }, kGreenYuv{ 173, 42, 26 }, kBlackYuv{ 16, 128, 128 };
+constexpr Yuv kBlueYuv{ 32, 240, 118 }, kGreenYuv{ 173, 42, 26 }, kRedYuv{ 63, 102, 240 }, kBlackYuv{ 16, 128, 128 };
 
 // Reads the camera until its middle has this colour, for at most 3 seconds.
 void ExpectMiddle(Reader& reader, Yuv want, int line)
@@ -290,7 +294,7 @@ TEST(tray_has_the_whole_menu)
 {
     Ready deskcam;
     CHECK_EQ(User(QStringLiteral("tray.js"), { QStringLiteral("items") }),
-             "(" + kNoSource + ")\nChoose window or monitor...\nShow preview\nStop camera\nResolution\n"
+             "(" + kNoSource + ")\nChoose window or monitor...\nChoose camera\nShow preview\nStop camera\nResolution\n"
              "(Hide title bar (not possible on Wayland))\nReceive from my machines\nAbout DeskCam\nQuit");
 }
 
@@ -331,6 +335,94 @@ TEST(alone_the_button_opens_the_dialog)
     Answer({ QStringLiteral("cancel") });
     ExpectLines(kShown, __LINE__);
     ExpectCamera(720, kBlueYuv, __LINE__);
+}
+
+// L6, step 1.
+TEST(webcam_is_shown_and_off_3_seconds_after_the_last_reader)
+{
+    Webcam webcam;
+    webcam.Show("100% Red");
+    Ready deskcam;
+    CHECK(!webcam.On());
+    Click(kCamera, QString::fromLatin1(Webcam::kName));
+    ExpectLines(kWebcamShown, __LINE__);
+    CHECK(Within(5s, [&] { return webcam.On(); })); // The window shows it.
+    ExpectCamera(720, kRedYuv, __LINE__);
+    User(QStringLiteral("app.js"), { QStringLiteral("close") });
+    CHECK(Within(5s, [&] { return !webcam.On(); }));
+    auto last = Clock::now();
+    {
+        Reader app;
+        ExpectMiddle(app, kRedYuv, __LINE__);
+        CHECK(webcam.On());
+        const auto start = Clock::now();
+        int pictures = 0;
+        while (Clock::now() - start < 3s) pictures += app.Next().has_value();
+        std::printf("      %d pictures in 3 s\n", pictures);
+        CHECK(pictures >= 88 && pictures <= 92);
+        last = Clock::now();
+    }
+    CHECK(Within(10s, [&] { return !webcam.On(); }));
+    const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - last);
+    std::printf("      off %lld ms after the last reader\n", static_cast<long long>(took.count()));
+    CHECK(took > 1s && took < 3s);
+    CHECK(Listed()); // DeskCam's own camera stays.
+}
+
+TEST(webcam_that_is_unplugged_is_black_with_a_message_and_a_notification)
+{
+    Webcam webcam;
+    webcam.Show("100% Red");
+    Ready deskcam;
+    Click(kCamera, QString::fromLatin1(Webcam::kName));
+    Reader app;
+    ExpectMiddle(app, kRedYuv, __LINE__);
+    webcam.Unplug();
+    ExpectMiddle(app, kBlackYuv, __LINE__);
+    ExpectLines("The camera was unplugged. Choose another source.", __LINE__);
+    User(QStringLiteral("app.js"), { QStringLiteral("notification"), QStringLiteral("The source is gone") });
+    CHECK(deskcam.Runs());
+}
+
+TEST(webcam_and_a_window_take_the_place_of_each_other)
+{
+    Webcam webcam;
+    webcam.Show("100% Red");
+    TestWindow window({ 640, 360 });
+    Ready deskcam;
+    PickWindow();
+    Reader app;
+    ExpectMiddle(app, kBlueYuv, __LINE__);
+    Click(kCamera, QString::fromLatin1(Webcam::kName));
+    ExpectMiddle(app, kRedYuv, __LINE__);
+    PickWindow();
+    ExpectMiddle(app, kBlueYuv, __LINE__);
+    CHECK(Within(3s, [&] { return !webcam.On(); }));
+}
+
+// PipeWire lists DeskCam's camera when it was there before PipeWire.
+TEST(webcam_list_leaves_out_deskcam)
+{
+    Webcam webcam;
+    Ready deskcam;
+    QProcess::execute(QStringLiteral("systemctl"), { QStringLiteral("--user"), QStringLiteral("restart"), QStringLiteral("wireplumber") });
+    const auto nodes = [] {
+        QProcess dump;
+        dump.start(QStringLiteral("pw-dump"), QStringList());
+        Within(5s, [&] { return dump.state() == QProcess::NotRunning; });
+        return dump.readAllStandardOutput();
+    };
+    CHECK(Within(10s, [&] { return nodes().contains("\"DeskCam (V4L2)\"") && nodes().contains("\"vivid (V4L2)\""); }));
+    Wait(1s);
+    Click(kCamera, QString::fromLatin1(Webcam::kName)); // It is there again, although it is another node now.
+    ExpectLines(kWebcamShown, __LINE__);
+    bool clicked = true;
+    try {
+        Click(kCamera, QStringLiteral("DeskCam (V4L2)"));
+    } catch (const std::exception&) {
+        clicked = false;
+    }
+    CHECK(!clicked);
 }
 
 TEST(copies_have_their_own_camera_and_settings)
@@ -642,7 +734,7 @@ int main(int argc, char** argv)
     folder = QString::fromLocal8Bit(argv[1]);
     program = QString::fromLocal8Bit(argv[2]);
     const std::string way = argv[3];
-    tray = way == "tray" || way == "receive";
+    tray = way == "tray" || way == "webcam" || way == "receive";
     // A fourth word is a part of a name, to run some of them.
     if (argc > 4) return check::RunAll(argv[4]);
     const int both = way == "tray" || way == "alone" ? check::RunAll("both_") : 0;

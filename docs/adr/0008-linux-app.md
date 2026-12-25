@@ -1,6 +1,6 @@
 # ADR 8: DeskCam for Linux is a C++ app with Qt, a kernel loopback camera and the desktop's own screen dialog
 
-Status: proposed, 2026-12-24. So far the shared code (L1), Linux machines in the lists of the Windows and Mac apps (L2), the camera device (L3), a window or monitor on Wayland (L4), the app with tray, window and settings (L5), Receive (L7) and a window or monitor on X11 (L9) are built. What it does and how to build it: [linux-spec.md](../linux-spec.md), which also has the sources and what was tried.
+Status: proposed, 2026-12-24. So far the shared code (L1), Linux machines in the lists of the Windows and Mac apps (L2), the camera device (L3), a window or monitor on Wayland (L4), the app with tray, window and settings (L5), installed cameras (L6), Receive (L7) and a window or monitor on X11 (L9) are built. What it does and how to build it: [linux-spec.md](../linux-spec.md), which also has the sources and what was tried.
 
 ## Decision
 

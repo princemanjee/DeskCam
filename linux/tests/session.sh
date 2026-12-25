@@ -3,6 +3,10 @@
 # Runs a test with a message bus and a PipeWire of its own, so it never meets those of the desktop, and ends both.
 if [ -z "$DESKCAM_TEST_SESSION" ]; then
   folder=$(mktemp -d) || exit 1
+  # PipeWire asks the desktop for a higher priority, unless the user is root. In a test that makes up the desktop, the
+  # same thread would have to answer that waits for PipeWire, and each time it takes 25 seconds until PipeWire gives up.
+  mkdir -p "$folder/config/pipewire/client.conf.d"
+  echo 'context.properties = { module.rt = false }' > "$folder/config/pipewire/client.conf.d/test.conf"
   env -u WAYLAND_DISPLAY -u DISPLAY -u PIPEWIRE_REMOTE DESKCAM_TEST_SESSION=1 HOME="$folder" \
     LC_ALL=C.UTF-8 XDG_RUNTIME_DIR="$folder" XDG_CONFIG_HOME="$folder/config" XDG_STATE_HOME="$folder/state" \
     dbus-run-session -- "$0" "$@"

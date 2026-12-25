@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L5, L7 and L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, Receive, and a window or monitor on X11 without the title bar. Still missing: installed cameras (L6), Send (L8) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L7 and L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, and a window or monitor on X11 without the title bar. Still missing: Send (L8) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -196,6 +196,10 @@ linux/src/loopback.cpp      the camera device
 linux/src/portal.cpp        the ScreenCast dialog
 linux/src/screen_source.cpp which picked window or monitor is shown, and when it is gone
 linux/src/pw_stream.cpp     PipeWire: screen and cameras
+linux/src/cameras.cpp       which cameras are installed, and their formats
+linux/src/camera_source.cpp the camera that is shown: when it is on, and how it fails
+linux/src/camera_picture.cpp the formats of cameras to BGRA
+linux/src/camera_menu.cpp   Choose camera
 linux/src/shadow.cpp        where a window is in its picture
 linux/src/screen.h          what the app asks of either: Wayland's screen_source or X11's x11_screen
 linux/src/x11_screen.cpp    our list with its preview on X11, and what was picked in it
@@ -304,7 +308,14 @@ The rules are those of [the spec](spec.md#on-both), format order included.
 - Connect to the user's PipeWire. The registry lists nodes with `media.class` `Video/Source`; name them by `node.description`, know them by `object.serial`.
 - Leave out our own by its name, as in the spec, and also when `api.v4l2.path` is our device. PipeWire writes it `DeskCam (V4L2)`.
 - Read the formats from `EnumFormat` of the node. Take raw `YUY2`, `NV12`, `I420`, `BGRx` and `MJPG`. libyuv makes BGRA of each. Then it is a source like any other, not mirrored.
-- The node goes away in the registry: unplugged. Stream error, or 5 seconds without a picture: *gives no picture*.
+- **Not `MJPGToARGB`** for `MJPG`: it takes the brightness for one from 16 to 235, but in these pictures it goes from 0 to 255. Unpack to I420 first (tried, version 1922). The other formats are BT.601 from 16 to 235, unless the camera says something else.
+- The registry does not name the device. Only the node itself does, so ask each one for its properties.
+- The node goes away in the registry: unplugged. Stream error, or 5 seconds without a picture: *gives no picture*. A camera that is unplugged can fail a moment before its node goes, so wait 1 second before saying that it gives no picture.
+- **Off:** end the stream. PipeWire then closes the device at once (tried). DeskCam does it 2 seconds after nobody needs the picture any more, because call apps open a camera more than once when they start.
+- Choosing a camera ends the sharing of a window, opens DeskCam's window and starts a stopped camera. The picture of before stays until the first one of the camera.
+- After a failure the camera stays chosen. It is tried again when somebody needs the picture anew, by *Start camera*, or when it is chosen again.
+- The second of two equal names gets ` (2)`, as on Windows. A camera with a second sensor, such as an infrared one, is often listed twice.
+- PipeWire 1.6.2 cannot read a camera with a control that is a list of numbers, and then no program gets it from the desktop. The kernel's test driver has some (seen). No webcam with one is known.
 - No permission question: the app is not sandboxed.
 
 ### Send and receive
@@ -355,7 +366,7 @@ Name `deskcam`, architecture `amd64`. It installs `/usr/bin/deskcam`, the deskto
 | Where | What it shows |
 | --- | --- |
 | **Container on the Mac** (`bun run check` inside it) | All samples; composer; encoder and decoder against each other and `CheckPicture`; sender and receiver on 127.0.0.1; X11 capture with an invisible X server and a window manager; the Wayland path with a made-up portal and a PipeWire test source; an installed camera, also from PipeWire |
-| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; the app itself, used by its tray icon and, without a tray, by its window; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
+| **Virtual machine on the Mac** (`bun run linux:e2e`), made by [Lima](https://lima-vm.io) with a real Ubuntu kernel and no visible window | The camera device: names, who reads, sizes, a crash; GNOME without a screen: a real window, picked in the real dialog, with its crop and shadow; an installed camera of the kernel's own test driver (`vivid`), also unplugged; the app itself, used by its tray icon and, without a tray, by its window; a browser that reads the camera; installing and removing the package, on ARM with the compiled module |
 | **A real Linux computer, x86-64** | Everything in the next list |
 
 A container cannot have the camera: Docker's kernel is built without any video device support (tried). Both kinds run on the Mac, and nothing appears on the owner's screen.

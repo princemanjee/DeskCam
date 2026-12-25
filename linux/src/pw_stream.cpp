@@ -36,6 +36,30 @@ const spa_pod* AskForFormat(spa_pod_builder& b, spa_video_format format)
         SPA_FORMAT_VIDEO_maxFramerate, SPA_POD_CHOICE_RANGE_Fraction(&most, &least, &most)));
 }
 
+// A camera gets no choice: the best of its formats was chosen already.
+const spa_pod* AskForFormat(spa_pod_builder& b, const CameraMode& mode)
+{
+    const auto raw = [&] {
+        switch (mode.pixels) {
+        case CameraPixels::Yuy2: return SPA_VIDEO_FORMAT_YUY2;
+        case CameraPixels::Nv12: return SPA_VIDEO_FORMAT_NV12;
+        case CameraPixels::I420: return SPA_VIDEO_FORMAT_I420;
+        default: return SPA_VIDEO_FORMAT_BGRx;
+        }
+    };
+    const spa_rectangle size{ mode.format.size.width, mode.format.size.height };
+    const spa_fraction rate{ mode.pictures, mode.seconds };
+    const bool packed = mode.pixels == CameraPixels::Mjpg;
+    spa_pod_frame frame;
+    spa_pod_builder_push_object(&b, &frame, SPA_TYPE_OBJECT_Format, SPA_PARAM_EnumFormat);
+    spa_pod_builder_add(&b, SPA_FORMAT_mediaType, SPA_POD_Id(SPA_MEDIA_TYPE_video), SPA_FORMAT_mediaSubtype,
+                        SPA_POD_Id(packed ? SPA_MEDIA_SUBTYPE_mjpg : SPA_MEDIA_SUBTYPE_raw), SPA_FORMAT_VIDEO_size,
+                        SPA_POD_Rectangle(&size), 0);
+    if (!packed) spa_pod_builder_add(&b, SPA_FORMAT_VIDEO_format, SPA_POD_Id(raw()), 0);
+    if (rate.denom) spa_pod_builder_add(&b, SPA_FORMAT_VIDEO_framerate, SPA_POD_Fraction(&rate), 0);
+    return static_cast<const spa_pod*>(spa_pod_builder_pop(&b, &frame));
+}
+
 // The part of the picture that `region` names. All of it, when it names nothing.
 Rect Inside(const spa_region& region, Size size)
 {
@@ -59,7 +83,9 @@ struct PwStream::Impl {
     // Of PipeWire's thread.
     uint32_t node = PW_ID_ANY;
     std::optional<uint64_t> serial;
+    std::optional<CameraMode> camera;
     Size size;
+    bool bt709 = false, full = false; // The colours of a camera.
     bool seeThrough = false; // Whether the fourth byte says something.
     bool connected = false, first = false, over = false;
     bool active = true;  // What SetActive said last.
@@ -118,10 +144,16 @@ struct PwStream::Impl {
     {
         size = {};
         spa_video_info_raw info{};
-        if (!param || spa_format_video_raw_parse(param, &info) < 0) return;
+        if (!param) return;
+        if (camera && camera->pixels == CameraPixels::Mjpg)
+            info.size = { camera->format.size.width, camera->format.size.height }; // Each picture says it too.
+        else if (spa_format_video_raw_parse(param, &info) < 0)
+            return;
         if (!info.size.width || !info.size.height || info.size.width > kLargest || info.size.height > kLargest) return;
         size = { info.size.width, info.size.height };
         seeThrough = info.format == SPA_VIDEO_FORMAT_BGRA;
+        bt709 = info.color_matrix == SPA_VIDEO_COLOR_MATRIX_BT709;
+        full = info.color_range == SPA_VIDEO_COLOR_RANGE_0_255;
 
         uint8_t memory[1024];
         spa_pod_builder b = SPA_POD_BUILDER_INIT(memory, sizeof memory);
@@ -142,6 +174,7 @@ struct PwStream::Impl {
 
     void Process()
     {
+        if (camera) return ProcessCamera();
         // Every waiting picture is given back, and the newest one that is whole is taken.
         pw_buffer* taken = nullptr;
         Picture picture;
@@ -156,6 +189,37 @@ struct PwStream::Impl {
         if (!taken) return;
         if (!over) Take(*taken->buffer, picture);
         pw_stream_queue_buffer(stream, taken);
+    }
+
+    // Every waiting picture is given back, and the newest one is taken if it is whole.
+    void ProcessCamera()
+    {
+        pw_buffer* taken = nullptr;
+        while (pw_buffer* next = pw_stream_dequeue_buffer(stream))
+            if (pw_buffer* old = std::exchange(taken, next)) pw_stream_queue_buffer(stream, old);
+        if (!taken) return;
+        if (!over && size.width) {
+            auto image = std::make_shared<Image>();
+            image->bgra = std::make_unique_for_overwrite<uint8_t[]>(size_t(size.width) * size.height * 4);
+            image->size = size;
+            if (ToBgra(FromCamera(*taken->buffer), image->bgra.get())) Show(std::move(image));
+        }
+        pw_stream_queue_buffer(stream, taken);
+    }
+
+    // As in Whole, what the other side says is read once and not believed.
+    CameraPicture FromCamera(const spa_buffer& buffer) const
+    {
+        CameraPicture picture{ camera->pixels, size, {}, bt709, full };
+        for (uint32_t i = 0; i < std::min<uint32_t>(buffer.n_datas, std::size(picture.planes)); ++i) {
+            const spa_data& data = buffer.datas[i];
+            if (!data.data || !data.chunk) break;
+            const spa_chunk chunk = *data.chunk;
+            if (chunk.flags & SPA_CHUNK_FLAG_CORRUPTED || chunk.offset > data.maxsize || chunk.stride < 0) break;
+            picture.planes[i] = { static_cast<const uint8_t*>(data.data) + chunk.offset,
+                                  std::min(chunk.size, data.maxsize - chunk.offset), uint32_t(chunk.stride) };
+        }
+        return picture;
     }
 
     // The picture in a buffer, or none. The other side is another program, so nothing that it says about its memory is
@@ -204,6 +268,11 @@ struct PwStream::Impl {
         image->size = { part.width, part.height };
         for (size_t y = 0; y < part.height; ++y)
             std::memcpy(&image->bgra[y * row], all.bgra + (part.y + y) * all.stride + size_t(part.x) * 4, row);
+        Show(std::move(image));
+    }
+
+    void Show(std::shared_ptr<Image> image)
+    {
         {
             const std::lock_guard hold(lock);
             std::swap(newest, image); // The one of before goes after the lock.
@@ -224,6 +293,7 @@ std::unique_ptr<PwStream> PwStream::Open(const Target& target, Events events, st
     auto impl = std::make_unique<Impl>();
     Impl& own = *impl;
     own.events = std::move(events);
+    own.camera = target.camera;
     int remote = target.remote;
     const auto fail = [&] {
         problem = Why(errno);
@@ -274,7 +344,7 @@ std::unique_ptr<PwStream> PwStream::Open(const Target& target, Events events, st
 
     const std::string object = std::to_string(target.serial.value_or(0));
     pw_properties* const about = pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture",
-                                                   PW_KEY_MEDIA_ROLE, "Screen", nullptr);
+                                                   PW_KEY_MEDIA_ROLE, target.camera ? "Camera" : "Screen", nullptr);
     if (about && target.serial) pw_properties_set(about, PW_KEY_TARGET_OBJECT, object.c_str());
     own.stream = pw_stream_new(own.core, "DeskCam", about);
     if (!own.stream) return fail();
@@ -294,12 +364,19 @@ std::unique_ptr<PwStream> PwStream::Open(const Target& target, Events events, st
 
     uint8_t memory[1024];
     spa_pod_builder b = SPA_POD_BUILDER_INIT(memory, sizeof memory);
-    const spa_pod* formats[] = { AskForFormat(b, SPA_VIDEO_FORMAT_BGRA), AskForFormat(b, SPA_VIDEO_FORMAT_BGRx) };
-    // Never another node when this one goes away: that could be a camera.
+    const spa_pod* formats[2];
+    uint32_t count = 0;
+    if (target.camera) {
+        formats[count++] = AskForFormat(b, *target.camera);
+    } else {
+        formats[count++] = AskForFormat(b, SPA_VIDEO_FORMAT_BGRA);
+        formats[count++] = AskForFormat(b, SPA_VIDEO_FORMAT_BGRx);
+    }
+    // Never another node when this one goes away: that could be a camera, or another one.
     const auto flags = pw_stream_flags(PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS
                                        | PW_STREAM_FLAG_DONT_RECONNECT);
     const int result = pw_stream_connect(own.stream, PW_DIRECTION_INPUT, target.serial ? PW_ID_ANY : target.node,
-                                         flags, formats, std::size(formats));
+                                         flags, formats, count);
     if (result < 0) {
         errno = -result;
         return fail();

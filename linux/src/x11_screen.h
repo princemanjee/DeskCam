@@ -21,6 +21,7 @@ public:
     ~X11Screen() override;
 
     void Choose() override;
+    void Stop() override;
     void SetNeeded(bool needed) override;
     void SetHideTitleBar(bool hide) override;
     std::shared_ptr<const Image> Newest() const override;

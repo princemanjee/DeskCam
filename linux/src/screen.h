@@ -19,6 +19,9 @@ public:
     // Lets the user pick, unless that goes on already. What is shown now stays until something is picked.
     virtual void Choose() = 0;
 
+    // Another source was chosen: nothing is shown and shared any more. A list or dialog that is open stays.
+    virtual void Stop() = 0;
+
     // While nobody needs the picture, none is made. The source stays.
     virtual void SetNeeded(bool needed) = 0;
 
