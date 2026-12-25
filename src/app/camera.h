@@ -45,7 +45,10 @@ struct CameraRules {
     DWORD settleMs = 300;  // After a failure, for Windows to notice that the camera was unplugged.
 };
 
-class CameraUse;
+// How the list names cameras. The second of two equal names gets " (2)".
+std::vector<std::wstring> CameraLabels(const std::vector<std::wstring>& names);
+
+class CameraUser;
 
 class Camera : public std::enable_shared_from_this<Camera> {
 public:
@@ -68,9 +71,9 @@ public:
     void Hurry();         // DeskCam ends: close as soon as nobody uses it.
 
 private:
-    friend CameraUse;
-    void SetUse(const CameraUse* use, Size frame);
-    void EndUse(const CameraUse* use);
+    friend CameraUser;
+    void SetUse(const CameraUser* use, Size frame);
+    void EndUse(const CameraUser* use);
     void NoticeSilence();
 
     void Run();
@@ -87,7 +90,7 @@ private:
 
     mutable std::mutex lock_;
     std::condition_variable wake_;
-    std::map<const CameraUse*, Size> uses_;
+    std::map<const CameraUser*, Size> uses_;
     Size frame_;             // The last one that was asked for.
     uint64_t lastUsedAt_ = 0;
     uint64_t pictureAt_ = 0; // When the last picture came, or when opening began.
@@ -99,11 +102,11 @@ private:
 };
 
 // The camera is on while there is one of these.
-class CameraUse {
+class CameraUser {
 public:
-    CameraUse(std::shared_ptr<Camera> camera, Size frame) : camera_(std::move(camera)) { camera_->SetUse(this, frame); }
-    ~CameraUse() { camera_->EndUse(this); }
-    CameraUse(const CameraUse&) = delete;
+    CameraUser(std::shared_ptr<Camera> camera, Size frame) : camera_(std::move(camera)) { camera_->SetUse(this, frame); }
+    ~CameraUser() { camera_->EndUse(this); }
+    CameraUser(const CameraUser&) = delete;
 
     void For(Size frame) { camera_->SetUse(this, frame); }
 

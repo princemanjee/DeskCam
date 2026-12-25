@@ -1,6 +1,6 @@
 # ADR 7: A camera is a third kind of source, open only while its picture is needed
 
-Status: accepted, 2026-12-24. Built on the Mac, not yet on Windows. What it does: [spec](../spec.md).
+Status: accepted, 2026-12-24. Built on the Mac and, 2026-12-25, on Windows. What it does: [spec](../spec.md).
 
 ## Decision
 
@@ -34,6 +34,12 @@ Status: accepted, 2026-12-24. Built on the Mac, not yet on Windows. What it does
 - `Exists` runs at every tick, so for a camera it only reads a flag. After a device removal message or a read error, list the cameras again; the camera is gone if its link is missing.
 - The app must link `mfreadwrite` and `mf`. `capture_tests` compiles `sources.cpp` too and links no Media Foundation library yet, so it needs those for the camera list. It also calls `ListSources` without `MFStartup`: a failed camera list must be an empty one.
 
+Built otherwise than first written here:
+
+- `Source` holds the `Camera` itself, one shared object for each link, and `SameAs` compares the links. Whoever shows it holds a `CameraUser`, and the thread that opens, reads and closes lives only while there is one, plus half a second. So the preview hands the open camera to the running picture.
+- **Which row is the top one** comes from the buffer (`IMF2DBuffer::Lock2D`), not from the stride of the media type. The two disagreed here, and the picture was upside down. The stride of the type is used only for a buffer that is not a 2D one.
+- The rules for opening, trying again and closing are in `camera.cpp` and know no Media Foundation, so their tests use a made-up device. `cameras.cpp` is the real one.
+
 ## For the builder: Mac
 
 - `Info.plist` needs `NSCameraUsageDescription`: *DeskCam shows the camera you choose as its picture.*
@@ -50,7 +56,7 @@ Status: accepted, 2026-12-24. Built on the Mac, not yet on Windows. What it does
 ## Tests without a real camera
 
 - Mac: give `Engine` its list of cameras, permission and capture from outside, with a made-up camera in tests. No test may call AVFoundation's camera functions: macOS may count the request as the terminal's.
-- Windows: a virtual camera from our own installed DLL, with a name that does not begin with `DeskCam` and a SID of its own, fed through `FrameWriter`. The group `S-1-5-4` (interactive users) should fit. This was not tried.
+- Windows: a virtual camera from our own installed DLL, with a name that does not begin with `DeskCam` and a SID of its own, fed through `FrameWriter`. Its SID is `S-1-2-0` (everybody signed in at this PC), because the second test copy has `S-1-5-4`. This works.
 
 ## Consequences
 

@@ -15,7 +15,7 @@ This is a beta. It has been seen working in one call app, in a browser and in th
 1. Download the Windows zip from the [releases page](https://github.com/princemanjee/DeskCam/releases). Right-click it, choose **Extract All...**, and extract it to a folder you will keep. `DeskCam.exe` and `deskcam_source.dll` belong together.
 2. Start `DeskCam.exe`. If Windows shows *Windows protected your PC*, the [Install guide](install.md#the-warning-windows-shows) explains why and what your options are.
 3. The first time only, DeskCam offers a one-time setup that adds its camera to Windows. Press **OK**, then **Yes** when Windows asks for administrator rights.
-4. The window *DeskCam - choose a source* opens. Click a monitor or a window in the list. Its picture appears on the right, as a call will get it.
+4. The window *DeskCam - choose a source* opens. Click a monitor, a window or a camera in the list. Its picture appears on the right, as a call will get it.
 5. Press **Use this source**. The window closes, and DeskCam stays in the notification area beside the clock. If you do not see its icon, click the **^** arrow there.
 6. In your call app, open the video settings and choose the camera **DeskCam**. Most apps list it as *DeskCam (Windows Virtual Camera)*.
 
@@ -31,7 +31,7 @@ That is it: the people in your call see your window.
 
 Click the DeskCam icon beside the clock to open its menu:
 
-- **Choose source...** switches to another window or monitor, also in the middle of a call.
+- **Choose source...** switches to another window, monitor or camera, also in the middle of a call.
 - **Stop camera** takes the camera away. **Start camera** brings it back with the same source.
 - **Quit** ends DeskCam, and the camera goes with it.
 

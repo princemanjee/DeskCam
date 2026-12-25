@@ -1,5 +1,7 @@
 #include "app/sources.h"
 
+#include "app/cameras.h"
+
 #include <dwmapi.h>
 
 #include <algorithm>
@@ -17,7 +19,7 @@ BOOL CALLBACK AddMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM param)
     const auto& r = info.rcMonitor;
     std::wstring label = L"Monitor " + number + L"  (" + std::to_wstring(r.right - r.left) + L" x "
         + std::to_wstring(r.bottom - r.top) + ((info.dwFlags & MONITORINFOF_PRIMARY) ? L", main)" : L")");
-    reinterpret_cast<std::vector<Source>*>(param)->push_back({ monitor, nullptr, std::move(label) });
+    reinterpret_cast<std::vector<Source>*>(param)->push_back({ monitor, nullptr, std::move(label), nullptr });
     return TRUE;
 }
 
@@ -40,9 +42,15 @@ BOOL CALLBACK AddWindow(HWND window, LPARAM param)
 {
     wchar_t title[256];
     if (IsUserWindow(window) && GetWindowTextW(window, title, ARRAYSIZE(title)))
-        reinterpret_cast<std::vector<Source>*>(param)->push_back({ nullptr, window, title });
+        reinterpret_cast<std::vector<Source>*>(param)->push_back({ nullptr, window, title, nullptr });
     return TRUE;
 }
+}
+
+bool Source::SameAs(const Source& o) const
+{
+    if (camera && o.camera) return camera->Link() == o.camera->Link();
+    return monitor == o.monitor && window == o.window && !camera && !o.camera;
 }
 
 std::vector<Source> ListSources()
@@ -53,11 +61,17 @@ std::vector<Source> ListSources()
     const auto number = [](const Source& s) { return wcstoul(s.label.c_str() + wcslen(L"Monitor "), nullptr, 10); };
     std::sort(all.begin(), all.end(), [&](auto& a, auto& b) { return number(a) < number(b); });
     EnumWindows(AddWindow, reinterpret_cast<LPARAM>(&all));
+    auto cameras = ListCameras();
+    std::vector<std::wstring> names;
+    for (const auto& camera : cameras) names.push_back(camera->Name());
+    const auto labels = CameraLabels(names);
+    for (size_t i = 0; i < cameras.size(); ++i) all.push_back({ nullptr, nullptr, labels[i], std::move(cameras[i]) });
     return all;
 }
 
 bool Exists(const Source& source)
 {
+    if (source.camera) return !source.camera->Gone();
     if (source.window) return IsWindow(source.window);
     MONITORINFO info{ sizeof(info) };
     return GetMonitorInfoW(source.monitor, &info);

@@ -84,7 +84,7 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 
 | Folder | What is in it |
 | --- | --- |
-| `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
+| `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, the cameras of this PC (`camera.cpp`, `cameras.cpp`), title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
 | `src/core` | Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
 | `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, preview |

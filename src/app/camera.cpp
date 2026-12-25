@@ -8,6 +8,17 @@ namespace {
 constexpr DWORD kLookMs = 50; // How often the thread looks whether the camera is still needed.
 }
 
+std::vector<std::wstring> CameraLabels(const std::vector<std::wstring>& names)
+{
+    std::map<std::wstring, int> seen;
+    std::vector<std::wstring> labels;
+    for (const auto& name : names) {
+        const int count = ++seen[name];
+        labels.push_back(L"Camera: " + name + (count > 1 ? L" (" + std::to_wstring(count) + L")" : L""));
+    }
+    return labels;
+}
+
 Camera::State Camera::Now() const
 {
     std::lock_guard hold(lock_);
@@ -62,7 +73,7 @@ void Camera::SetState(State state)
     if (rules_.changed) rules_.changed();
 }
 
-void Camera::SetUse(const CameraUse* use, Size frame)
+void Camera::SetUse(const CameraUser* use, Size frame)
 {
     std::lock_guard hold(lock_);
     uses_[use] = frame;
@@ -74,7 +85,7 @@ void Camera::SetUse(const CameraUse* use, Size frame)
     std::thread([self = shared_from_this()] { self->Run(); }).detach();
 }
 
-void Camera::EndUse(const CameraUse* use)
+void Camera::EndUse(const CameraUser* use)
 {
     {
         std::lock_guard hold(lock_);
@@ -201,7 +212,7 @@ void Camera::NoticeSilence()
     SetState(State::NoPicture);
 }
 
-bool CameraUse::Next(std::shared_ptr<const CameraPicture>& picture)
+bool CameraUser::Next(std::shared_ptr<const CameraPicture>& picture)
 {
     camera_->NoticeSilence();
     std::lock_guard hold(camera_->lock_);

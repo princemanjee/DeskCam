@@ -16,7 +16,7 @@ public:
 
 private:
     const Gpu& gpu_;
-    CameraUse use_;
+    CameraUser use_;
     winrt::com_ptr<ID3D11Texture2D> texture_;
     Size size_;
     bool shown_ = false;

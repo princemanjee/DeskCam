@@ -85,7 +85,7 @@ struct Test {
 
 // The grey of the newest picture; 0 is black.
 struct Eye {
-    CameraUse use;
+    CameraUser use;
     std::shared_ptr<const CameraPicture> picture;
     Eye(Test& t, Size frame = k720) : use(t.camera, frame) {}
     int Grey()
@@ -95,6 +95,12 @@ struct Eye {
     }
 };
 using State = Camera::State;
+}
+
+TEST(cameras_of_the_same_name_get_a_number)
+{
+    const std::vector<std::wstring> want{ L"Camera: A", L"Camera: B", L"Camera: A (2)", L"Camera: A (3)" };
+    CHECK(CameraLabels({ L"A", L"B", L"A", L"A" }) == want);
 }
 
 TEST(a_camera_is_open_only_while_it_is_used)

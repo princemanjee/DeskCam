@@ -189,24 +189,38 @@ private:
     {
         com_ptr<IMFMediaBuffer> buffer;
         check_hresult(sample->ConvertToContiguousBuffer(buffer.put()));
+        // Such a buffer knows itself which row is the top one. It need not be as the media type says.
+        if (const auto rows = buffer.try_as<IMF2DBuffer>()) {
+            BYTE* top = nullptr;
+            LONG pitch = 0;
+            check_hresult(rows->Lock2D(&top, &pitch));
+            const bool whole = CopyRows(top, pitch, into);
+            rows->Unlock2D();
+            if (!whole) winrt::throw_hresult(MF_E_BUFFERTOOSMALL);
+            return;
+        }
         BYTE* data = nullptr;
         DWORD length = 0;
         check_hresult(buffer->Lock(&data, nullptr, &length));
-        const size_t row = size_t(size_.width) * 4, pitch = size_t(std::abs(stride_));
-        const bool whole = size_.height && pitch >= row && length >= pitch * (size_.height - 1) + row;
-        if (whole) {
-            into.size = size_;
-            into.bgra.resize(row * size_.height);
-            for (uint32_t y = 0; y < size_.height; ++y) {
-                // With a negative stride the bottom row comes first in memory.
-                const BYTE* from = data + pitch * (stride_ < 0 ? size_.height - 1 - y : y);
-                auto* to = reinterpret_cast<uint32_t*>(into.bgra.data() + row * y);
-                memcpy(to, from, row);
-                for (uint32_t x = 0; x < size_.width; ++x) to[x] |= 0xFF000000; // The fourth byte is not set.
-            }
-        }
+        // With a negative stride the bottom row comes first in memory.
+        const size_t below = size_t(std::abs(stride_)) * (size_.height - 1);
+        const bool whole = length >= below + size_t(size_.width) * 4 && CopyRows(stride_ < 0 ? data + below : data, stride_, into);
         buffer->Unlock();
         if (!whole) winrt::throw_hresult(MF_E_BUFFERTOOSMALL);
+    }
+
+    bool CopyRows(const BYTE* top, LONG pitch, CameraPicture& into) const
+    {
+        const size_t row = size_t(size_.width) * 4;
+        if (size_t(std::abs(pitch)) < row) return false;
+        into.size = size_;
+        into.bgra.resize(row * size_.height);
+        for (uint32_t y = 0; y < size_.height; ++y) {
+            auto* to = reinterpret_cast<uint32_t*>(into.bgra.data() + row * y);
+            memcpy(to, top + ptrdiff_t(pitch) * ptrdiff_t(y), row);
+            for (uint32_t x = 0; x < size_.width; ++x) to[x] |= 0xFF000000; // The fourth byte is not set.
+        }
+        return true;
     }
 
     const winrt::com_ptr<Samples> samples_ = winrt::make_self<Samples>();

@@ -6,7 +6,7 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 
 ## What v1 does
 
-- **Pick a source.** Tray menu > *Choose source...* lists the monitors and the open windows, with a live preview of the selected one. *Use this source* makes it the picture. The picker opens by itself when DeskCam starts.
+- **Pick a source.** Tray menu > *Choose source...* lists the monitors, the open windows and the [cameras](#a-camera-as-the-source), with a live preview of the selected one. *Use this source* makes it the picture. The picker opens by itself when DeskCam starts.
 - **Be a camera.** Choosing a source starts the camera. Any app that uses Windows cameras can select it.
 - **Follow the window.** Moving, resizing or covering the window does not break the picture. All of its content is shown, aspect kept, with black bars where it does not fill the frame.
 - **Hide title bar.** On by default and remembered. The camera picture and the preview leave out a window's title bar and frame; the window itself does not change. Off, the whole window is shown. Monitors are never cropped. Limits: see the README.
@@ -43,7 +43,7 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 
 ## A camera as the source
 
-Built on the Mac, not yet on Windows. Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
+Built on both. Not yet tried with a real camera: [verification.md](verification.md). Reasons and sources: [ADR 7](adr/0007-a-camera-as-a-source.md). "Frame size" is 1280x720 or 1920x1080, whichever DeskCam makes now.
 
 ### On both
 
@@ -73,11 +73,11 @@ Built on the Mac, not yet on Windows. Reasons and sources: [ADR 7](adr/0007-a-ca
 
 | Case | Picture | What DeskCam says |
 | --- | --- | --- |
-| Unplugged | Black. The source is cleared, and plugging it in again does not bring it back. | Notification: *The camera was unplugged* / *The camera shows black. Choose another source from the DeskCam menu.* None while Receive is on. |
+| Unplugged | Black. The source is cleared, and plugging it in again does not bring it back. | Notification: *The camera was unplugged* / *The camera shows black. Choose another source from the DeskCam menu.* None while Receive is on, unless DeskCam sends too: then *Black is sent now.* |
 | Cannot be opened, or gives no picture | Black. DeskCam tries again every 2 seconds while the picture is needed. | *`<name>` gives no picture. Another app may be using it.* |
 | Refused by the privacy settings | Black. The same retry. | *Windows does not let DeskCam use the camera. Turn on Settings > Privacy & security > Camera > Let desktop apps access your camera.* |
 
-The last two texts are shown in the preview, the first line of the menu and the tooltip, and once as a notification until a picture comes or another source is chosen.
+The last two texts are shown in the preview, the first line of the menu and the tooltip (cut to 100 letters), and once as a notification, titled *No picture from the camera*, until a picture comes or another source is chosen.
 
 ## Setup
 
