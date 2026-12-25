@@ -15,13 +15,13 @@ It needs the same tools as `bun run build`. It takes the current commit, not the
 
 It publishes nothing, and a DeskCam that is running is left alone.
 
-The download for Linux is made on the Mac, in containers: `bun run release --linux`. It runs `bun run linux:check` and `bun run linux:package` in the clean checkout, and needs [Docker](https://www.docker.com). The file is `DeskCam-VERSION-linux-x64.deb`, without a signature. No release has one yet: that comes after a real Linux computer has run it (L11 of [linux-spec.md](linux-spec.md)).
+The download for Linux is made on the Mac, in containers: `bun run release --linux`. It runs `bun run linux:check` and `bun run linux:package` in the clean checkout, and needs [Docker](https://www.docker.com). No release has one yet, and no real Linux computer has run it. When one is added, change the pages that say that there is no download: `scripts/systems.test.ts` names them.
 
-| | Windows | Mac |
-| --- | --- | --- |
-| File | `DeskCam-VERSION-windows-x64.zip` | `DeskCam-VERSION-mac-arm64.zip` |
-| In it | `DeskCam.exe`, `deskcam_source.dll`, `LICENSE.txt`, `Read me.txt` | `DeskCam.app`, with the licence in `Contents/Resources` |
-| Signature | None | Ad hoc, not notarised |
+| | Windows | Mac | Linux |
+| --- | --- | --- | --- |
+| File | `DeskCam-VERSION-windows-x64.zip` | `DeskCam-VERSION-mac-arm64.zip` | `DeskCam-VERSION-linux-x64.deb` |
+| In it | `DeskCam.exe`, `deskcam_source.dll`, `LICENSE.txt`, `Read me.txt` | `DeskCam.app`, with the licence in `Contents/Resources` | The files that [the package](linux-spec.md#package) installs |
+| Signature | None | Ad hoc, not notarised | None |
 
 A second run from the same commit makes the same app but not the same zip, so its SHA-256 is another one. Always upload a zip together with the `.sha256` from the same run.
 
@@ -40,7 +40,7 @@ It is written once, as `version` in `package.json`. The About dialogs, the detai
 
 **Make and try**
 
-- [ ] `bun run release` on the PC and on the Mac. Both name the same commit at the end.
+- [ ] `bun run release` on the PC and on the Mac, and `bun run release --linux` on the Mac if this release has Linux. All name the same commit at the end.
 - [ ] Copy the Mac's two files into `build/release` on the PC.
 - [ ] Both hashes match: `Get-FileHash` in PowerShell, or `shasum -a 256 -c NAME.zip.sha256`.
 - [ ] Unpack each zip in an empty folder and start what is in it. On Windows with `DeskCam.exe --test-copy`, beside the DeskCam you use.

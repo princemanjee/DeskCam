@@ -6,7 +6,11 @@
 
 How to build DeskCam, test it, find your way in the code, and fork it.
 
-DeskCam is two apps in one repository. The Windows app is C++ and is the camera. Windows and the Mac both send their picture to another computer and receive the other's. The Mac app is Swift and **is not a camera**: call apps do not list it, and it shows the picture it receives in a preview. They share no code, only a [protocol](#the-feed-protocol) and the sample messages that both are tested against.
+DeskCam is three apps in one repository, for Windows, the Mac and Linux. Each sends its picture to the others and receives theirs, by one [protocol](#the-feed-protocol), and all are tested against the same sample messages.
+
+- **Windows:** C++. It is a camera.
+- **Linux:** C++ with Qt. It is a camera too, and shares `src/core` with the Windows app. There is no download of it yet.
+- **Mac:** Swift, and no code in common with the other two. It **is not a camera**: call apps do not list it, and it shows the picture it receives in a preview.
 
 - [Build](#build)
 - [Test](#test)
@@ -17,12 +21,12 @@ DeskCam is two apps in one repository. The Windows app is C++ and is the camera.
 
 ## Build
 
-| | Windows 11 | Mac |
-| --- | --- | --- |
-| Needs | [Git](https://git-scm.com), [Bun](https://bun.sh), and Visual Studio 2022 or its [Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ x64 tools and a Windows 11 SDK | [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --install`). The full Xcode is not needed. |
-| Makes | `build\DeskCam.exe` and `build\deskcam_source.dll` | `build/DeskCam.app` |
+| | Windows 11 | Mac | Linux |
+| --- | --- | --- | --- |
+| Needs | [Git](https://git-scm.com), [Bun](https://bun.sh), and Visual Studio 2022 or its [Build Tools](https://visualstudio.microsoft.com/downloads/) with the C++ x64 tools and a Windows 11 SDK | [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --install`). The full Xcode is not needed. | Ubuntu 26.04, [Bun](https://bun.sh), and the packages that [linux/Dockerfile](../../linux/Dockerfile) names |
+| Makes | `build\DeskCam.exe` and `build\deskcam_source.dll` | `build/DeskCam.app` | `build/deskcam`. `bun run check` also makes the package, `build/deskcam_VERSION_PROCESSOR.deb`. |
 
-The commands are the same on both systems, and there are no packages to install:
+The commands are the same on Windows, the Mac and Linux. No packages of Bun are needed:
 
 ```sh
 git clone https://github.com/princemanjee/DeskCam.git
@@ -33,6 +37,8 @@ bun run build
 **On Windows,** keep the two files together. The first start asks once for administrator rights, to register the DLL: see [the one administrator step](install.md#the-one-administrator-step). The same source gives the same DLL, byte for byte, so a rebuild does not ask again unless you change the DLL.
 
 **On the Mac,** the build makes an app for the kind of processor it runs on, with an ad hoc signature. An app that you built yourself is not a download, so you do not have to allow it first.
+
+**For Linux,** you need no Linux computer. On a Mac with [Docker](https://www.docker.com), `bun run linux:package` makes the package for x86-64 in a container: see the [Install guide](install.md#linux).
 
 ## Test
 
@@ -45,15 +51,22 @@ No test opens a real camera. On Windows they use a virtual camera of the project
 
 Run `check` before each commit. Run `e2e` too when you change capture, the camera, a menu or the connection.
 
-If you change `src/core`, also run `bun run linux:check` on a Mac with Docker. It runs the check for Linux in a container. The Linux app uses that code. If you change `linux/src`, also run `bun run linux:e2e` there, with Lima. It tests the camera device and the app in a virtual machine and deletes the machine.
+There is no `e2e` on Linux itself. The Linux app is tested from a Mac, and each of these removes its container or virtual machine at the end:
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `bun run linux:check` | Runs `check` for Linux in a container. Run it when you change `src/core` or `linux`. | [Docker](https://www.docker.com) |
+| `bun run linux:e2e` | Uses the app and its camera on GNOME and Plasma in a virtual machine, also in calls. Run it when you change `linux/src`. | [Lima](https://lima-vm.io) |
+| `bun run linux:desktop` | Installs the package on an Xfce desktop in a container and uses it with the mouse. With `--measure` it sends to and receives from this Mac. | Docker, and a ready-made Ubuntu image: see the head of [the script](../../scripts/linux-desktop.ts) |
+| `bun run linux:package --try` | Installs the package on x86-64 computers made of software, with Secure Boot | Docker, and about an hour |
 
 For work on the connection between machines:
 
 | Command | Where | What it does |
 | --- | --- | --- |
 | `bun run try:send` | Mac | Starts the app beside a moving test window and a test receiver, to try **Send to** without a second computer |
-| `bun run try:receive` | Both | Starts a test copy that receives from your real machines over Tailscale. On the Mac it has its own settings too. |
-| `bun run measure` | Both | Measures the delay, the pictures a second and the cost, from any computer to any other. The steps are in the [README](../../README.md#measure-it). |
+| `bun run try:receive` | Windows, Mac | Starts a test copy that receives from your real machines over Tailscale. On the Mac it has its own settings too. |
+| `bun run measure` | Windows, Mac | Measures the delay, the pictures a second and the cost, from any computer to any other. For Linux it is `bun run linux:desktop --measure`. The steps are in the [README](../../README.md#measure-it). |
 
 What was shown to work, and how, is in [verification.md](../verification.md) and the files that it lists. If you change something that they describe, test it again.
 
@@ -80,6 +93,8 @@ This test copy listens only on `127.0.0.1` and takes the word of the test sender
 
 To see it send, start a second test copy beside it with `.\build\DeskCam.exe --test-copy --second`, choose a source there, and choose *test-receiver* under **Send to**. Each of the two can send to the other.
 
+Linux has the same two test copies, `build/deskcam --test-copy` and `--test-copy --second`. Each needs a camera device of its own: see the [README](../../README.md#build-and-test-for-linux).
+
 ## How the code is laid out
 
 ![The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, reads a camera of this PC, or decodes H.264 pictures from another computer. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open.](../../site/img/diagrams/code.svg)
@@ -89,11 +104,11 @@ The DLL only hands out pictures. It captures nothing and knows nothing about the
 | Folder | What is in it |
 | --- | --- |
 | `src/app` | The Windows app: tray menu (`main.cpp`), choosing a source (`picker.cpp`), capture, the cameras of this PC (`camera.cpp`, `cameras.cpp`), title bar, receiver and decoder, sender (`feed_sender.cpp`) and encoder, setup |
-| `src/core` | Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
+| `src/core` | Code without a user interface, for Windows and Linux: geometry, cropping, the protocol reader, the identity check, the words of About. Not used on Linux: the shared memory (`frame_channel.cpp`) and the search for a title bar (`title_strip.cpp`) |
 | `src/source` | The camera DLL |
 | `mac/Sources/DeskCamApp` | The Mac app: menu, Apple's picker, capture, the cameras of this Mac (`CameraMenu.swift`, `CameraCapture.swift`, `SystemCameras.swift`), preview |
 | `mac/Sources/DeskCamCore` | Mac code without a user interface: drawing, the 30 pictures a second, encoder, decoder, sender, receiver, Tailscale |
-| `linux` | The app for Linux, which is not finished: tray, menu and window (`src/menu.cpp`), who needs the picture (`src/engine.cpp`), the picture (`src/composer.cpp`) and the camera device (`src/loopback.cpp`), their tests, the build, and the container and virtual machine for it. [The plan](../linux-spec.md). |
+| `linux` | The Linux app: tray, menu and window (`src/menu.cpp`), who needs the picture (`src/engine.cpp`), the picture (`src/composer.cpp`), the camera device (`src/loopback.cpp`), windows on Wayland (`src/portal.cpp`) and X11 (`src/x11_capture.cpp`), its package, tests and build. [Its spec](../linux-spec.md) names every file, and [ADR 8](../adr/0008-linux-app.md) has the reasons. |
 | `tests` | Tests of the Windows app and `src/core`, and the protocol samples in `tests/protocol/samples` |
 | `mac/Tests` | Mac tests, made-up cameras, the test receiver and the end-to-end run |
 | `scripts` | Build, measuring and the site |
@@ -142,8 +157,8 @@ DeskCam was built one feature at a time, and each is a place to start from. The 
 | The whole Windows app without the Mac or the network | 2. Hide title bar |
 | The Mac app without network code, for another use of the picture | 4. The Mac app |
 | Only the protocol, to write either side anew | 5. The protocol |
-| Both apps with a camera as the source | 9. A camera as the source |
-| Everything as it is now | The newest commit on `main` |
+| The Windows and Mac apps with a camera as the source, and only the first parts for Linux | 9. A camera as the source |
+| Everything as it is now, with the Linux app | The newest commit on `main` |
 
 Take the commit from that table and put it in place of `COMMIT`:
 

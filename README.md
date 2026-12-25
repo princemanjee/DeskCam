@@ -1,16 +1,22 @@
 # DeskCam
 
-Turn any Windows desktop window, monitor or installed camera into a webcam for your call apps. A small tray app, not a studio.
+Turn a window, a monitor or an installed camera into a webcam for your call apps, on Windows and on Linux. A small tray app, not a studio.
 
-The owner has seen the camera working in a call app, but which one is not recorded. What else was tried: [docs/verification.md](docs/verification.md).
+On Windows, the owner has seen the camera working in a call app, but which one is not recorded. What else was tried: [docs/verification.md](docs/verification.md).
 
-Windows 11. There is also a [Mac app](#mac), which shows the picture in a preview but is not a camera yet. What it does and does not do: [docs/spec.md](docs/spec.md). Why it is built this way: [docs/adr](docs/adr).
+There are three apps, and each can send its picture to the others and show theirs:
+
+- **Windows 11:** a camera. It is described first.
+- **[Linux](#linux)** (Ubuntu 26.04): a camera too. There is no download yet, and it has never run on a real Linux computer.
+- **[Mac](#mac):** shows the picture in a preview, but is not a camera yet.
+
+What they do and do not do: [docs/spec.md](docs/spec.md) and, for Linux, [docs/linux-spec.md](docs/linux-spec.md). Why it is built this way: [docs/adr](docs/adr).
 
 To rebuild it or fork from a certain feature: [docs/history.md](docs/history.md). Every Task and commit: [docs/breakdown.md](docs/breakdown.md). What is unfinished or untested: [docs/unfinished.md](docs/unfinished.md).
 
 To download it: the [releases page](https://github.com/princemanjee/DeskCam/releases), with the [Install guide](docs/guides/install.md). What the beta can and cannot do: [release notes](docs/releases/0.9.0-beta.1.md). Licence: [MIT](LICENSE).
 
-## Use
+## Use on Windows
 
 1. Start `build\DeskCam.exe`. The first time, it asks to add its camera to Windows (one step, as administrator).
 2. Pick a monitor, a window or a camera and press **Use this source**.
@@ -45,7 +51,7 @@ For less than half a second after a window is maximised, restored or moved to a 
 
 ### Receive from my machines
 
-Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). [Windows PCs](#send-to-another-computer-from-windows) and [Macs](#send-to-another-computer) can both send.
+Shows the picture that another DeskCam of yours sends, over [Tailscale](https://tailscale.com). [Windows PCs](#send-to-another-computer-from-windows), [Macs](#send-to-another-computer) and [Linux computers](#linux) can all send.
 
 1. Turn on **Receive from my machines** in the tray menu. The camera is black until a machine sends. On the other machine, choose this PC under **Send to**.
 2. The first time a machine connects, DeskCam asks. Press **Allow**. It does not ask again for that machine; *Allowed machines* in the menu removes it.
@@ -61,7 +67,7 @@ Shows the picture that another DeskCam of yours sends, over [Tailscale](https://
 Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
 
 1. Pick a window, monitor or camera.
-2. In the tray menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is offline is grey.
+2. In the tray menu, open **Send to** and choose the computer. Only your own Windows PCs, Macs and Linux computers are listed; one that is offline is grey.
 3. The first time, allow this PC on the other computer.
 
 While sending is on, the tray icon is orange with an arrow. The menu names the computer, says whether the link is direct or relayed (slower), and has **Stop sending**.
@@ -74,13 +80,13 @@ While sending is on, the tray icon is orange with an arrow. The menu names the c
 
 ## Build
 
-On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK.
+On Windows (for the others, see [Mac](#build-on-the-mac) and [Linux](#build-and-test-for-linux)). Needs [Bun](https://bun.sh) and Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK.
 
 | Command | What it does |
 | --- | --- |
 | `bun run build` | Builds `build\DeskCam.exe` and `build\deskcam_source.dll`. Keep the two together. |
 | `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. Some connect to themselves on 127.0.0.1. Also fails when this file, `docs/` or `site/` names another product; the list is in `scripts/names.test.ts`. |
-| `bun run release` | Makes the download for the system it runs on, Windows or Mac, from a clean checkout of the current commit, and its SHA-256: `build\release`. Runs the check first. Publishes nothing. See [docs/releasing.md](docs/releasing.md). |
+| `bun run release` | Makes the download for the system it runs on, Windows or Mac (for Linux: `bun run release --linux` on the Mac), from a clean checkout of the current commit, and its SHA-256: `build\release`. Runs the check first. Publishes nothing. See [docs/releasing.md](docs/releasing.md). |
 | `bun run site:build` | Builds the product page from `site/` and the guides from `docs/guides/` into `build\site`, and checks their links. |
 | `bun run site:serve` | The same, then shows it at <http://localhost:4173/DeskCam/>. |
 | `bun run site:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
@@ -114,7 +120,7 @@ The two can send to each other at the same time. Both stay on 127.0.0.1, and the
 `bun run try:receive` builds and starts a test copy that uses the real Tailscale and its real identity check (`DeskCam.exe --test-copy --tailscale`). The DeskCam you are using goes on undisturbed.
 
 1. Close the picker of the test copy, and turn on **Receive from my machines** in its menu. The menu says *Waiting for one of your machines*.
-2. On the other computer, a Mac or a PC, pick a window and choose this PC under **Send to**. Press **Allow** on this PC.
+2. On the other computer, a Mac, a Linux computer or another PC, pick a window and choose this PC under **Send to**. Press **Allow** on this PC.
 3. Open the camera *DeskCam test copy* in any app. The other computer records only while an app uses it.
 4. Choose **Stop sending** there. The picture turns black, and the menu here says why.
 
@@ -154,13 +160,16 @@ or H.264 from your other machine
   > shared memory  ------------------------------^
 ```
 
-- `src/core` - frame geometry, the shared memory between the two sides, the messages between machines. All but the shared memory and the search for a title bar also builds on [Linux](#linux).
+- `src/core` - frame geometry, the shared memory between the two sides, the messages between machines. The [Linux app](#linux) uses it too, all but the shared memory and the search for a title bar.
 - `src/source` - the camera DLL
 - `src/app` - tray, picker, capture, receiver, sender, setup
+- `mac` and `linux` - the apps for the Mac and for Linux
 
 ## Between machines
 
-One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. Every way works: PC to PC, PC to Mac, Mac to PC and Mac to Mac. The Windows app [sends](#send-to-another-computer-from-windows) and [receives](#receive-from-my-machines), and so does the Mac app ([send](#send-to-another-computer), [receive](#receive-from-another-computer)). One computer can do both at once. How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that both apps are tested against.
+One DeskCam can send its picture to another DeskCam of the same owner, over Tailscale. Every way works between Windows, the Mac and Linux. The Windows app [sends](#send-to-another-computer-from-windows) and [receives](#receive-from-my-machines), and so do the Mac app ([send](#send-to-another-computer), [receive](#receive-from-another-computer)) and the [Linux app](#linux). One computer can do both at once. How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that all three apps are tested against.
+
+Linux was shown sending and receiving from a container and a virtual machine only, never as a member of a real Tailscale network. The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux: build the Mac app from the same source as the Linux one.
 
 ## Mac
 
@@ -185,7 +194,7 @@ Good to know:
 Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
 
 1. Pick a window, monitor or camera.
-2. In the menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is off is grey.
+2. In the menu, open **Send to** and choose the computer. Only your own Windows PCs, Macs and Linux computers are listed; one that is off is grey.
 3. The first time, allow this Mac on the other computer.
 
 While sending is on, the menu bar icon has an arrow, and the menu names the computer, says whether the traffic is direct or relayed (slower), and has **Stop sending**. Sending is off whenever DeskCam starts.
@@ -197,7 +206,7 @@ While sending is on, the menu bar icon has an arrow, and the menu names the comp
 ### Receive from another computer
 
 1. In the menu, turn on **Receive from my machines**. The preview opens and says that it waits.
-2. On the other computer, a Mac or a Windows PC, choose this Mac under **Send to**.
+2. On the other computer, a Windows PC, a Linux computer or another Mac, choose this Mac under **Send to**.
 3. The first time, DeskCam asks. Press **Allow**. *Allowed machines* in the menu removes a computer again.
 
 - It is **off when DeskCam starts**, always. While it is off, nothing listens.
@@ -222,7 +231,26 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 
 ## Linux
 
-**The Linux app is not finished, and there is no download yet.** You can build its package for Ubuntu 26.04 yourself, with `bun run linux:package` on a Mac, and install it with `sudo apt install ./deskcam_VERSION_amd64.deb`. It shows one window or monitor of a Wayland or X11 desktop, or one installed camera, as a webcam named **DeskCam**, with a tray icon, a window with a preview, and the choice of 1280x720 or 1920x1080. On X11 it can leave out the title bar of a window. With **Receive from my machines**, the camera shows the picture of another of your computers instead. With **Send to**, another of your computers shows the picture of this one. On a desktop without a tray, everything is in the window, and closing it quits. It has run only in virtual machines and containers, on GNOME, Plasma and Xfce, never on a real Linux computer or with a real camera. It has sent to and received from Windows and the Mac, but was never itself in a Tailscale network. What is still to come: [docs/linux-spec.md](docs/linux-spec.md).
+DeskCam for Linux shows one window, one monitor or one installed camera as a webcam named **DeskCam**, as on Windows. It is for **Ubuntu 26.04** on an x86-64 processor, with GNOME or KDE Plasma (Wayland) or Xfce (X11).
+
+**There is no download yet, and it has never run on a real Linux computer or with a real camera.** It ran in virtual machines and containers on a Mac, where a picked window was seen in calls in two browsers and a call app. Everything that was not shown: [docs/unfinished.md](docs/unfinished.md).
+
+1. Make the package: `bun run linux:package` on a Mac with [Docker](https://www.docker.com). It is then in `build/linux`.
+2. On the Ubuntu computer, in the folder with the package: `sudo apt install ./deskcam_*_amd64.deb`. This also brings Ubuntu's signed camera module. No restart is needed.
+3. Start **DeskCam** from the list of apps. Its window opens, with a preview, **Choose window or monitor...** and **Menu**. The tray icon has the same menu.
+4. Pick a window, a monitor or a camera, and choose the camera **DeskCam** in the call app. Until you pick something, it is black.
+
+Good to know:
+
+- **Hide title bar works on X11 only.** On Wayland the title bar stays in the picture, and the menu item is grey. An app that draws its own bar keeps it on X11 too.
+- **Receive from my machines** shows the picture of another of your computers in the camera, and **Send to** sends this one's. Both are off when DeskCam starts.
+- A new resolution waits until no app uses the camera.
+- One app at a time can use the camera. An app that takes its cameras from PipeWire may not list DeskCam.
+- On a desktop without a tray, everything is in the window, and closing it quits DeskCam.
+
+To remove it: `sudo apt remove deskcam`. The [User Guide](docs/guides/user-guide.md#on-linux) has the rest, and [docs/linux-spec.md](docs/linux-spec.md) says how it is built.
+
+### Build and test for Linux
 
 | Command | Where | What it does |
 | --- | --- | --- |

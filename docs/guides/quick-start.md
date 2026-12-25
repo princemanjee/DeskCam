@@ -6,9 +6,11 @@
 
 DeskCam turns one window, one monitor or one camera you already have into a webcam. You pick it, and your call app sees a camera named **DeskCam**.
 
-**The camera works on Windows 11 only.** The Mac app is not a camera: call apps on the Mac do not list it. It shows the picture in a preview. PCs and Macs can all [send their picture to each other](user-guide.md#between-your-computers). If you are on a Mac, go to [On a Mac](#on-a-mac).
+**It is a camera on Windows 11 and on Linux.** The Linux app has no download yet, and I have never run it on a real Linux computer: go to [On Linux](#on-linux). The Mac app is not a camera: call apps on the Mac do not list it. It shows the picture in a preview: go to [On a Mac](#on-a-mac).
 
-This is a beta. It has been seen working in one call app, in a browser and in the Camera app that comes with Windows.
+Your computers can all [send their picture to each other](user-guide.md#between-your-computers).
+
+This is a beta. On Windows, the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. On Linux, it worked in test calls in two browsers and one call app, in a virtual machine.
 
 ## On Windows 11
 
@@ -45,7 +47,18 @@ You need macOS 15.2 or later and a Mac with Apple silicon.
 4. Click the icon and choose **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. To show a camera of your Mac, open **Choose camera** and click it. The first time, macOS asks whether DeskCam may use the camera.
 5. The window *DeskCam Preview* shows the picture.
 
-To use that picture in a call, send it to a Windows PC of yours, where DeskCam is a camera: [Between your computers](user-guide.md#between-your-computers). A Mac can also show the picture that a PC or another Mac sends.
+To use that picture in a call, send it to a Windows PC or a Linux computer of yours, where DeskCam is a camera: [Between your computers](user-guide.md#between-your-computers). A Mac can also show the picture that another computer of yours sends.
+
+## On Linux
+
+You need Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce. **There is no download yet:** you build the package yourself.
+
+1. Build the package and install it with one command. The [Install guide](install.md#linux) has both.
+2. Start **DeskCam** from your list of apps. Its window opens, with a preview, and its icon appears in the tray.
+3. Press **Choose window or monitor...** and pick one. On GNOME and Plasma, the desktop shows its own dialog: press **Share** there. On Xfce, DeskCam shows a list: press **Use this source**. To show a camera, open **Menu > Choose camera**.
+4. In your call app, choose the camera **DeskCam**.
+
+You can close the window: DeskCam stays in the tray. **Quit** in its menu ends it.
 
 ## Where to go from here
 

@@ -49,5 +49,8 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | O16 | Mac: one of 62 pictures on the third machine was not the own window in one `e2e` run (receive check). The second run had none, nor had two more on `ca03520`; the cause is not known. | verification.md, *Promises on the Mac, on 027f3a3* |
 | O17 | Both: the downloads were never fetched with a browser, so the warnings of Windows and macOS that the Install guide describes were not seen, nor the first setup on a PC that never had DeskCam. | verification.md, *The downloads of 0.9.0-beta.1* |
 | O18 | Linux: what it costs in processor time on a real x86-64, and its speed there. The Mac plays that processor, which says nothing about it. | verification/P7.SS6.SH1.T2.md |
+| O19 | Linux: there is no download. The package is built by hand, and no release has it. | [releasing.md](releasing.md) |
+| O20 | The Mac app of 0.9.0-beta.1 sends a stream that is smeared on Linux. The code has been right since `0286cf4`, which no release has yet. | verification/P7.SS4.SH1.T1.md |
+| O21 | Linux: the desktop's dialog for windows can lock itself up after *Share*. The picture then came more than a minute late. Seen twice in the virtual machine; the cause is in the desktop's portal. | verification/P7.SS3.SH1.T3.md |
 
 Limits that are known and accepted, such as the lower part of some title bars that stays, are in the README and in [history.md](history.md).

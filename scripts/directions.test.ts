@@ -10,8 +10,8 @@ const pages = ["README.md", "docs/about.md", "docs/spec.md", "docs/protocol.md",
 const text = (page: string) => readFileSync(join(root, page), "utf8");
 
 const wrong = [
-  /\b(?:Windows|PC|Mac)(?: app)? (?:cannot|can not|can't|does not|only) (?:send|receive)/i,
-  /\bonly the (?:Mac|PC|Windows app) (?:sends|receives)/i,
+  /\b(?:Windows|PC|Mac|Linux)(?: app| computer)? (?:cannot|can not|can't|does not|only) (?:send|receive)/i,
+  /\bonly the (?:Mac|PC|Windows app|Linux app) (?:sends|receives)/i,
   /\bThe Mac app sends, the Windows app receives/i,
   /\bcan send (?:the|that|its) picture to DeskCam on your Windows PC/i,
   /\bsends (?:the|that|its) picture to (?:DeskCam on )?your (?:Windows )?PC/i,
@@ -22,12 +22,12 @@ test("no page says that a computer cannot send or receive", () => {
   expect(found).toEqual([]);
 });
 
-test("the tables of which app does what say yes to sending and receiving on both", () => {
+test("the tables of which app does what say yes to sending and receiving on all three", () => {
   const cells = (page: string) =>
     text(page)
       .split("\n")
       .filter((line) => /^\s*(?:\| |<tr><th scope="row">)(?:Sends?|Receives?) (?:to|from) (?:your other|another) computer/.test(line))
       .map((line) => line.replace(/^\s*\| [^|]*\||<tr><th[^>]*>.*?<\/th>/, "").match(/\b(?:Yes|No)\b/g));
-  expect(cells("site/index.html")).toEqual([["Yes", "Yes"], ["Yes", "Yes"]]);
-  expect(cells("docs/guides/user-guide.md")).toEqual([["Yes", "Yes"], ["Yes", "Yes"]]);
+  expect(cells("site/index.html")).toEqual([["Yes", "Yes", "Yes"], ["Yes", "Yes", "Yes"]]);
+  expect(cells("docs/guides/user-guide.md")).toEqual([["Yes", "Yes", "Yes"], ["Yes", "Yes", "Yes"]]);
 });

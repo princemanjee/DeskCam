@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app with a package, and it was used on Xfce, GNOME and Plasma, but only in containers and virtual machines.** Of the [breakdown](#breakdown), L1 to L11 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, the package, and its use on each desktop, in calls and with Windows and the Mac. Still missing: the guides (L12). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app with a package, and it was used on Xfce, GNOME and Plasma, but only in containers and virtual machines.** Of the [breakdown](#breakdown), all of L1 to L12 is done: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, a window or monitor on X11 without the title bar, the package, its use on each desktop, in calls and with Windows and the Mac, and the page and guides. There is no download yet. How to use it: [User Guide](guides/user-guide.md#on-linux). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -312,7 +312,7 @@ Used when Qt runs on `xcb` and `XDG_SESSION_TYPE` is not `wayland`.
 
 ### Installed cameras
 
-The rules are those of [the spec](spec.md#on-both), format order included.
+The rules are those of [the spec](spec.md#on-every-system), format order included.
 
 - Connect to the user's PipeWire. The registry lists nodes with `media.class` `Video/Source`; name them by `node.description`, know them by `object.serial`.
 - Leave out our own by its name, as in the spec, and also when `api.v4l2.path` is our device. PipeWire writes it `DeskCam (V4L2)`.

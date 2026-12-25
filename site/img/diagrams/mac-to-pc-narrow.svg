@@ -17,7 +17,7 @@ svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well
 <text x="174" y="236" text-anchor="start" style="font:700 15px var(--text);fill:var(--ink)">Tailscale</text>
 <text x="174" y="254" text-anchor="start" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
 <rect x="0" y="268" width="320" height="300" rx="18" style="fill:var(--well)"/>
-<text x="16" y="296" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The PC that receives</text>
+<text x="16" y="296" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The computer that receives</text>
 <rect x="30" y="310" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="160" y="338" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
 <text x="160" y="358" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
