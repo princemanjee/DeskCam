@@ -221,7 +221,7 @@ Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the
 | 2. A machine that is not allowed yet | Pass | `e2e`: DeskCam asks. *Refuse*: the sender is told, no picture comes, and it is not asked about again until Receive is next switched on. *Allow*: pictures come, and *Allowed machines* has it. The question was looked at. |
 | 3. Close the preview, open it | Pass | `e2e`: closed or minimised, the sender's capture ends and no picture comes. Opened, the bar is on the screen again. |
 | 4. Restart | Pass | `e2e` quits with Receive on and a sender connected, and starts again with the same settings: Receive is off, nothing listens, and the machine is still allowed. |
-| 5. `bun run check`, `bun run e2e` | `check`: pass. `e2e`: **no full run has passed yet** | The receiving part passed twice in its last form, before `main` was merged in. In the full run after that, macOS gave no pictures to any capture (see below), so the sending and the receiving part failed. |
+| 5. `bun run check`, `bun run e2e` | Pass | Both on the code with `main` merged in; `e2e`: all 115 checks. The full run before that failed, because macOS gave no pictures to any capture (see below). |
 
 Also shown:
 
@@ -232,7 +232,7 @@ Also shown:
 - **Full screen** with the green button: 31 pictures in a second; the screen was looked at. Not a part of `e2e`, because it takes the monitor: `e2e --receive --full-screen`.
 - Four rules were taken out of the code one after the other (the user of an approval, no frames before CAMERA, the time limit for HELLO, dropping frames of the old size): a test failed each time.
 
-Found on the way: after many test runs macOS gave pictures to only one capture on the whole Mac, and later to none. A small program without any code of DeskCam showed the same; single screenshots still worked. The cause is not known. Several test runs had crashed while they captured, which may have to do with it. `e2e` no longer needs two captures at once.
+Found on the way: after many test runs macOS gave pictures to only one capture on the whole Mac, and later to none. A small program without any code of DeskCam showed the same; single screenshots still worked. The cause is not known. Several test runs had crashed while they captured, which may have to do with it. After macOS's capture service (`replayd`) was restarted, with the owner's approval, everything worked again, also two captures at once. `e2e` no longer needs two captures at once.
 
 Not tested: a second computer, Windows as the sender, answering the question with the mouse (the test program pressed the buttons), real sleep, a relayed link, a monitor as the own source while receiving, and what receiving costs in processor time.
 
