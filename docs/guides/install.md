@@ -7,7 +7,7 @@ How to install, update and remove DeskCam, and what the security warnings mean.
 | | Windows 11 | Mac |
 | --- | --- | --- |
 | What you get | A camera named **DeskCam** for your call apps | A preview, and a way to send the picture to your PC. **It is not a camera.** |
-| Needs | Windows 11, 64-bit Intel or AMD | macOS 15.2 or later, Apple silicon |
+| Needs | Windows 11 on an x64 processor | macOS 15.2 or later, Apple silicon |
 | Administrator | Once, to add the camera | No |
 | Permissions | Camera access for desktop apps must be on | None. Picking a window is the permission. |
 
