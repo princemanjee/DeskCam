@@ -6,11 +6,13 @@ Each feature in the order it reached `main`: what was asked, what was built and 
 - What is unfinished or untested: [unfinished.md](unfinished.md)
 - The large choices: [adr](adr)
 
-Everything was built on 23 and 24 December 2026, by agents, one for each Task. The reasons come from the Tasks, their decisions, the commits and the documents. Where none was written down, it says *reason not recorded*.
+Features 1 to 8 were built on 23 and 24 December 2026, and feature 9 on 24 and 25 December, by agents, one for each Task. The reasons come from the Tasks, their decisions, the commits and the documents. Where none was written down, it says *reason not recorded*.
 
 **The first version had no reviewed plan.** It was built straight from one Task. The agent wrote the spec and ADR 1 itself and went on to build. The Tasks after it also hung in one *Default feature* and one *Default sprint*, so the features below were named afterwards.
 
 **The plan files were taken out of the history** before the repository was made public. The commits that only changed the plan are gone, and so are most merges, which had nothing else left to join. The numbers here are those of the history as it is now.
+
+**Not described here:** the other work that reached `main` after feature 8, such as the new site, About, sending from Windows, receiving on the Mac and the first parts for Linux. `git log --first-parent 8110e83..main` lists it.
 
 ## Choose a commit
 
@@ -25,6 +27,9 @@ Everything was built on 23 and 24 December 2026, by agents, one for each Task. T
 | [7. The PC receives](#7-the-pc-receives) | T7 | `6e6e344` | `8575c2b` |
 | [8. The real link](#8-the-real-link) | T9 | `8575c2b` | `3f08586` |
 | | T10 | `3f08586` | `8110e83` |
+| [9. A camera as the source](#9-a-camera-as-the-source) | P5.T1, the design | `22a8ca0` | `81bf559` |
+| | P5.T3, the Mac | `ae855a6` | `e3d350d` |
+| | P5.T2, Windows | `5b61a4a` | `f606c22` |
 
 T1 is short for P1.SS1.SH1.T1, and so on. A commit "just after" also holds everything above it in the table.
 
@@ -235,3 +240,28 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 **Known limits:** the break and the slow links were made by a program on the Mac. On a slow link the picture stands still for up to 0.7 s when everything changes.
 
 **Fork before T10** (`3f08586`) to try another way of following a slow link. `8110e83` is the state after T10.
+
+## 9. A camera as the source
+
+**Asked,** 24 December: cameras that are already installed on the computer, "as a source in addition to the current sources".
+
+**Designed first** (P5.T1), for both systems: the spec and ADR 7. Then the Mac (P5.T3) and Windows (P5.T2) were built at the same time.
+
+**Built:** on Windows, the cameras are at the end of the list of sources. On the Mac they are in a menu of their own, *Choose camera*. The picture is whole and not mirrored, and can be sent to another computer like any other.
+
+**Why this way:** [ADR 7](adr/0007-a-camera-as-a-source.md).
+- A camera takes the same way as a window, so the camera DLL and the protocol did not change, and Windows does not ask for the setup again.
+- The camera is on only while its picture is needed. A camera light that stays on for nobody is not acceptable.
+- The Mac asks for the camera permission only when a camera is chosen. Windows and monitors still need none.
+
+**Turned down:** cropping in place of black bars, a mirrored picture, and the shared camera mode of Windows, which needs a newer build than DeskCam does and cannot choose the format.
+
+**Main files:** `src/app/camera.cpp`, `src/app/cameras.cpp`, `src/app/camera_capture.cpp`, `src/core/camera_format.cpp`, `tests/camera_tests.cpp`, `mac/Sources/DeskCamApp/SystemCameras.swift`, `mac/Sources/DeskCamApp/CameraCapture.swift`, `mac/Sources/DeskCamApp/CameraMenu.swift`, `mac/Sources/DeskCamCore/CameraFormat.swift`, `mac/Tests/TestCameras/TestCameras.swift`
+
+**Commits:** P5.T1: `6498e22`, merge `81bf559`. P5.T3: `cca2934`, `410709d`, `10f3150`, `bd444a7`, merge `e3d350d`. P5.T2: `5154215`, `fac106b`, `6f08b51`, `59c3e2c`, `232efcb`, `7482561`, merge `f606c22`.
+
+**Proven:** in the real apps, with a virtual camera of the project's own on Windows and made-up ones on the Mac: picking, changing to a window and back, sending, unplugging, and going off when nobody looks. The Windows tests found a picture that was upside down, and a limit that was too short for a camera that was just plugged in.
+
+**Known limits:** **no real camera was ever the source,** on either system. Nor was the real question of macOS or the real refusal of Windows seen. The list is in [unfinished.md](unfinished.md), N16 and N18.
+
+**Fork here** (`f606c22`) for both apps with all three kinds of source. `e3d350d` has it on the Mac only.
