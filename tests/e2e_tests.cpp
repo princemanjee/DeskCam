@@ -872,7 +872,7 @@ TEST(send_a_window_to_another_deskcam)
 
     std::printf("    off at first; only the owner's own computers are offered\n");
     CHECK(MenuHas(sender, "Send to"));
-    CHECK(MenuLines(process, sender.instance, "Send to") == (std::vector<std::string>{ "- test-mac (offline)", "test-receiver" }));
+    CHECK(MenuLines(process, sender.instance, "Send to") == (std::vector<std::string>{ "test-linux", "- test-mac (offline)", "test-receiver" }));
     CHECK(ConnectionsTo(process, kTestInstance.port).empty());
 
     std::printf("    nobody receives: it gives up and says why\n");

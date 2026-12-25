@@ -1,6 +1,6 @@
 # ADR 8: DeskCam for Linux is a C++ app with Qt, a kernel loopback camera and the desktop's own screen dialog
 
-Status: proposed, 2026-12-24. So far the shared code (L1), the camera device (L3) and a window or monitor on Wayland (L4) are built. What it does and how to build it: [linux-spec.md](../linux-spec.md), which also has the sources and what was tried.
+Status: proposed, 2026-12-24. So far the shared code (L1), Linux machines in the lists of the Windows and Mac apps (L2), the camera device (L3) and a window or monitor on Wayland (L4) are built. What it does and how to build it: [linux-spec.md](../linux-spec.md), which also has the sources and what was tried.
 
 ## Decision
 
@@ -35,5 +35,5 @@ Status: proposed, 2026-12-24. So far the shared code (L1), the camera device (L3
 - **Apps that take cameras from PipeWire may not list DeskCam.** PipeWire looked at the device before DeskCam wrote to it, and does not look again. If the browsers change their default, DeskCam needs a PipeWire camera beside the kernel one. One engine has an open request to do so.
 - On Wayland the desktop tells nobody which window was picked or where its title bar ends. The bar stays in the picture.
 - ADR 5 said that the apps share no code. Windows and Linux now share `src/core`. A change there needs `bun run check` on both.
-- The Windows and Mac apps must each learn to list Linux machines, or nobody can send to one.
+- The Windows and Mac apps each had to learn to list Linux machines (L2). An older one cannot send to Linux.
 - Ubuntu's build of OpenH264 is not covered by the patent terms that its maker gives for its own download. DeskCam ships no codec, but this should be looked at before a public release.

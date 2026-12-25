@@ -38,7 +38,10 @@ import Testing
         "f": { "ID": "nPHONE", "UserID": 9007199254740993, "OS": "iOS", "HostName": "phone", "TailscaleIPs": ["100.64.0.7"], "Online": true },
         "g": { "ID": "nLAN", "UserID": 9007199254740993, "OS": "windows", "HostName": "odd-address", "TailscaleIPs": ["192.168.1.5"], "Online": true },
         "h": { "ID": "nNOUSER", "OS": "windows", "HostName": "no-user", "TailscaleIPs": ["100.64.0.8"], "Online": true },
-        "i": "nonsense"
+        "i": { "ID": "nLINUX", "UserID": 9007199254740993, "OS": "linux", "HostName": "example-linux", "DNSName": "example-linux.tail.ts.net.",
+               "TailscaleIPs": ["100.64.0.9"], "Online": true, "CurAddr": "192.0.2.3:41641" },
+        "j": { "ID": "nOTHERLINUX", "UserID": 9007199254740992, "OS": "linux", "HostName": "not-my-linux", "TailscaleIPs": ["100.64.0.10"], "Online": true },
+        "k": "nonsense"
       } }
     """
 
@@ -47,6 +50,7 @@ import Testing
     @Test func onlyTheOwnersOwnComputersAreOffered() async throws {
         let machines = try await Self.answering(Self.status).machines().get()
         #expect(machines == [
+            Machine(id: "nLINUX", name: "example-linux", address: "100.64.0.9", isOnline: true, isRelayed: false),
             Machine(id: "nMAC", name: "example-mac", address: "100.64.0.3", isOnline: false, isRelayed: false),
             Machine(id: "nPC", name: "example-pc", address: "100.64.0.2", isOnline: true, isRelayed: true),
         ])

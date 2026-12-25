@@ -214,16 +214,20 @@ TEST(only_the_owners_own_computers_are_offered)
             + peer("phone", R"("OS":"iOS","Online":true)") + "," + peer("tagged", R"("OS":"windows","Tags":["tag:x"])") + ","
             + peer("shared", R"("OS":"windows","ShareeNode":true)") + "," + peer("me", R"("OS":"windows")") + ","
             + R"("o":{"ID":"other","UserID":9007199254740992,"OS":"windows","TailscaleIPs":["100.64.0.8"]},)"
+            + peer("tux", R"("OS":"linux","Online":true)") + ","
+            + R"("t":{"ID":"other-tux","UserID":9007199254740992,"OS":"linux","TailscaleIPs":["100.64.0.7"],"Online":true},)"
             + R"("l":{"ID":"lan","UserID":9007199254740993,"OS":"windows","TailscaleIPs":["192.168.1.2"]},"n":7}})"));
     };
     const Peers found = offered("", "Running");
     CHECK_EQ(found.refusal, "");
-    CHECK_EQ(found.machines.size(), size_t(2));
+    CHECK_EQ(found.machines.size(), size_t(3));
     CHECK_EQ(found.machines[0].name, "mac");
     CHECK(!found.machines[0].online);
     CHECK_EQ(found.machines[1].id, "pc");
     CHECK_EQ(found.machines[1].address, "100.64.0.9");
     CHECK(found.machines[1].online);
+    CHECK_EQ(found.machines[2].id, "tux"); // the owner's Linux machine, not the one of another user
+    CHECK(found.machines[2].online);
     CHECK_EQ(offered("", "Stopped").refusal, "tailscale-off");
     CHECK_EQ(OwnMachines(Json{}).refusal, "tailscale-off");
     CHECK_EQ(offered(R"(,"Tags":["tag:x"])", "Running").refusal, "self-tagged");
