@@ -82,6 +82,7 @@ constexpr double kAhead = 0.25; // Seconds of the bit rate that frames may be ah
 constexpr double kAfterSkipped = 0.6; // Of the largest frame there may be.
 constexpr double kForgetting = 0.98;  // Of what is known, with every frame.
 constexpr double kWorthIt = 0.8;      // Of a frame: what it may cost at most when it is made again.
+constexpr double kStill = 1.5;        // Of the largest frame: what one may be that makes a still picture finer.
 }
 
 // OpenH264 would keep to a bit rate by itself, but it changes how coarse it is by a few steps a frame at most. A
@@ -126,13 +127,23 @@ H264Encoder::H264Encoder(Size size, uint32_t bitRate) : size_(size), bitRate_(bi
 
 void H264Encoder::SetBitRate(uint32_t bits) { bitRate_ = bits; }
 
-bool H264Encoder::IsAsFineAsItGets() const { return step_ <= kFinest; }
+// At the finest step, or the next step would be a frame larger than one may be on this link.
+bool H264Encoder::IsAsFineAsItGets() const { return step_ <= kFinest || (whole_ > 0 && Whole(step_ - 1) / 10 > Room(true)); }
+
+// Bytes that a frame may have which makes the picture finer. Nobody waits for the next picture of one that stands
+// still, so there it may be half as large again as other frames, which is what the link carries in 0.3 seconds: a
+// page of small text would never get fine otherwise. A change that comes right behind it is still not half a second late.
+double H264Encoder::Room(bool still) const
+{
+    return still ? double(most_) * kStill : std::min(bitRate_ / 8.0 * kAhead / 4, double(most_) * kAfterSkipped);
+}
 
 // What a picture in which everything is new would cost at this step. 0: not known.
 double H264Encoder::Whole(int step) const { return whole_ * std::pow(kSmallerByStep, step - wholeAt_); }
 
 std::vector<uint8_t> H264Encoder::Encode(const std::vector<uint8_t>& i420, uint64_t microseconds, bool& key, size_t most)
 {
+    most_ = most;
     const double passed = last_ && microseconds > last_ ? std::min(double(microseconds - last_) / 1e6, 1.0) : 0;
     last_ = microseconds;
     // After pictures that were skipped so much has moved that the encoder finds little of it again, and the frame
@@ -150,6 +161,9 @@ std::vector<uint8_t> H264Encoder::Encode(const std::vector<uint8_t>& i420, uint6
     // not all: when the link has just fallen behind, a frame of the usual size is too large. As a key frame it would
     // be larger still, so it goes as it is.
     for (int tries = 0; frame.size() > most && step_ < kCoarsest && tries < 3; ++tries) {
+        // A frame that is finer than the one before costs more than was thought now and then. Made again it would be
+        // a key frame and coarse, and the same would come again. It goes as it is, unless it is far too large.
+        if (finer_ > 0 && frame.size() / 2 <= most) break;
         // So many steps make a frame smaller by so many times.
         const auto steps = [](double times) { return int(std::ceil(std::log(times) / -std::log(kSmallerByStep))); };
         int coarser = step_ + steps(double(frame.size()) / double(most)) + 2;
@@ -166,8 +180,10 @@ std::vector<uint8_t> H264Encoder::Encode(const std::vector<uint8_t>& i420, uint6
     const double size = double(frame.size());
 
     // What is known of a whole new picture: a key frame is one, a frame after a finer step is the tenth of one for
-    // each step, and no frame is more than one. It is forgotten bit by bit, because the picture may be another by now.
-    whole_ *= kForgetting;
+    // each step, and no frame is more than one. It is forgotten bit by bit, because the picture may be another by now,
+    // but not while nothing moves: it is the same picture then, and forgetting what it costs would make a step finer
+    // look cheap, its frame too large, and the picture coarse again as a key frame, for ever.
+    if (size >= bitRate_ / 8.0 / 30 / 4) whole_ *= kForgetting;
     if (key) whole_ = keyFrame_ = size, wholeAt_ = keyFrameAt_ = used_;
     else if (finer_) whole_ = size * 10 / finer_, wholeAt_ = used_;
     else if (size > Whole(used_)) whole_ = size, wholeAt_ = used_;
@@ -183,9 +199,8 @@ std::vector<uint8_t> H264Encoder::Encode(const std::vector<uint8_t>& i420, uint6
     else if (owed_ < ahead / 4) {
         // Nearly nothing moves: nobody waits for the next picture, so the frame may be larger and it goes faster.
         const bool still = size < each / 4;
-        const double room = std::min(still ? ahead : ahead / 4, double(most) * kAfterSkipped); // Also this frame has a largest size.
         for (const int steps : { still ? 3 : 1, 1 }) {
-            if (step_ - steps < kFinest || Whole(step_ - steps) * steps / 10 > room) continue;
+            if (step_ - steps < kFinest || Whole(step_ - steps) * steps / 10 > Room(still)) continue;
             finer_ = steps;
             break;
         }

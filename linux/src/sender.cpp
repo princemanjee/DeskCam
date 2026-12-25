@@ -439,9 +439,9 @@ void FeedSender::Picture()
 
     const Size size = *c.wanted;
     if (pictures_->Next(size, i420_)) repeats_ = 0;
-    // Again for a second, because the first one after a change is coarse, and for two more on a link so slow that it
-    // is not fine by then. After that a still picture costs nothing.
-    else if (!c.needsKey && ++repeats_ > kPicturesPerSecond && (repeats_ > 3 * kPicturesPerSecond || !encoder_ || encoder_->IsAsFineAsItGets())) return;
+    // Again for a second, because the first one after a change is coarse, and after that until it is as fine as it
+    // gets on this link, however long that takes. Then a still picture costs nothing.
+    else if (!c.needsKey && ++repeats_ > kPicturesPerSecond && (!encoder_ || encoder_->IsAsFineAsItGets())) return;
 
     Prepare(size);
     if (!encoder_) return EncoderFailed();

@@ -57,6 +57,7 @@ private:
     };
     std::vector<uint8_t> Once(const std::vector<uint8_t>& i420, uint64_t microseconds, bool& key);
     double Whole(int step) const;
+    double Room(bool still) const;
 
     const Size size_;
     uint32_t bitRate_;
@@ -64,6 +65,7 @@ private:
     int used_ = 0;        // What the encoder was told last.
     double owed_ = 0;     // Bytes that the frames are ahead of the bit rate.
     uint64_t last_ = 0;   // The time of the frame before.
+    size_t most_ = SIZE_MAX; // Bytes that a frame may have, as last said.
     int finer_ = 0;       // By so many steps the next picture is finer than the one before.
     double whole_ = 0;    // Bytes of a picture in which everything is new,
     int wholeAt_ = 0;     // at this step.

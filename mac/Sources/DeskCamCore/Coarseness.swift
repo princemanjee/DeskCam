@@ -14,6 +14,7 @@ struct Coarseness {
     private static let afterSkipped = 0.6 // of the largest frame there may be
     private static let forgetting = 0.98 // of what is known, with every frame
     private static let worthIt = 0.8 // of a frame: what it may cost at most when it is made again
+    private static let still = 1.5 // of the largest frame: what one may be that makes a still picture finer
 
     /// Bits a second. May change at any time.
     var bitRate: Int
@@ -36,9 +37,11 @@ struct Coarseness {
     var isAsFineAsItGets: Bool { step <= Self.finest || (whole > 0 && whole(at: step - 1) / 10 > room(still: true)) }
 
     /// Bytes that a frame may have which makes the picture finer. Nobody waits for the next picture of one that stands
-    /// still, so there it may be all that a frame may be: on a slow link the picture would stay coarse otherwise.
+    /// still, so there it may be half as large again as other frames, which is what the link carries in 0.3 seconds:
+    /// a page of small text would never get fine otherwise. A change that comes right behind it is still not half a
+    /// second late.
     private func room(still: Bool) -> Double {
-        still ? Double(most) : min(Double(bitRate) / 8 * Self.ahead / 4, Double(most) * Self.afterSkipped)
+        still ? Double(most) * Self.still : min(Double(bitRate) / 8 * Self.ahead / 4, Double(most) * Self.afterSkipped)
     }
 
     /// What a picture in which everything is new would cost at a step. 0: not known.

@@ -54,7 +54,7 @@ import Testing
         var s = Sender(bitRate: 6_000_000)
         let sizes = s.send(90, moving: 0.0001)
         #expect(s.how.step <= 20, "step \(s.how.step) after 3 seconds")
-        #expect(s.madeAgain == 0 && sizes.max()! <= 100_000, "\(s.madeAgain) made again, the largest \(sizes.max()!) bytes")
+        #expect(s.madeAgain == 0 && sizes.max()! <= 150_000, "\(s.madeAgain) made again, the largest \(sizes.max()!) bytes")
         // And as fine as it gets where that costs little, as on a page of text.
         var page = Sender(bitRate: 6_000_000, finer: 0.02)
         page.send(90, moving: 0.0001)
@@ -75,8 +75,8 @@ import Testing
         }
         #expect(s.madeAgain == first, "\(s.madeAgain - first) frames were made again, coarse")
         #expect(zip(steps, steps.dropFirst()).allSatisfy { $1 <= $0 }, "it got coarser again: \(steps)")
-        // A step finer than 20 would be a frame of more than the 50 KB that one may be.
-        #expect(steps.last! <= 21, "step \(steps.last!) in the end")
+        // A step finer than 16 would be a frame of more than 75 KB, which is half as much again as a frame may be.
+        #expect(steps.last! <= 17, "step \(steps.last!) in the end")
         #expect(fine.firstIndex(of: true).map { $0 < 300 && !fine[$0...].contains(false) } ?? false, "it never says that it is as fine as it gets")
     }
 

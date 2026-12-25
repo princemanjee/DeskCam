@@ -135,6 +135,7 @@ public:
         Size size;
         bool key = false;
         size_t bytes = 0;
+        Bytes data; // Only when `keeps` is set.
     };
     std::vector<Got> Frames() const { return With([&] { return frames_; }); }
     bool WaitForMoreThan(size_t frames) const { return WaitFor([&] { return Frames().size() > frames; }, kBusy); }
@@ -161,6 +162,7 @@ public:
 
     std::atomic<bool> reads = true;
     std::atomic<int> bytesPerSecond = 0; // 0: as fast as it goes.
+    std::atomic<bool> keeps = false;     // The frames themselves, for a test that decodes them.
     uint16_t port = 0;
 
 private:
@@ -218,7 +220,7 @@ private:
                     }
                     if (m->type == MessageType::Ping) Event("ping");
                     if (m->type == MessageType::Close) Event("close " + std::to_string(m->reason));
-                    if (m->type == MessageType::Frame) With([&] { frames_.push_back({ int64_t(m->time), Us(), m->size, m->flag, m->data.size() }); return 0; });
+                    if (m->type == MessageType::Frame) With([&] { frames_.push_back({ int64_t(m->time), Us(), m->size, m->flag, m->data.size(), keeps ? Bytes(m->data.begin(), m->data.end()) : Bytes() }); return 0; });
                 }
             } catch (const ProtocolError& e) {
                 Event(std::string("error ") + e.what());
@@ -706,6 +708,56 @@ TEST(a_still_picture_is_not_sent_forever)
     CHECK(WaitFor([&] { return script.Frames().size() == count + 1 && script.Frames().back().key; }, kBusy));
     fresh = true;
     CHECK(script.WaitForMoreThan(count + 5));
+}
+
+// On a link of 4 Mbit/s a frame may be 100 KB, and a page of small text at 1920x1080 needs many such frames until it
+// is fine: more than fit in the first seconds. The sender goes on, also after the 3 seconds at which it used to stop,
+// until the next step would be a frame larger than one may be, and only then stops.
+TEST(on_a_slow_link_a_still_picture_is_sent_until_it_is_as_fine_as_the_link_allows_and_then_no_more)
+{
+    Script script(Join({ WelcomeMessage(), CameraMessage(k1080, true) }), 16 * 1024);
+    script.bytesPerSecond = 4'000'000 / 8;
+    script.keeps = true;
+    const auto page = TextPages(k1080)[0];
+    Computer here(script.port, [&, first = true](Size, std::vector<uint8_t>& i420) mutable {
+        if (!std::exchange(first, false)) return false;
+        i420 = page;
+        return true;
+    });
+    CHECK(script.WaitForMoreThan(5));
+    // It has stopped when a second and a half bring nothing more.
+    std::vector<size_t> counts{ script.Frames().size() };
+    const auto stopped = [&] { return counts.size() >= 4 && counts[counts.size() - 4] == counts.back(); };
+    for (int i = 0; i < 60 && !stopped(); ++i) {
+        script.Send(PingMessage()); // Or the sender takes the other side for gone after 6 seconds.
+        Pause(500);
+        counts.push_back(script.Frames().size());
+    }
+    CHECK(stopped());
+
+    // How far the brightness is off, on average, in each picture.
+    const auto frames = script.Frames();
+    H264Decoder decoder(k1080);
+    std::vector<uint8_t> i420;
+    std::vector<double> off;
+    size_t keys = 0, largest = 0;
+    for (const auto& frame : frames) {
+        keys += frame.key;
+        largest = std::max(largest, frame.bytes);
+        CHECK(decoder.Decode(frame.data, i420));
+        const size_t pixels = size_t(k1080.width) * k1080.height;
+        uint64_t sum = 0;
+        for (size_t i = 0; i < pixels; ++i) sum += uint64_t(std::abs(page[i] - i420[i]));
+        off.push_back(double(sum) / double(pixels));
+    }
+    CHECK(off.size() > 30);
+    std::printf("      %zu frames in %.1f seconds, the largest %zu KB; off by %.2f at first, %.2f after a second, %.2f in the end\n", frames.size(),
+                double(counts.size() - 4) / 2, largest / 1024, off.front(), off[30], off.back());
+    CHECK_EQ(keys, size_t(1)); // It was not made coarse again, as a key frame.
+    CHECK(largest <= 200'000);
+    // The encoder alone, with frames of any size, gets this page to 0.55. Here it ends at 0.8 to 0.9, and after the 3
+    // seconds of before it was at 1.2.
+    CHECK(off.back() < 1.0);
 }
 
 TEST(what_cannot_be_encoded_ends_it)
