@@ -10,6 +10,7 @@
 #define IDM_QUIT   105
 #define IDM_HIDE_TITLE_BAR 106
 #define IDM_RECEIVE 107
+#define IDM_ABOUT 108
 
 // The question whether another machine may send its picture.
 #define IDC_ALLOW   301
@@ -21,3 +22,9 @@
 #define IDC_LIST    201
 #define IDC_USE     202
 #define IDC_PREVIEW 203
+
+#define IDD_ABOUT 400
+#define IDC_ABOUT_NAME    401
+#define IDC_ABOUT_VERSION 402
+#define IDC_ABOUT_TEXT    403
+#define IDC_ABOUT_LINK    404
