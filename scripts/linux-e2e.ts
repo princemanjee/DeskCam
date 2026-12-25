@@ -100,6 +100,8 @@ try {
     + "sudo tee /etc/udev/rules.d/90-deskcam-test.rules > /dev/null && sudo udevadm control --reload && "
     + "sudo modprobe vivid n_devs=1 node_types=0x1 num_inputs=1 input_types=0 && sudo udevadm settle && build/webcam_tests"));
   await desktop("webcam", "--tray");
+  step("Using DeskCam on X11, by its own list");
+  await run(inside("source/linux/tests/x11.sh on build/desktop_tests source/linux/tests/gnome build/deskcam x11"));
   step("DeskCam beside its test copy, and without the camera module");
   await run(inside("sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback devices=2 video_nr=50,51 exclusive_caps=1,1 "
     + "card_label='DeskCam,DeskCam test copy' && sudo udevadm settle && sudo chown \"$USER\" /dev/video50 /dev/video51"));

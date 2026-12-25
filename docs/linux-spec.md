@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L6 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, and installed cameras. Still missing: Send and Receive (L7, L8), X11 (L9) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L6 and L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, and a window or monitor on X11 without the title bar. Still missing: Send and Receive (L7, L8) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -53,7 +53,7 @@ DeskCam may send and receive at the same time, but **never sends on a picture th
 | Case | Result |
 | --- | --- |
 | The source window closes, or the desktop's *stop sharing* is used | Black. The menu and a notification ask for another source. |
-| The source window is minimised | The last picture stays |
+| The source window is minimised | The last picture stays. X11: black until it is back, if it was minimised already when it was picked. |
 | The dialog is cancelled | The source of before goes on |
 | No app reads the camera, the window is closed and nobody asks for pictures | Nothing is captured, and an installed camera is off |
 | The resolution is changed while an app reads the camera | It changes when the app stops reading. The menu says so. |
@@ -172,7 +172,7 @@ DeskCam is to be MIT. It links all libraries dynamically, from Ubuntu's packages
 | --- | --- | --- | --- |
 | Qt 6 (Core, Gui, Widgets, DBus) | Windows, tray, D-Bus | LGPL 3 [18] | Yes, linked dynamically, with a notice. No Qt module that is GPL only. |
 | PipeWire client | Screen on Wayland, cameras | MIT [19] | Yes |
-| libxcb, with composite, shm, randr, xfixes | Screen on X11 | MIT style | Yes |
+| libxcb, with composite, shm, randr, shape, xfixes | Screen on X11 | MIT style | Yes |
 | libyuv | Scaling, camera formats | BSD, 3 clauses | Yes |
 | OpenH264 | H.264 | BSD, 2 clauses [12] | Yes. **Patents:** its maker covers the fees only for its own download [20], not for Ubuntu's build. |
 | `v4l2loopback` | The camera | GPL 2 or later [21] | Yes: a separate kernel module that we neither ship nor link. Do not copy its header; write the one event number we need. |
@@ -199,6 +199,8 @@ linux/src/camera_source.cpp the camera that is shown: when it is on, and how it 
 linux/src/camera_picture.cpp the formats of cameras to BGRA
 linux/src/camera_menu.cpp   Choose camera
 linux/src/shadow.cpp        where a window is in its picture
+linux/src/screen.h          what the app asks of either: Wayland's screen_source or X11's x11_screen
+linux/src/x11_screen.cpp    our list with its preview on X11, and what was picked in it
 linux/src/x11_capture.cpp   windows and monitors on X11
 linux/src/h264.cpp          OpenH264, both ways
 linux/src/tailscale.cpp     runs the command
@@ -283,11 +285,13 @@ The stream:
 
 Used when Qt runs on `xcb` and `XDG_SESSION_TYPE` is not `wayland`.
 
-- **List:** `_NET_CLIENT_LIST` of the root window with `_NET_WM_NAME`, without our own window. Monitors from RandR 1.5.
-- **Window:** `RedirectWindow` with `Automatic`, then `NameWindowPixmap`. [6] Name it again after every `ConfigureNotify` with a new size and every `MapNotify`. Read it with `ShmGetImage` 30 times a second.
-- **Hide title bar on:** the app's window. Cut `_GTK_FRAME_EXTENTS` if it is there. **Off:** the window manager's frame, which is the ancestor directly below the root.
-- **Monitor:** `ShmGetImage` of the root window, at the monitor's place.
-- **Pointer:** from XFixes, drawn into the picture.
+- **List:** `_NET_CLIENT_LIST` of the root window with `_NET_WM_NAME`, without our own windows, panels, the desktop and what stays out of the taskbar. Monitors from RandR 1.5.
+- **Window:** `RedirectWindow` with `Automatic`, then `NameWindowPixmap`. [6] Name it again after every `ConfigureNotify` with a new size and every `MapNotify`. Read it with `ShmGetImage` 30 times a second. Ask the pixmap for its size, not the window, which can have another one again.
+- **Wait 0.2 seconds** after `RedirectWindow` and `MapNotify` before the first picture. Until the app has drawn it again, the pixmap can have parts of what lies over the window.
+- **Hide title bar on:** the app's window. Cut `_GTK_FRAME_EXTENTS` if it is there, also with Hide title bar off. **Off:** the window manager's frame, which is the ancestor directly below the root. Keep both all the time, so that the switch also works for a minimised window.
+- **Black outside of the window's shape** (Shape extension): the frames of Xfce have round corners, and the pixmap has something else there.
+- **Monitor:** `ShmGetImage` of the root window, at the monitor's place. Ask for the place again every second: the X server does not tell of every change (tried).
+- **Pointer:** from XFixes, drawn into the picture. Over a window only where that window is the one under the pointer.
 - `UnmapNotify` is a minimised window: the last picture stays. `DestroyNotify`: gone.
 - A window can vanish between any two calls. Every X error is a normal answer, never an exit.
 

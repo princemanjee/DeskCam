@@ -5,6 +5,7 @@ FROM ubuntu:26.04
 RUN apt-get update \
   && apt-get install -y --no-install-recommends cmake g++ git libjpeg-dev libyuv-dev ninja-build \
     dbus-daemon libpipewire-0.3-dev pipewire pipewire-bin pkg-config qt6-base-dev wireplumber \
+    libxcb-composite0-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-shm0-dev libxcb-xfixes0-dev xfwm4 xvfb \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
