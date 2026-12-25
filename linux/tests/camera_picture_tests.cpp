@@ -84,6 +84,21 @@ TEST(a_camera_that_says_its_colours_is_believed)
     }
 }
 
+TEST(nothing_is_mirrored_or_turned)
+{
+    const Size size{ 64, 36 };
+    for (const auto pixels : kPlain) {
+        Made made(pixels, size, { 16, 128, 128 });
+        const uint32_t step = pixels == CameraPixels::Yuy2 ? 2 : 1;
+        for (uint32_t y = 0; y < 18; ++y)
+            for (uint32_t x = 0; x < 32; ++x) made.bytes[y * size.width * step + x * step] = 235; // The quarter at the top left.
+        std::vector<uint8_t> bgra(64 * 36 * 4);
+        CHECK(ToBgra(made.picture, bgra.data()));
+        for (uint32_t y = 0; y < 36; ++y)
+            for (uint32_t x = 0; x < 64; ++x) CHECK_EQ(int(bgra[(y * 64 + x) * 4]), x < 32 && y < 18 ? 255 : 0);
+    }
+}
+
 TEST(bytes_after_each_row_are_left_out)
 {
     for (const auto pixels : kPlain) Expect(Made(pixels, { 64, 36 }, kRed601, 32).picture, { 0, 0, 255 }, __LINE__);
