@@ -44,5 +44,6 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | O14 | Mac: where a user finds *Stop Sharing* for DeskCam. The panel behind macOS's purple menu bar icon named only a remote desktop app, which was recording the screen at the same time, and not DeskCam. Not tried without another app recording. | verification.md, *Promises on the Mac* |
 | O15 | Mac: why the picture of a full-screen window was black in one test run, and perhaps in a second. It did not come again. | verification.md, *Promises on the Mac* |
 | O16 | Mac: one of 62 pictures on the third machine was not the own window in one `e2e` run (receive check). The second run had none; the cause is not known. | verification.md, *Promises on the Mac, on 027f3a3* |
+| O17 | Both: the downloads were never fetched with a browser, so the warnings of Windows and macOS that the Install guide describes were not seen, nor the first setup on a PC that never had DeskCam. | verification.md, *The downloads of 0.9.0-beta.1* |
 
 Limits that are known and accepted, such as the lower part of some title bars that stays, are in the README and in [history.md](history.md).

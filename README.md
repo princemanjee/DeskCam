@@ -8,6 +8,8 @@ Windows 11. There is also a [Mac app](#mac), which shows the picture in a previe
 
 To rebuild it or fork from a certain feature: [docs/history.md](docs/history.md). Every Task and commit: [docs/breakdown.md](docs/breakdown.md). What is unfinished or untested: [docs/unfinished.md](docs/unfinished.md).
 
+To download it: the [releases page](https://github.com/princemanjee/DeskCam/releases), with the [Install guide](docs/guides/install.md). What the beta can and cannot do: [release notes](docs/releases/0.9.0-beta.1.md). Licence: [MIT](LICENSE).
+
 ## Use
 
 1. Start `build\DeskCam.exe`. The first time, it asks to add its camera to Windows (one step, as administrator).
@@ -78,6 +80,7 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 | --- | --- |
 | `bun run build` | Builds `build\DeskCam.exe` and `build\deskcam_source.dll`. Keep the two together. |
 | `bun run check` | Builds, then runs the tests that need no setup and show nothing on screen. Some connect to themselves on 127.0.0.1. Also fails when this file, `docs/` or `site/` names another product; the list is in `scripts/names.test.ts`. |
+| `bun run release` | Makes the download for the system it runs on, Windows or Mac, from a clean checkout of the current commit, and its SHA-256: `build\release`. Runs the check first. Publishes nothing. See [docs/releasing.md](docs/releasing.md). |
 | `bun run site:build` | Builds the product page from `site/` and the guides from `docs/guides/` into `build\site`, and checks their links. |
 | `bun run site:serve` | The same, then shows it at <http://localhost:4173/DeskCam/>. |
 | `bun run site:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
@@ -223,6 +226,6 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 
 | Command | Where | What it does |
 | --- | --- | --- |
-| `bun run linux:check` | Mac | Runs `bun run check` for Linux in a container with a copy of this folder, then removes the container and its image. Needs [Docker](https://www.docker.com). The first run downloads Ubuntu 26.04 and a compiler; Docker keeps them in its build cache. |
-| `bun run linux:e2e` | Mac | Tests in a virtual machine with Ubuntu's own kernel. The camera device: 30 pictures a second, a crash, nobody reading. And GNOME without a screen: a real window, picked in the real dialog, is read from the camera while it is resized, covered and closed. Then deletes the machine. Needs [Lima](https://lima-vm.io) (`brew install lima`). No window opens. Takes two to three minutes; the first run also downloads Ubuntu 26.04, which Lima keeps. |
+| `bun run linux:check` | Mac | Runs `bun run check` for Linux in a container with a copy of this folder, then removes the container and its image. Needs [Docker](https://www.docker.com). The first run downloads a Linux base image and a compiler; Docker keeps them in its build cache. |
+| `bun run linux:e2e` | Mac | Tests in a virtual machine with a Linux kernel of its own. The camera device: 30 pictures a second, a crash, nobody reading. And a desktop without a screen: a real window, picked in the real dialog, is read from the camera while it is resized, covered and closed. Then deletes the machine. Needs [Lima](https://lima-vm.io) (`brew install lima`). No window opens. Takes two to three minutes; the first run also downloads a Linux base image, which Lima keeps. |
 | `bun run check` | Linux | Builds what there is and runs the tests that need no camera device, with every sample message. Needs [Bun](https://bun.sh), CMake, Ninja, Git, libyuv, PipeWire, WirePlumber, D-Bus, Qt 6 and a C++20 compiler; [linux/Dockerfile](linux/Dockerfile) has the names of the packages. The tests use a message bus and a PipeWire of their own. |
