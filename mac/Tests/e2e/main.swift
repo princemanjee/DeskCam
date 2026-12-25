@@ -4,6 +4,7 @@
 import AppKit
 import DeskCamApp
 import DeskCamCore
+import TestCameras
 import ScreenCaptureKit
 
 setvbuf(stdout, nil, _IONBF, 0)
@@ -105,7 +106,7 @@ func isWhole(_ c: [Colour]) -> Bool {
 @MainActor func run() async throws {
     let settings = UserDefaults(suiteName: "deskcam-e2e")!
     settings.removePersistentDomain(forName: "deskcam-e2e")
-    let engine = Engine(settings: settings)
+    let engine = Engine(settings: settings, cameras: TestCameras())
     let seen = Watcher()
     engine.feed.add(seen)
 

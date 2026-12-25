@@ -20,6 +20,8 @@
 	<string>15.2</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>DeskCam shows the camera you choose as its picture.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>
