@@ -16,7 +16,7 @@ How to install, update and remove DeskCam, and what the security warnings mean.
 | Administrator | Once, to add the camera | No | Once, to install the package |
 | Permissions | Camera access for desktop apps must be on | None for a window or a monitor: your pick is the permission. For a camera, macOS asks once. | None |
 
-To [send the picture from one computer to another](user-guide.md#between-your-computers), both also need [Tailscale](https://tailscale.com/download), signed in as the same user. For the camera alone you do not need it.
+To [send the picture from one computer to another](user-guide.md#between-your-computers), both must also be in the same private network, signed in as the same user. The menu **Send to** names the program for it when it is not running. For the camera alone you do not need it.
 
 The Mac app has been tried on macOS 27.2.1 only. The Linux app has been tried in virtual machines and containers only, never on a real Linux computer.
 
@@ -158,13 +158,13 @@ After that, macOS asks for no permission to show a window or monitor. You pick i
 
 ## Linux
 
-**There is no download yet, and DeskCam has never run on a real Linux computer.** If you try it, [tell me how it went](https://github.com/princemanjee/DeskCam/issues).
+**There is no download yet, and DeskCam has never run on a real Linux computer.** On GNOME and Plasma it was tested on an ARM processor only, not on x86-64. If you try it, [tell me how it went](https://github.com/princemanjee/DeskCam/issues).
 
 It is made for Ubuntu 26.04. Ubuntu 24.04 is too old: its camera module cannot do what DeskCam needs.
 
 ### Build the package
 
-On a Mac with [Bun](https://bun.sh) and [Docker](https://www.docker.com), in a copy of the [source](https://github.com/princemanjee/DeskCam):
+On a Mac with [Bun](https://bun.sh) and a program that runs Linux containers, in a copy of the [source](https://github.com/princemanjee/DeskCam):
 
 ```sh
 bun run linux:package
@@ -172,7 +172,7 @@ bun run linux:package
 
 The package is then in `build/linux`, with a name such as `deskcam_0.9.0~beta.1_amd64.deb`. Copy it to the Ubuntu computer.
 
-You can also build it on Ubuntu itself. Install the packages that [linux/Dockerfile](../../linux/Dockerfile) names, and run `bun run check`. The package is then in `build`. I have done that on an ARM processor only.
+You can also build it on Ubuntu itself. Install [Bun](https://bun.sh) and the packages in [this list](../../linux/Dockerfile), and run `bun run check`. The package is then in `build`. I have done that on an ARM processor only.
 
 ### Install
 

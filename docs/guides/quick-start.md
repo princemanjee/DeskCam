@@ -51,9 +51,9 @@ To use that picture in a call, send it to a Windows PC or a Linux computer of yo
 
 ## On Linux
 
-You need Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce. **There is no download yet:** you build the package yourself.
+You need Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce. **There is no download yet:** you build the package yourself. On GNOME and Plasma it was tested on an ARM processor only.
 
-1. Build the package and install it with one command. The [Install guide](install.md#linux) has both.
+1. Build the package on a Mac, copy it to the Ubuntu computer and install it there: one command for each. The [Install guide](install.md#linux) has both, and how to build it on Ubuntu itself.
 2. Start **DeskCam** from your list of apps. Its window opens, with a preview, and its icon appears in the tray.
 3. Press **Choose window or monitor...** and pick one. On GNOME and Plasma, the desktop shows its own dialog. On GNOME, press **Share** there; Plasma takes the one you click. On Xfce, DeskCam shows a list: press **Use this source**. To show a camera, open **Menu > Choose camera**.
 4. In your call app, choose the camera **DeskCam**.

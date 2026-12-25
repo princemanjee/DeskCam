@@ -296,6 +296,12 @@ pre code { padding: 0; background: none; overflow-wrap: normal; }
 @container (max-width: 40rem) {
   .prose .many :is(th, td) { padding-inline: .7rem; }
 }
+/* With a column for each system the values are short: they stand beside its name. */
+@container (max-width: 34rem) {
+  .prose .many td { padding-inline: 0; }
+  .prose .many td:not(:first-child) { display: flow-root; padding-left: 6.2rem; }
+  .prose .many td:not(:first-child)::before { float: left; width: 5.8rem; margin-left: -6.2rem; }
+}
 .onward { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
 
 @media (max-width: 68rem) {

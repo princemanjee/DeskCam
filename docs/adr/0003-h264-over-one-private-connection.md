@@ -1,11 +1,11 @@
-# ADR 3: The picture travels as H.264 over one TCP connection, on Tailscale only, and with fixed limits
+# ADR 3: The picture travels as H.264 over one TCP connection, on a private network only, and with fixed limits
 
 Status: accepted, 2026-12-24. Written down afterwards, the same day, from the design of P1.SS1.SH1.T3, [protocol.md](../protocol.md), [verification.md](../verification.md) and the code. Where no reason was recorded, it says so.
 
 ## Decision
 
 1. **Plain H.264 in a small protocol of our own**, over **one TCP connection**, made with the encoders and decoders that are part of macOS and Windows.
-2. **Only on the Tailscale address.** The protocol has no encryption of its own.
+2. **Only on the address in the owner's private network.** The protocol has no encryption of its own.
 3. **The receiver decides.** It says whether its camera is in use and in which size, 1280x720 or 1920x1080. The sender records and sends only then.
 4. **Delay must not build up.** A picture that cannot leave in time is skipped before it is encoded, never queued.
 5. **On a slow link the picture gets coarser.** The sender measures what the link carries and gives the encoder 60 % of it.
@@ -13,7 +13,7 @@ Status: accepted, 2026-12-24. Written down afterwards, the same day, from the de
 
 ## Why
 
-Tailscale already gives encryption and the identity of each machine, which are the hard parts. What was compared, in the design:
+The private network already gives encryption and the identity of each machine, which are the hard parts. What was compared, in the design:
 
 | Turned down | Why |
 | --- | --- |
@@ -47,9 +47,9 @@ Tailscale already gives encryption and the identity of each machine, which are t
 
 ## Consequences
 
-- DeskCam sends nothing without Tailscale. It must never run over another network, because nothing else encrypts it.
+- DeskCam sends nothing without the private network. It must never run over another network, because nothing else encrypts it.
 - When the connection dies without a word, the last picture stays for up to 6 seconds before black.
 - On a slow link the first second is poor, and the picture stands still for 0.4 to 0.7 s when everything changes at once.
-- Through a Tailscale relay it is slower. The menus say so. A real relay was never tried.
+- Through a relay of the private network it is slower. The menus say so. A real relay was never tried.
 - A change to a message is a change for both apps. HELLO and CLOSE stay as they are in every later version, so that two versions can say why they part.
 - Measured from the Mac's window to the PC's camera on the home network: 51 ms and 56 ms in the middle. The goal in the design was under 150.

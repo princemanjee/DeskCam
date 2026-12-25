@@ -15,7 +15,7 @@ It needs the same tools as `bun run build`. It takes the current commit, not the
 
 It publishes nothing, and a DeskCam that is running is left alone.
 
-The download for Linux is made on the Mac, in containers: `bun run release --linux`. It runs `bun run linux:check` and `bun run linux:package` in the clean checkout, and needs [Docker](https://www.docker.com). No release has one yet, and no real Linux computer has run it. When one is added, change the pages that say that there is no download: `scripts/systems.test.ts` names them.
+The download for Linux is made on the Mac, in containers: `bun run release --linux`. It runs `bun run linux:check` and `bun run linux:package` in the clean checkout, and needs a program for Linux containers. No release has one yet, and no real Linux computer has run it. When one is added, change the pages that say that there is no download: `scripts/systems.test.ts` names them.
 
 | | Windows | Mac | Linux |
 | --- | --- | --- | --- |

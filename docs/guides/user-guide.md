@@ -164,7 +164,7 @@ This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 
 ### Receive on the Mac
 
-Both computers need [Tailscale](https://tailscale.com/download), signed in as the same user.
+Both computers must be in the same private network, signed in as the same user. **Send to** names the program for it when it is not running.
 
 1. Turn on **Receive from my machines**. The preview opens and says that it waits.
 2. On the other computer, choose this Mac under **Send to**.
@@ -244,12 +244,12 @@ Every computer that runs DeskCam can send its picture to your others and show th
 | A Linux computer | In the camera **DeskCam**, and in DeskCam's window |
 | A Mac | In [the preview](#receive-on-the-mac). Call apps on the Mac do not list it. |
 
-![The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On the computer that receives, here one with Windows or Linux: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it.](../../site/img/diagrams/mac-to-pc.svg)
+![The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over a private network, encrypted. On the computer that receives, here one with Windows or Linux: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it.](../../site/img/diagrams/mac-to-pc.svg)
 
 You need:
 
 - DeskCam on both, [installed](install.md) and started
-- [Tailscale](https://tailscale.com/download) on both, signed in as the same user. It connects your own computers and encrypts what goes between them.
+- The same private network on both, signed in as the same user. **Send to** names the program for it when it is not running. It connects your own computers and encrypts what goes between them.
 
 ### Do it
 
@@ -272,7 +272,7 @@ The camera shows one thing at a time: on a PC or a Linux computer, choosing a so
 ### Who can send to you
 
 - **Both switches are off every time DeskCam starts.** While Receive is off, nothing listens.
-- DeskCam asks Tailscale who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.
+- DeskCam asks the private network who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.
 - A new machine of yours needs your **Allow** once. If you refuse it, you are not asked again until you next turn Receive on.
 - To take a machine off the list, open **Allowed machines** and choose it.
 
@@ -292,7 +292,7 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 
   Your network will differ.
 
-  Linux ran in a container on the Mac, not on a computer of its own, and in no Tailscale network. A minute each way at 1280 x 720 gave 29 to 30 new pictures a second and 30 to 59 ms with that Mac, and 27 to 29 a second and 65 to 68 ms with a Windows laptop over the internet. At 1920 x 1080, sending to that laptop fell up to 2 seconds behind once.
+  Linux ran in a container on the Mac, not on a computer of its own, and in no private network. A minute each way at 1280 x 720 gave 29 to 30 new pictures a second and 30 to 59 ms with that Mac, and 27 to 29 a second and 65 to 68 ms with a Windows laptop over the internet. At 1920 x 1080, sending to that laptop fell up to 2 seconds behind once.
 - **Between a Mac and Linux, build both from the same source.** The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux.
 - **Direct or relayed:** the menu says which one you have. Relayed is slower.
 - **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.
@@ -331,9 +331,9 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 
 | What you see | What to do |
 | --- | --- |
-| **Send to** says *Tailscale is not running* | Start Tailscale on this computer and sign in. |
-| **Send to** says *No other computer of yours in Tailscale* | Sign in to Tailscale on the other computer as the same user. |
-| The menu says *Cannot receive now* | Read the line below it. Tailscale may not be running here, or another program uses the port, such as a second DeskCam. |
+| **Send to** says that a program *is not running* | That program is your private network. Install or start it on this computer, and sign in. |
+| **Send to** says *No other computer of yours* | Sign in to the private network on the other computer as the same user. |
+| The menu says *Cannot receive now* | Read the line below it. The private network may not be running here, or another program uses the port, such as a second DeskCam. |
 | The menu says that the other computer refused, is off or does not have Receive on | Turn on **Receive from my machines** on the other computer and choose it under **Send to** again. If it is a PC and Receive is on already, Windows Firewall may be blocking DeskCam there: check whether you once declined when it asked. |
 | *Waiting until ... allows this Mac*, *this PC* or *this computer* | Press **Allow** on the other computer. The question waits for two minutes. |
 | *Connected to ..., its camera is not in use* | Nothing is wrong. Open the camera in an app there, or the preview on a Mac. |
@@ -347,9 +347,9 @@ I would rather tell you here than have you find out in a call:
 - **Call apps on Windows:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
 - **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
 - **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
-- **Linux:** a real Linux computer, its Secure Boot, an update of its kernel, real sleep, and what DeskCam costs in processor time. Also a call made by a person: the test calls in two browsers and a call app were made by a program, on an ARM processor. The package for x86-64 was a camera on a computer made of software and was used on an Xfce desktop, but never both at once.
-- **Linux in a real Tailscale network.** Its answers were made up. Linux to Linux ran between two copies on one computer.
+- **Linux:** GNOME and Plasma on x86-64: both were tested on ARM only. A real Linux computer, its Secure Boot, an update of its kernel, real sleep, and what DeskCam costs in processor time. Also a call made by a person: the test calls in two browsers and a call app were made by a program, on an ARM processor. The package for x86-64 was a camera on a computer made of software and was used on an Xfce desktop, but never both at once.
+- **Linux in a real private network.** The network's answers were made up. Linux to Linux ran between two copies on one computer.
 - **A camera as the source, on Windows, the Mac and Linux:** a real camera, and what each system says when it does not allow it. So far only cameras made by the tests.
-- **Between machines:** Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
+- **Between machines:** Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another user of the private network. The last one is tested only with made-up answers.
 
 What was tested, and how, is in [verification.md](../verification.md). Every open point is in [unfinished.md](../unfinished.md).

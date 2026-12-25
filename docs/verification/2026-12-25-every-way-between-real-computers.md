@@ -1,6 +1,6 @@
 # Every way between real computers: Try it results, 2026-12-25
 
-Measured with `bun run measure` (see the README), which now runs every way. Three computers of the owner: the PC (Windows 11 build 26300), a laptop with the same Windows, and the Mac Studio (macOS 27.2.1), over the real Tailscale, always on a direct link. The PC and the Mac are on the home network. The laptop was somewhere else, on the internet: about 30 ms there and back with jumps to 110, about 10 Mbit/s to it and 5 from it.
+Measured with `bun run measure` (see the README), which now runs every way. Three computers of the owner: the PC (Windows 11 build 26300), a laptop with the same Windows, and the Mac Studio (macOS 27.2.1), over the real private network, always on a direct link. The PC and the Mac are on the home network. The laptop was somewhere else, on the internet: about 30 ms there and back with jumps to 110, about 10 Mbit/s to it and 5 from it.
 
 The apps were test copies with settings of their own. On Windows the source, *Send to* and Receive were chosen in the real windows and menus, and so was Receive on the Mac. The Mac's source and the machine it sends to were set by the test program. The owner's DeskCam kept its process on the PC and the Mac. On the PC it has Receive on and so holds port 47653, so all runs between two computers used test port 47655 on both ends. The protocol was not changed.
 
@@ -14,7 +14,7 @@ A busy window (small scrolling text and a grainy moving picture, all of it chang
 | Windows to Mac | 1920x1080 | 29.9 | 58 ms | 69 ms | 404 ms |
 | Windows (PC) to Windows (laptop), over the internet | 1280x720 | 27.9 | 68 ms | 141 ms | 815 ms |
 | Windows (laptop) to Windows (PC), over the internet | 1280x720 | 28.8 | 72 ms | 81 ms | 287 ms |
-| Mac to Mac, **two copies on one Mac**, over 127.0.0.1 with made-up answers from Tailscale | 1280x720 | 30.0 | 24 ms | 40 ms | 156 ms |
+| Mac to Mac, **two copies on one Mac**, over 127.0.0.1 with made-up answers from the private network | 1280x720 | 30.0 | 24 ms | 40 ms | 156 ms |
 
 The delay ends where the picture arrives: on the PC in the camera *DeskCam test copy*, as a call app reads it; on the Mac when the picture is handed to the preview, so without the time to draw it; on the laptop in the memory that the camera reads.
 
@@ -41,7 +41,7 @@ No picture came back to the computer that sent it: the clocks of the three are a
 - **When everything changes at once,** a few pictures are left out: at 1920x1080 a pause of 110 to 170 ms every 5 seconds, over the internet 100 to 480 ms.
 - **Cost** of receiving, of one core: 11 to 21 % on the PC, 4 to 5 % on the Mac, 21 % on the laptop. Of sending: 5 to 10 % on the Mac.
 
-Found on the way: the test copy that uses the real Tailscale sent to port 47654 instead of 47653. Fixed; the normal DeskCam never did.
+Found on the way: the test copy that uses the real private network sent to port 47654 instead of 47653. Fixed; the normal DeskCam never did.
 
 The laptop's test files and settings were removed afterwards.
 

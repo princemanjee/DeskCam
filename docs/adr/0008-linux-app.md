@@ -25,7 +25,7 @@ Status: proposed, 2026-12-24. So far the shared code (L1), Linux machines in the
 | PipeWire for cameras | One stream code for screen and cameras. It also has the cameras that need `libcamera`. | Reading `/dev/video*` ourselves |
 | OpenH264 | Small, BSD licence, decodes the real streams of the project | The larger codec library in Ubuntu is built with GPL parts. Graphics card encoders differ by driver and are not needed for the speed. |
 | Ubuntu 26.04 | Its kernel packages include the loopback module **signed**, so Secure Boot can stay on. It is supported until 2031. | Fedora: the module is not in its own packages, and its browser reads PipeWire cameras. Ubuntu 24.04: its module is too old to say when an app reads the camera. |
-| `.deb` | It can depend on the kernel module and set its options | Sandboxed and single-file formats can do neither, and a sandbox hides the `tailscale` command |
+| `.deb` | It can depend on the kernel module and set its options | Sandboxed and single-file formats can do neither, and a sandbox hides the private network's command |
 
 ## Consequences
 

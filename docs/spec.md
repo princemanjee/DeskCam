@@ -37,7 +37,7 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 | Sending, and the connection is lost, or a machine slept | DeskCam tries again by itself until *Stop sending*. The menu says so. |
 | The other machine refuses, is busy, switches Receive off, has another version or does not answer the first time | Sending is switched off. The menu says why until the next *Send to*, and a tray notification too. |
 | The GPU cannot encode the picture | Windows' own encoder does it on the processor. |
-| Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. *Send to* says so and lists nothing. |
+| The private network is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. *Send to* says so and lists nothing. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
 | A window blocks capture (DRM, password managers) | It is black, also when it starts to block during a call. This is Windows policy. |
 
@@ -96,8 +96,8 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
 - **About DeskCam** says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
 - **Quit** leaves no process.
-- **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs, Macs and Linux computers.
-- **Receive from my machines.** Off at every start. While on, the preview shows the picture of another machine of the same owner in place of the own source, in the size chosen here. A new machine is allowed once: DeskCam asks, and *Refuse* is the default. *Allowed machines* removes one. It listens on this Mac's Tailscale address only. Rules: [protocol.md](protocol.md).
+- **Send to** another computer of the owner over the private network, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs, Macs and Linux computers.
+- **Receive from my machines.** Off at every start. While on, the preview shows the picture of another machine of the same owner in place of the own source, in the size chosen here. A new machine is allowed once: DeskCam asks, and *Refuse* is the default. *Allowed machines* removes one. It listens on this Mac's address in the private network only. Rules: [protocol.md](protocol.md).
 - **Send and receive at the same time.** What is sent is always the own source, never the picture that was received.
 - **The preview** can be made as large as the monitor, or full screen with the green button.
 - **One way out for the frames** (`FrameSink`): the preview and the sender use it, a camera extension could later.
@@ -119,7 +119,7 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 | Receiving, and nobody sends | Black, and the preview and the menu say that it waits, or why the last picture ended. |
 | The sending machine stops, dies, sleeps or breaks a rule | Black at once, or after 6 seconds when it only fell silent. The preview and the menu say why. |
 | A source is chosen while Receive is on | Receive stays on. The source can be sent, and is captured only while it is. |
-| Receive is on without Tailscale | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
+| Receive is on without the private network | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
 
 ### A camera as the source on the Mac
 

@@ -155,7 +155,7 @@
     <span class="shape yellow"></span><span class="shape round teal"></span>
     <div class="shot glass"><img src="img/mac-to-pc.webp" width="1600" height="900" loading="lazy" alt="Artwork: three coloured discs travel from the screen of a glass laptop to a glass monitor with a camera lens above it."></div>
     <div class="panel glass">
-      <p>The two connect over Tailscale, your own private network, with both computers signed in as you. DeskCam asks before it accepts a computer for the first time. One computer can send and receive at once.</p>
+      <p>The two connect over your own private network, with both computers signed in as you. DeskCam asks before it accepts a computer for the first time. One computer can send and receive at once.</p>
       <dl class="numbers">
         <div><dt>new pictures a second on the other computer</dt><dd>27–29</dd></div>
         <div><dt>from the window to the other computer</dt><dd>43–72 ms</dd></div>
@@ -163,7 +163,7 @@
       <p class="quiet">A busy window at 1280 x 720, one minute each way: between a PC and a Mac at home, and between two PCs over the internet. The delay is the median of each run. Linux has sent and received only from inside my Mac so far, not from a computer of its own.</p>
       <p>Sending and receiving are off every time DeskCam starts. You turn them on.</p>
     </div>
-    <div class="way glass"><img src="img/diagrams/mac-to-pc.svg" width="880" height="156" alt="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On the computer that receives, here one with Windows or Linux: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."></div>
+    <div class="way glass"><img src="img/diagrams/mac-to-pc.svg" width="880" height="156" alt="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over a private network, encrypted. On the computer that receives, here one with Windows or Linux: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."></div>
   </div>
 </section>
 
@@ -198,7 +198,7 @@
     <div><h3>Do not minimise the window</h3><p>A minimised window keeps its last picture until you restore it. If you close it, the picture turns black.</p></div>
     <div><h3>Some title bars leave a strip</h3><p>A few apps draw their own bar and do not say how tall it is. The lower part of it can stay in the picture. On a Linux desktop with Wayland, the whole bar stays.</p></div>
     <div><h3>Your computer will warn you</h3><p>The beta is not signed, so Windows questions it the first time, and so does macOS. The <a href="install.html">Install guide</a> shows what to expect.</p></div>
-    <div><h3>Change the size before the call</h3><p>Windows adds the camera again, so select DeskCam once more in your call app. On Linux, the new size waits until no app uses the camera.</p></div>
+    <div><h3>Change the size before the call</h3><p>A new size interrupts a call: Windows takes the camera away and adds it again, so you must select DeskCam once more. On Linux, the new size waits until no app uses the camera.</p></div>
     <div><h3>Tested on few machines</h3><p>So far that is one PC, with its displays at 100 % scale, and one Mac on macOS 27.2.1, with a second PC for sending and receiving. The Linux app has run only in virtual machines and containers, never on a real Linux computer. If yours behaves differently, I would like to know.</p></div>
   </div>
 </section>

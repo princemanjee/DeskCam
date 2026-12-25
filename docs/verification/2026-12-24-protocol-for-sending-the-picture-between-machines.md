@@ -10,4 +10,4 @@ A document, samples and their test. No app sends or receives yet, so nothing her
 
 - The pictures in the good samples were decoded with a separate video tool: right size, BT.709 video range, one flat grey, no error.
 - The H.264 rules were held against real streams in both sizes from four encoders: that of Media Foundation, those of two makes of graphics card, and one in software. All pass, except the second key frame of one graphics card, which has no SPS and PPS; the document tells the sender to add them. VideoToolbox on the Mac was not tried.
-- The identity fields were read from the real `tailscale` 1.106.3 on Windows. A tagged machine, a shared one and one of another user were not there to look at; their samples follow Tailscale's source.
+- The identity fields were read from the real command of the private network, version 1.106.3 on Windows. A tagged machine, a shared one and one of another user were not there to look at; their samples follow the private network's source.
