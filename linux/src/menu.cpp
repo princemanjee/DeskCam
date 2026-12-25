@@ -1,6 +1,8 @@
 #include "menu.h"
 
 #include "core/about.h"
+#include "screen_source.h"
+#include "x11_screen.h"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -25,9 +27,18 @@ namespace deskcam {
 namespace {
 constexpr Size k720p{ 1280, 720 }, k1080p{ 1920, 1080 };
 const QString kHeight = QStringLiteral("Height");
+const QString kHideTitleBar = QStringLiteral("HideTitleBar");
 const QString kChooseText = QStringLiteral("Choose window or monitor...");
 
 QString Words(Size size) { return QStringLiteral("%1 x %2").arg(size.width).arg(size.height); }
+
+std::unique_ptr<Screen> ScreenOfThisDesktop()
+{
+    if (OnX11()) return std::make_unique<X11Screen>();
+    // On a connection of its own. The portal takes the name of an app only before anything else is asked, and Qt has
+    // asked on its own one already. The dialog would then say "An app wants to share your screen".
+    return std::make_unique<ScreenSource>(QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("DeskCam")));
+}
 
 QIcon Icon() { return QIcon(QStringLiteral(":/deskcam.ico")); }
 
@@ -163,9 +174,7 @@ private:
 App::App(const Instance& instance, Engine::OpenCamera open)
     : settings_(QStringLiteral("DeskCam"), QLatin1String(instance.settings)),
       size_(settings_.value(kHeight).toUInt() == k1080p.height ? k1080p : k720p),
-      // On a connection of its own. The portal takes the name of an app only before anything else is asked, and Qt has
-      // asked on its own one already. The dialog would then say "An app wants to share your screen".
-      source_(QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("DeskCam")))
+      screen_(ScreenOfThisDesktop()), source_(*screen_)
 {
     LoadResources();
     engine_ = std::make_unique<Engine>(std::move(open), [this] { return source_.Newest(); }, size_, [this] {
@@ -191,9 +200,20 @@ App::App(const Instance& instance, Engine::OpenCamera open)
         action->setChecked(size == size_);
         sizes_->addAction(action);
     }
-    hideBar_ = new QAction(QStringLiteral("Hide title bar (not possible on Wayland)"), this);
-    hideBar_->setEnabled(false);
-    hideBar_->setVisible(QGuiApplication::platformName().startsWith(QStringLiteral("wayland")));
+    hideBar_ = item(QStringLiteral("Hide title bar"), [this] {
+        source_.SetHideTitleBar(hideBar_->isChecked());
+        settings_.setValue(kHideTitleBar, hideBar_->isChecked());
+        settings_.sync();
+    });
+    if (OnX11()) {
+        hideBar_->setCheckable(true);
+        hideBar_->setChecked(settings_.value(kHideTitleBar, true).toBool());
+        source_.SetHideTitleBar(hideBar_->isChecked());
+    } else {
+        hideBar_->setText(QStringLiteral("Hide title bar (not possible on Wayland)"));
+        hideBar_->setEnabled(false);
+        hideBar_->setVisible(QGuiApplication::platformName() != QStringLiteral("offscreen"));
+    }
     about_ = item(QStringLiteral("About DeskCam"), &App::ShowAbout);
     quit_ = item(QStringLiteral("Quit"), &App::Quit);
     trayMenu_ = std::make_unique<QMenu>();

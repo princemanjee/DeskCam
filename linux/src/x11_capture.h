@@ -20,6 +20,9 @@ struct X11Target {
 // Monitors first, then the windows that a person would name, without our own. Empty when there is no X server.
 std::vector<X11Target> ListX11Targets();
 
+// What to tell the user when it is gone. It also asks for another source.
+std::string X11Gone(bool window);
+
 // Has a connection to the X server and a thread of its own, so a slow server never holds up anybody else.
 class X11Capture : public QObject {
     Q_OBJECT

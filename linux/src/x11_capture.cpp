@@ -204,11 +204,6 @@ struct Kept {
     bool stale = true;       // The window has another content than `pixmap`.
 };
 
-std::string Gone(bool window)
-{
-    return window ? "The window was closed. Choose another source." : "The monitor is gone. Choose another source.";
-}
-
 void Draw(const xcb_xfixes_get_cursor_image_reply_t& pointer, int left, int top, Image& image)
 {
     const uint32_t* const from = xcb_xfixes_get_cursor_image_cursor_image(&pointer);
@@ -221,6 +216,11 @@ void Draw(const xcb_xfixes_get_cursor_image_reply_t& pointer, int left, int top,
             for (int i = 0; i < 3; ++i) to[i] = uint8_t(std::min(255u, (pixel >> (8 * i) & 255) + (to[i] * through + 127) / 255));
         }
 }
+}
+
+std::string X11Gone(bool window)
+{
+    return window ? "The window was closed. Choose another source." : "The monitor is gone. Choose another source.";
 }
 
 std::vector<X11Target> ListX11Targets()
@@ -563,7 +563,7 @@ std::unique_ptr<X11Capture> X11Capture::Open(const X11Target& target, bool hideT
     std::unique_ptr<X11Capture> capture(new X11Capture);
     capture->impl_ = std::make_unique<Impl>(*capture, std::move(*display), target, hideTitleBar);
     if (!of || !capture->impl_->Begin()) {
-        problem = Gone(target.window);
+        problem = X11Gone(target.window);
         return nullptr;
     }
     capture->impl_->thread = std::thread([impl = capture->impl_.get()] { impl->Run(); });

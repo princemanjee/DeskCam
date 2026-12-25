@@ -2,7 +2,7 @@
 #pragma once
 #include "engine.h"
 #include "instance.h"
-#include "screen_source.h"
+#include "screen.h"
 
 #include <QActionGroup>
 #include <QMenu>
@@ -53,7 +53,8 @@ private:
     QSettings settings_;
     Size size_;
     QString sourceProblem_, cameraProblem_;
-    ScreenSource source_;
+    const std::unique_ptr<Screen> screen_; // The one for this desktop,
+    Screen& source_;                       // which is only called by this name.
     std::unique_ptr<Engine> engine_; // After the source, which it asks.
 
     QList<QAction*> lines_; // The grey ones at the top.
