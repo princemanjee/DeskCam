@@ -47,8 +47,15 @@ public:
     }
 };
 
-// In a menu, one of these marks the letter after it.
+}
+
 QString MenuText(QString text) { return text.replace(QLatin1Char('&'), QStringLiteral("&&")); }
+
+Tailscale TailscaleOf(const Instance& instance)
+{
+    return TailscaleCommand(instance.tailscaleForTests
+        ? QCoreApplication::applicationDirPath() + QLatin1Char('/') + QLatin1String(instance.tailscaleForTests)
+        : QString::fromLatin1(kTailscalePath));
 }
 
 Receiving::Receiving(const Instance& instance, Engine& engine)
@@ -72,9 +79,8 @@ void Receiving::SwitchOn()
 {
     if (IsOn()) return;
     ReceiverOptions options;
-    options.tailscale = TailscaleCommand(instance_.tailscaleForTests
-        ? QCoreApplication::applicationDirPath() + QLatin1Char('/') + QLatin1String(instance_.tailscaleForTests)
-        : QString::fromLatin1(kTailscalePath));
+    options.tailscale = TailscaleOf(instance_);
+    options.port = instance_.port;
     options.loopback = instance_.tailscaleForTests != nullptr;
     status_ = {};
     engine_.SetReceiving(true);

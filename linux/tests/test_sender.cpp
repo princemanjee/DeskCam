@@ -8,7 +8,8 @@
 // Ctrl+C ends it at once, without CLOSE, like a machine that dies.
 //
 // `status` and `whois` make it answer as the tailscale command would, for the test copy of DeskCam: that one listens on
-// 127.0.0.1 only, which Tailscale knows nothing about. Whoever connects there is "test-sender".
+// 127.0.0.1 only, which Tailscale knows nothing about. Whoever connects there is "test-sender", and whoever listens is
+// "test-receiver".
 #include "sender.h"
 
 #include <cstdio>
@@ -28,13 +29,23 @@ int StandInForTailscale(const std::string& question, const std::string& remote)
 {
     if (!access(NoTailscaleFile().c_str(), F_OK)) return 1;
     if (question == "status") {
+        const char* const path = std::getenv("DESKCAM_TEST_RELAYED") ? "" : "127.0.0.1:41641";
         std::printf(R"({"BackendState":"Running","Self":{"ID":"nTESTCOMPUTER","UserID":1,"TailscaleIPs":["100.64.0.1"]},"Peer":{)"
-                    R"("nodekey:0":{"ID":"nTESTSENDER","CurAddr":"%s","Relay":"test"}}})",
-            std::getenv("DESKCAM_TEST_RELAYED") ? "" : "127.0.0.1:41641");
+                    R"("nodekey:0":{"ID":"nTESTSENDER","CurAddr":"%s","Relay":"test"},)"
+                    R"("nodekey:1":{"ID":"nTESTRECEIVER","UserID":1,"OS":"linux","DNSName":"test-receiver.example.ts.net.",)"
+                    R"("TailscaleIPs":["100.64.0.2"],"Online":true,"CurAddr":"%s","Relay":"test"},)"
+                    R"("nodekey:2":{"ID":"nTESTMAC","UserID":1,"OS":"macOS","DNSName":"test-mac.example.ts.net.","TailscaleIPs":["100.64.0.3"],"Online":false},)"
+                    R"("nodekey:3":{"ID":"nTESTPHONE","UserID":1,"OS":"iOS","DNSName":"test-phone.example.ts.net.","TailscaleIPs":["100.64.0.4"],"Online":true},)"
+                    R"("nodekey:4":{"ID":"nTESTOTHER","UserID":2,"OS":"windows","DNSName":"not-mine.example.ts.net.","TailscaleIPs":["100.64.0.5"],"Online":true}}})",
+            path, path);
         return 0;
     }
-    if (remote.substr(0, remote.find(':')) != kHere) return 1;
-    std::printf(R"({"Node":{"StableID":"nTESTSENDER","User":1,"Addresses":["127.0.0.1/32"],"ComputedName":"test-sender"},"UserProfile":{"ID":1}})");
+    const std::string address = remote.substr(0, remote.find(':')), port = remote.substr(remote.find(':') + 1);
+    if (address != kHere) return 1;
+    // The two test copies listen on these ports; whoever has another one has connected to them.
+    const bool listens = port == "47653" || port == "47654";
+    std::printf(R"({"Node":{"StableID":"%s","User":1,"Addresses":["127.0.0.1/32"],"ComputedName":"%s"},"UserProfile":{"ID":1}})",
+        listens ? "nTESTRECEIVER" : "nTESTSENDER", listens ? "test-receiver" : "test-sender");
     return 0;
 }
 

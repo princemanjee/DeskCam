@@ -15,6 +15,11 @@ class QDialog;
 
 namespace deskcam {
 
+// In a menu, a single & marks the letter after it.
+QString MenuText(QString text);
+// The tailscale command, or what a test copy asks in its place.
+Tailscale TailscaleOf(const Instance& instance);
+
 // For Qt's main thread.
 class Receiving : public QObject {
     Q_OBJECT

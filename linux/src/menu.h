@@ -5,6 +5,7 @@
 #include "instance.h"
 #include "receiving.h"
 #include "screen.h"
+#include "sending.h"
 
 #include <QActionGroup>
 #include <QMenu>
@@ -61,6 +62,8 @@ private:
     CameraSource installed_;               // Never both: who picks one ends the other.
     std::unique_ptr<Engine> engine_; // After the sources, which it asks.
     std::unique_ptr<Receiving> receiving_; // After the engine, which gets its pictures.
+    std::unique_ptr<Sending> sending_;     // After the sources, which it asks.
+    bool arrow_ = false;                   // In the icon, while DeskCam sends.
 
     QList<QAction*> lines_; // The grey ones at the top.
     QAction *choose_, *preview_, *toggle_, *hideBar_, *about_, *quit_;
