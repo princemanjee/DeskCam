@@ -1,11 +1,11 @@
 # What is unfinished or untested
 
-Written at commit `78ed455`; what was shown later on the Mac, on 2026-12-24 (parts of N5, N9 and N12), is no longer listed. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
+Written at commit `78ed455`; what was shown later on the Mac, on 2026-12-24 and 25 (N12, and parts of N5 and N9), is no longer listed. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features.
 
 - **Needed:** [spec.md](spec.md) promises it, and it does not work or no record shows it working. A stand-in counts as proof, unless it replaces the very thing that is promised.
 - **Optional:** everything else.
 
-**Nothing on this page is known to be broken.** Every needed item is a promise without proof.
+**Nothing needed is known to be broken.** Every needed item is a promise without proof. One fault that was seen in a test run and is not explained is O15.
 
 ## Needed
 
@@ -22,7 +22,6 @@ Written at commit `78ed455`; what was shown later on the Mac, on 2026-12-24 (par
 | N9 | Mac: follow the window and hide its title bar | Never on a Retina monitor or with more than one monitor: the Mac Studio has one ordinary 1920x1080 monitor. For Retina there are only unit tests of the arithmetic. | verification.md, *DeskCam for the Mac* |
 | N10 | Both: black, or trying again, when a machine sleeps | No computer slept. The apps only got the message that the system sends. | verification.md, *A busy picture* |
 | N11 | Both: only machines of the same owner | No machine of another user, shared or tagged was on the network. Refusing them is tested with made-up answers from Tailscale, for which the names of two fields come from its source. | verification.md, *Protocol* and *Receive* |
-| N12 | Mac: *Stop Sharing* does the same as Stop | Not reliably shown: `bun run e2e` passed 5 times and then failed twice, for a cause that is not known. The test was changed since and has not been run again. | verification.md, *Promises on the Mac*; `mac/Tests/e2e/system.swift` |
 | N13 | Windows 11 from build 22000 | Which build it was tried on is not recorded | verification.md names none |
 
 ## Optional
@@ -43,5 +42,6 @@ Written at commit `78ed455`; what was shown later on the Mac, on 2026-12-24 (par
 | O12 | The design of the Mac app and the feed is not in the repository, although its Task asked for it in `docs/`. ADR 3 to 5 now hold its reasons. | Task P1.SS1.SH1.T3; no commit has the file |
 | O13 | That the title bar was gone on the PC in the second real run is written only in the plan, not in verification.md | acceptance of P1.SS1.SH1.T9 in `.fleet-plan/plan.json` |
 | O14 | Mac: where a user finds *Stop Sharing* for DeskCam. The panel behind macOS's purple menu bar icon named only RustDesk, which was recording the screen at the same time, and not DeskCam. Not tried without another app recording. | verification.md, *Promises on the Mac* |
+| O15 | Mac: why the picture of a full-screen window was black in one test run, and perhaps in a second. It did not come again. | verification.md, *Promises on the Mac* |
 
 Limits that are known and accepted, such as the lower part of some title bars that stays, are in the README and in [history.md](history.md).
