@@ -2,7 +2,7 @@
 //   bun run build   build only, in build/
 //   bun run check   build, then the tests; they need no screen and no camera
 // Needs CMake, Ninja, libyuv, OpenH264, PipeWire, Qt 6 and a C++20 compiler, and for the tests also WirePlumber, D-Bus,
-// libjpeg, dpkg-dev and desktop-file-utils: linux/Dockerfile has the names of the packages. On a Mac, `bun run linux:check` runs the check in a container, and
+// libjpeg, cpio, dpkg-dev and desktop-file-utils: linux/Dockerfile has the names of the packages. On a Mac, `bun run linux:check` runs the check in a container, and
 // `bun run linux:e2e` tests the app with its real camera on a real desktop in a virtual machine.
 import { rmSync } from "node:fs";
 import { join, resolve } from "node:path";

@@ -1,14 +1,16 @@
 #!/bin/bash
 # package.sh <folder with deskcam_*.deb> <package.json>
 # What is in the package, and what it asks for. Installs nothing.
-set -eu
+set -eu -o pipefail
 package_json=$(realpath "$2")
 deb=$(ls "$(realpath "$1")"/deskcam_*.deb)
 [ "$(wc -l <<< "$deb")" = 1 ] || { echo "more than one package in $1"; exit 1; }
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-dpkg-deb --extract "$deb" "$work/files"
-dpkg-deb --control "$deb" "$work/control"
+mkdir "$work/files" "$work/control"
+# With cpio, because the tar of dpkg-deb does not work where a Mac runs programs for x86-64.
+dpkg-deb --fsys-tarfile "$deb" | (cd "$work/files" && cpio --quiet -idm -H ustar)
+dpkg-deb --ctrl-tarfile "$deb" | (cd "$work/control" && cpio --quiet -idm -H ustar)
 cd "$work/files"
 failed=0
 
