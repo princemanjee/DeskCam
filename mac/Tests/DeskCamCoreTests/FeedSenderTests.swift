@@ -264,8 +264,12 @@ import TestReceiver
 
         s.receiver.camera(.hd1080, inUse: false)
         #expect(await Self.until { s.sender.current.wanted == nil })
-        try await Task.sleep(for: .milliseconds(100))
-        let count = s.receiver.frames.count
+        // Until all that was sent has been read: no picture for 300 ms.
+        var count = -1, since = ContinuousClock.now
+        #expect(await Self.until(Self.busy) {
+            if s.receiver.frames.count != count { (count, since) = (s.receiver.frames.count, .now) }
+            return .now - since >= .milliseconds(300)
+        })
         try await Task.sleep(for: .milliseconds(200))
         #expect(s.receiver.frames.count == count)
         s.receiver.camera(.hd1080, inUse: true)
