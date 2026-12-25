@@ -149,6 +149,9 @@ public:
     void Drop() { drop_ = true; } // Without a word, as when a machine dies.
 
     std::atomic<bool> reads = true;
+    // It writes PING every 2 seconds, as a receiver does. Without it the sender ends the connection after 6 seconds
+    // of silence, by the rules: a test that takes longer needs it.
+    std::atomic<bool> pings = false;
     std::atomic<int> bytesPerSecond = 0; // 0: as fast as it goes.
     std::atomic<int> mostAtOnce = 4096;  // Bytes that it reads in one go. A fast way needs more: what comes in 10 ms.
     uint16_t port = 0;
@@ -179,10 +182,15 @@ private:
         FeedReader reader(FeedReader::Side::Receiver);
         reader.AllowFrames();
         std::vector<uint8_t> buffer(16 * 1024);
-        double allowance = 0, last = Ms();
+        double allowance = 0, last = Ms(), pinged = Ms();
         for (drop_ = false; !stop.stop_requested() && !drop_;) {
             Bytes out;
             With([&] { out.swap(toSend_); return 0; });
+            if (pings && Ms() > pinged + 2000) { // As a receiver does, so that the sender knows it is there.
+                const Bytes ping = PingMessage();
+                out.insert(out.end(), ping.begin(), ping.end());
+                pinged = Ms();
+            }
             if (!out.empty()) send(s, reinterpret_cast<const char*>(out.data()), int(out.size()), 0);
             if (!reads) {
                 Sleep(2);
@@ -300,6 +308,28 @@ const Bytes kUse = Join({ WelcomeMessage(), CameraMessage(k720, true) });
 }
 
 // Encoder
+
+TEST(probe_qp)
+{
+    const auto pages = TextPages(k1080);
+    for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software })
+        for (const int mode : { -1, 3 }) {
+            H264Encoder encoder(k1080, 10'000'000, kind);
+            std::printf("  %s mode %d\n  %s\n", winrt::to_string(encoder.Name()).c_str(), mode, encoder.Probe(-1, -1).c_str());
+            uint64_t n = 0;
+            for (const int qp : { 20, 30, 40, 46, 48, 51, 26 }) {
+                std::printf("   qp %d:%s", qp, encoder.Probe(qp, n ? -1 : mode).c_str());
+                for (int i = 0; i < 6; ++i, ++n) {
+                    bool key = i == 3;
+                    auto picture = pages[i < 3 ? 0 : 1];
+                    std::rotate(picture.begin(), picture.begin() + ptrdiff_t(1920 * 6 * (n % 50)), picture.begin() + 1920 * 1080);
+                    const Bytes data = encoder.Encode(picture, 1'000'000 + n * 33'333, key);
+                    std::printf(" %s%zu", key ? "K" : "", data.size() / 1024);
+                }
+                std::printf("\n");
+            }
+        }
+}
 
 TEST(the_encoder_gives_every_picture_at_once_and_as_it_was_drawn)
 {
@@ -699,6 +729,7 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_has
     const auto pages = TextPages(k1080);
     for (const auto kind : { H264Encoder::Kind::Any, H264Encoder::Kind::Software }) {
         Script script(Join({ WelcomeMessage(), CameraMessage(k1080, true) }), 16 * 1024);
+        script.pings = true;
         script.mostAtOnce = kFast / 100;
         script.bytesPerSecond = kFast;
         const uint64_t begin = Us();
@@ -722,7 +753,10 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_has
         script.bytesPerSecond = kFast;
         Sleep(DWORD(kEach * 1000));
         const auto frames = script.Frames();
-        CHECK_EQ(script.Count("ended"), 0);
+        const int lost = script.Count("ended");
+        std::string events;
+        for (const auto& e : script.Events())
+            if (e != "ping") events += " " + e;
 
         struct Second {
             int pictures = 0;
@@ -758,6 +792,8 @@ TEST(on_a_way_that_gets_slow_the_picture_is_never_half_a_second_old_and_soon_has
         for (size_t i = 2 * kEach; i < 2 * kEach + 5; ++i) again = std::max(again, seconds[i].bytes);
         std::printf("      %d pictures; never more than %d ms late; the picture shown never older than %d ms\n", int(frames.size()), int(late / 1000), int(old / 1000));
         std::printf("      usually %.1f Mbit/s in a second before the slow time, and %.1f within 5 seconds after it\n", double(usual) * 8 / 1e6, double(again) * 8 / 1e6);
+        std::printf("      the connection:%s\n", events.c_str());
+        CHECK_EQ(lost, 0);
         CHECK(frames.size() > 30);
         CHECK(late < 500'000);
         CHECK(old < 500'000);

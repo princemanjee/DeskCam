@@ -1,11 +1,15 @@
 // What src/core has on every system. The part for Windows is in core_windows_tests.cpp.
 #include "check.h"
 #include "core/bit_rate.h"
+#include "core/coarseness.h"
 #include "core/about.h"
 #include "core/crop.h"
 #include "core/geometry.h"
 #include "time_squares.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <optional>
 #include <string>
@@ -350,6 +354,172 @@ TEST(what_may_wait_grows_with_the_distance_and_shrinks_with_the_speed)
     CHECK(rate.MayWait(0.1) >= 64 * 1024 + 100'000);
     Busy(rate, 0.5, 2e6);
     CHECK(rate.MayWait(0) >= 8 * 1024 && rate.MayWait(0) <= 32 * 1024);
+}
+
+// How coarse each picture is. The same tests as CoarsenessTests.swift on the Mac.
+
+namespace {
+// An encoder that is made up, with the numbers of the real ones at 1920x1080: a picture in which everything is new
+// costs 1 MB at step 13 and a tenth less with each step, and a picture that is finer than the one before costs a
+// tenth of a whole one for each step, beside what moves.
+struct MadeUpSender {
+    static constexpr uint64_t kEach = 33'333;
+    explicit MadeUpSender(uint32_t bitRate, double finer = 0.1) : how(bitRate), finer_(finer) {}
+
+    static size_t Whole(int step) { return size_t(1'000'000 * std::pow(0.9, step - 13)); }
+
+    // Frames of a picture of which this share moves. Returns the sizes.
+    std::vector<size_t> Send(int frames, double moving = 0.02, size_t most = 100'000)
+    {
+        std::vector<size_t> sizes;
+        for (int i = 0; i < frames; ++i) {
+            time += kEach;
+            how.Next(time, most);
+            const int before = before_.value_or(how.Step());
+            size_t size = size_t(double(Whole(how.Step())) * std::min(1.0, moving + finer_ * std::max(0, before - how.Step())));
+            bool isKey = false;
+            for (int tries = 0; how.Again(size, isKey, most, tries); ++tries) {
+                size = Whole(how.Step());
+                isKey = true;
+                ++madeAgain;
+            }
+            before_ = how.Step();
+            how.Made(size, isKey);
+            sizes.push_back(size);
+        }
+        return sizes;
+    }
+
+    Coarseness how;
+    uint64_t time = 1000;
+    int madeAgain = 0;
+
+private:
+    std::optional<int> before_;
+    const double finer_; // Of a whole picture, for each step that a picture is finer than the one before.
+};
+
+size_t Sum(const std::vector<size_t>& sizes)
+{
+    size_t sum = 0;
+    for (const size_t s : sizes) sum += s;
+    return sum;
+}
+}
+
+TEST(a_picture_that_moves_keeps_to_the_bit_rate)
+{
+    for (const uint32_t bits : { 1'500'000u, 6'000'000u }) {
+        MadeUpSender s(bits);
+        s.Send(150);
+        const double rate = double(Sum(s.Send(150))) * 8 / 5;
+        CHECK(rate >= bits * 0.5 && rate <= bits * 1.15);
+    }
+}
+
+// Each step to a finer picture is a frame too, and none of them is so large that it has to be made again, coarse.
+TEST(a_picture_that_stands_still_gets_fine_step_by_step)
+{
+    MadeUpSender s(6'000'000);
+    const auto sizes = s.Send(90, 0.0001);
+    CHECK(s.how.Step() <= 20);
+    CHECK_EQ(s.madeAgain, 0);
+    CHECK(*std::max_element(sizes.begin(), sizes.end()) <= 150'000);
+    // And as fine as it gets where that costs little, as on a page of text.
+    MadeUpSender page(6'000'000, 0.02);
+    page.Send(90, 0.0001);
+    CHECK(page.how.IsAsFineAsItGets());
+}
+
+// On a slow link a frame may be small, and each step to a finer picture is a frame. The picture gets as fine as such
+// frames allow and stays so: it is not coarse again later, and it says when sending it again gains nothing.
+TEST(on_a_slow_link_a_picture_that_stands_still_gets_as_fine_as_the_link_allows_and_stays_so)
+{
+    MadeUpSender s(1'300'000);
+    s.Send(1, 1, 50'000);
+    const int first = s.madeAgain;
+    std::vector<int> steps;
+    std::vector<bool> fine;
+    for (int i = 0; i < 600; ++i) {
+        s.Send(1, 0.00001, 50'000);
+        steps.push_back(s.how.Step());
+        fine.push_back(s.how.IsAsFineAsItGets());
+    }
+    CHECK_EQ(s.madeAgain, first); // None was made again, coarse.
+    for (size_t i = 1; i < steps.size(); ++i) CHECK(steps[i] <= steps[i - 1]);
+    // A step finer than 16 would be a frame of more than 75 KB, which is half as much again as a frame may be.
+    CHECK(steps.back() <= 17);
+    const auto at = std::find(fine.begin(), fine.end(), true);
+    CHECK(at - fine.begin() < 300);
+    CHECK(std::find(at, fine.end(), false) == fine.end());
+}
+
+TEST(one_large_frame_changes_nothing)
+{
+    MadeUpSender s(6'000'000);
+    s.Send(150);
+    const int before = s.how.Step();
+    s.Send(1, 0.2, SIZE_MAX);
+    CHECK(s.how.Step() <= before + 2);
+    s.Send(15);
+    CHECK(std::abs(s.how.Step() - before) <= 2);
+}
+
+// The frame is made again as a key frame, coarser by as much as it was too large, and a little more.
+TEST(a_frame_that_is_too_large_is_made_again_so_that_it_is_not)
+{
+    MadeUpSender s(10'000'000);
+    s.Send(150);
+    CHECK(MadeUpSender::Whole(s.how.Step()) > 200'000); // The test needs a picture that is too large at first.
+    const size_t size = s.Send(1, 1)[0];
+    CHECK(size >= 50'000 && size <= 100'000);
+}
+
+// When the link has just fallen behind, little may go. As a key frame the picture would be larger, not smaller.
+TEST(a_frame_of_the_usual_size_is_not_made_again)
+{
+    MadeUpSender s(6'000'000);
+    s.Send(1, 1); // A key frame would be about this large.
+    s.Send(150);
+    const size_t usual = s.Send(1)[0];
+    const size_t size = s.Send(1, 0.02, usual / 2)[0];
+    CHECK_EQ(s.madeAgain, 1); // Only the first of all was made again.
+    CHECK(size > usual / 2 && size < usual * 2);
+}
+
+TEST(a_frame_is_not_made_again_for_ever)
+{
+    Coarseness how(10'000'000);
+    how.Next(1000, 16'000);
+    int tries = 0;
+    while (how.Again(400'000, tries > 0, 16'000, tries)) ++tries;
+    CHECK(tries <= 3 && how.Step() <= Coarseness::kCoarsest);
+}
+
+// So much has moved by then that the frame costs nearly what a whole new picture does. What one costs is known from
+// the last time when everything was new.
+TEST(after_pictures_that_were_skipped_the_next_one_is_coarse_enough_for_its_frame)
+{
+    MadeUpSender s(6'000'000);
+    s.Send(150);
+    s.Send(1, 1);
+    s.Send(30);
+    CHECK(MadeUpSender::Whole(s.how.Step()) > 100'000); // The test needs a picture that would be too large.
+    s.how.Next(s.time + 11 * MadeUpSender::kEach, 100'000);
+    CHECK(MadeUpSender::Whole(s.how.Step()) <= 100'000);
+}
+
+TEST(with_fewer_bits_it_gets_coarser_and_with_more_finer_again)
+{
+    MadeUpSender s(6'000'000);
+    s.Send(150);
+    const int fine = s.how.Step();
+    s.how.SetBitRate(1'500'000);
+    s.Send(60);
+    CHECK(s.how.Step() >= fine + 8);
+    s.how.SetBitRate(6'000'000);
+    s.Send(90);
+    CHECK(s.how.Step() <= fine + 2);
 }
 
 TEST(the_time_in_the_squares_is_read_back_and_a_wrong_square_is_seen)
