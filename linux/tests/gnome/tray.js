@@ -21,10 +21,13 @@ function fail(text) {
 const kWatcher = 'org.kde.StatusNotifierWatcher', kItem = 'org.kde.StatusNotifierItem', kMenu = 'com.canonical.dbusmenu';
 const kBus = 'org.freedesktop.DBus';
 const lives = service => call(kBus, '/org/freedesktop/DBus', kBus, 'NameHasOwner', new GLib.Variant('(s)', [service]))[0];
+const processOf = service => call(kBus, '/org/freedesktop/DBus', kBus, 'GetConnectionUnixProcessID', new GLib.Variant('(s)', [service]))[0];
+const own = GLib.getenv('DESKCAM_TEST_PROCESS'); // Which one, when two have an icon.
 let icons = [];
 for (let i = 0; i < 50 && !icons.length; i++) {
     // The tray lists the icon of a program that was killed for a while longer.
-    icons = property(kWatcher, '/StatusNotifierWatcher', kWatcher, 'RegisteredStatusNotifierItems').filter(icon => lives(icon.split('@')[0]));
+    icons = property(kWatcher, '/StatusNotifierWatcher', kWatcher, 'RegisteredStatusNotifierItems').filter(icon => lives(icon.split('@')[0])
+        && (!own || String(processOf(icon.split('@')[0])) === own));
     if (!icons.length)
         GLib.usleep(100000);
 }

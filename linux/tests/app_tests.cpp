@@ -1137,6 +1137,25 @@ TEST(send_needs_the_source_only_while_the_other_computer_uses_it)
     CHECK(t.OtherShows(235));
 }
 
+// The camera gives what the larger of the two needs.
+TEST(send_asks_the_camera_for_the_size_of_the_other_computer)
+{
+    SendTest t;
+    t.there.SetRead(false);
+    t.Item(QStringLiteral("1920 x 1080"), t.OtherItem(QStringLiteral("Resolution"))->menu())->trigger();
+    CHECK(Within(3s, [&] { return t.there.Now() == k1080; }));
+    t.there.SetRead(true);
+    MadeUpWebcam camera({ .name = "Made-up camera", .modes = { MadeUpWebcam::Mode(CameraPixels::Yuy2, k720), MadeUpWebcam::Mode(CameraPixels::Yuy2, k1080) } });
+    t.ClickCamera(QStringLiteral("Made-up camera"));
+    CHECK(Within(4s, [&] { return camera.On() && camera.Now().format.size == k720; }));
+    t.Send();
+    CHECK(Within(6s, [&] { return camera.On() && camera.Now().format.size == k1080; }));
+    CHECK(t.camera.Now() == k720);
+    CHECK(t.OtherShows(235));
+    t.Click(kStopSending);
+    CHECK(Within(6s, [&] { return camera.On() && camera.Now().format.size == k720; }));
+}
+
 TEST(send_goes_on_without_the_camera_and_does_not_start_receive_or_stop_it)
 {
     SendTest t;
