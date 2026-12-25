@@ -698,12 +698,12 @@ bool Offers(const std::string& item)
     return ("\n" + User(QStringLiteral("tray.js"), { QStringLiteral("items") }) + "\n").find("\n" + item + "\n") != std::string::npos;
 }
 // The first look asks Tailscale, and the answer is there a moment later.
-void Send(const std::string& first)
+void Send(const std::string& first, const std::string& after = {})
 {
     Offers("Send to");
     Wait(1s);
     Click(QStringLiteral("Send to"), QStringLiteral("test-receiver"));
-    ExpectLines(first + "\n" + kSending, __LINE__);
+    ExpectLines(first + "\n" + kSending + after, __LINE__);
 }
 }
 
@@ -733,7 +733,8 @@ TEST(send_a_window_to_the_other_copy_and_another_one_over_the_same_connection)
         ExpectMiddle(app, kBlackYuv, __LINE__);
         ExpectLines("The window was closed or is no longer shared. Choose another source.\n" + kSending, __LINE__);
         TestWindow second({ 640, 360 });
-        PickWindow();
+        Click(kChoose);
+        Answer({ QStringLiteral("window"), kTitle });
         ExpectLines(kShown + "\n" + kSending, __LINE__);
         ExpectMiddle(app, kBlueYuv, __LINE__);
         At(other);
@@ -770,8 +771,7 @@ TEST(send_never_sends_on_what_is_received)
     Sender sender;
     Allow();
     UntilReceived(app);
-    Send(kReceiving);
-    ExpectLines(kReceiving + "\n" + kSending + "\nIt gets: black, no source", __LINE__);
+    Send(kReceiving, "\nIt gets: black, no source");
     int pictures = 0;
     for (const auto end = Clock::now() + 3s; Clock::now() < end; ++pictures) CHECK(there.Next()->Black());
     std::printf("      %d pictures there, all black\n", pictures);

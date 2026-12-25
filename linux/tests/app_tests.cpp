@@ -1137,6 +1137,28 @@ TEST(send_needs_the_source_only_while_the_other_computer_uses_it)
     CHECK(t.OtherShows(235));
 }
 
+// With a window, whose last picture stays while it rests.
+TEST(send_is_black_after_a_pause_until_the_window_has_a_new_picture)
+{
+    SendTest t;
+    t.Pick(255);
+    t.other->ItsWindow().showMinimized();
+    t.app->ItsWindow().showMinimized();
+    t.Send();
+    CHECK(t.OtherShows(235));
+    t.there.SetRead(false);
+    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+    t.painted.reset(); // This desktop is slow to paint it again.
+    t.there.SetRead(true);
+    CHECK(Within(3s, [&] { return t.window->Watched() && t.OtherSays(kReceiving); }));
+    for (int i = 0; i < 20; ++i) {
+        Within(50ms, [] { return false; });
+        CHECK_EQ(t.there.Middle(), 16);
+    }
+    t.Paint(125);
+    CHECK(t.OtherShows(124));
+}
+
 // The camera gives what the larger of the two needs.
 TEST(send_asks_the_camera_for_the_size_of_the_other_computer)
 {

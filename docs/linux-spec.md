@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L7 and L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, and a window or monitor on X11 without the title bar. Still missing: Send (L8) and the package (L10). Their menu items are not there yet. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is an app, but it is not finished and has no package.** Of the [breakdown](#breakdown), L1 to L9 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, the camera device with the picture for it, a window or monitor on Wayland, the app around them, installed cameras, Receive, Send, and a window or monitor on X11 without the title bar. Still missing: the package (L10). [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -42,11 +42,11 @@ The tray icon and the **Menu** button show the same menu:
 | **About DeskCam** | The words of [about.md](about.md), the version and the link |
 | **Quit** | Ends DeskCam |
 
-The camera is there from the start of DeskCam, black until something is picked, so that a call app has it in its list. Whoever picks a source while the camera is stopped starts it again, as on Windows. The desktop does not say which window was picked, so the grey line says *Showing a window* or *Showing a monitor*. More grey lines say when the camera is stopped, missing, or waits for its new size.
+The camera is there from the start of DeskCam, black until something is picked, so that a call app has it in its list. Whoever picks a source while the camera is stopped starts it again, as on Windows. The desktop does not say which window was picked, so the grey line says *Showing a window* or *Showing a monitor*. More grey lines say when the camera is stopped, missing, or waits for its new size. While DeskCam sends, a line says to whom and how, and while it also receives, another one says what the other machine gets. When sending stopped by itself, the line says why until the next time.
 
 Send and Receive follow [protocol.md](protocol.md) without exception. Both are off at every start, also after a crash. While DeskCam sends, the icon has an arrow.
 
-DeskCam may send and receive at the same time, but **never sends on a picture that it received**. The other machine then gets this computer's own source, or black.
+DeskCam may send and receive at the same time, but **never sends on a picture that it received**. The other machine then gets this computer's own source, or black. Whoever picks a source while DeskCam sends picks it for the other machine, so Receive then stays on, as on Windows.
 
 ### At the edges
 
@@ -63,6 +63,8 @@ DeskCam may send and receive at the same time, but **never sends on a picture th
 | The camera device is missing | DeskCam starts, says which command installs it, and can still preview, send and receive into the window |
 | DeskCam is started twice | The running copy opens its window |
 | The computer goes to sleep | Connections close with reason 9. A sender tries again after waking. |
+| The other machine uses the picture again after a pause | Black until the source gives a new picture, never the one of before. A window that stands still gives one at once: GNOME draws it for whoever begins to look, and on X11 DeskCam reads it anew. |
+| The connection is lost while sending | DeskCam tries again after 1, 2, 4, 8, 16 and then every 30 seconds, until **Stop sending** |
 | A camera is unplugged, busy or without a picture | As [on the Mac](spec.md#a-camera-as-the-source-on-the-mac): black, and the menu says why |
 | Tailscale is not running | As on Windows: nothing listens, and DeskCam looks again every 3 seconds |
 
@@ -188,7 +190,7 @@ The package lists them in `/usr/share/doc/deskcam/copyright`. This is a reading 
 ```
 linux/CMakeLists.txt
 linux/src/main.cpp          start, one running copy
-linux/src/instance.h        the names of DeskCam and of its test copy
+linux/src/instance.h        the names of DeskCam and of its test copies
 linux/src/menu.cpp          tray, menu, window, About
 linux/src/engine.cpp        which source, who needs it, 30 pictures a second
 linux/src/composer.cpp      scaling, black bars, BGRA to I420
@@ -207,7 +209,8 @@ linux/src/x11_capture.cpp   windows and monitors on X11
 linux/src/h264.cpp          OpenH264, both ways
 linux/src/tailscale.cpp     runs the command
 linux/src/machines.cpp      the machines that were allowed
-linux/src/sender.cpp        sends; not there yet
+linux/src/sender.cpp        the connection to another machine
+linux/src/sending.cpp       Send to and Stop sending in the menu, and what is sent
 linux/src/receiver.cpp      the connection of another machine
 linux/src/receiving.cpp     Receive in the menu, and the question
 linux/src/sleep.cpp         before the computer sleeps, and after
@@ -331,7 +334,10 @@ All of [protocol.md](protocol.md), with these answers for Linux:
 | Sleep | `PrepareForSleep` of `org.freedesktop.login1`, with a `delay` inhibitor for `sleep`. [26] Send CLOSE 9, then close the inhibitor. After waking, check the identity again. |
 | Own name in the other's list | Tailscale calls these machines `linux` |
 
-**Encoder:** `CAMERA_VIDEO_REAL_TIME`, `RC_BITRATE_MODE`, one layer, one slice, one thread, `uiIntraPeriod` 0, no frame skip, no scene change detection, `CONSTANT_ID`, BT.709 and video range in the stream. A key frame on request with `ForceIntraFrame(true)`. A new bit rate with `ENCODER_OPTION_BITRATE`. The bit rate follows the rules of `BitRate.swift`.
+**Encoder:** `CAMERA_VIDEO_REAL_TIME`, `RC_BITRATE_MODE`, one layer, one slice, one thread, `uiIntraPeriod` 0, no frame skip, no scene change detection, `CONSTANT_ID`, BT.709 and video range in the stream. A key frame on request with `ForceIntraFrame(true)`. A new bit rate with `ENCODER_OPTION_BITRATE`. The bit rate follows the rules in `src/core/bit_rate.cpp`, which Windows uses too.
+
+- **No background detection** (`bEnableBackgroundDetection` off). With it, a still page of text stayed as coarse as its first picture. Without it, it is sharp within a second.
+- **A whole new page costs up to 300 KB, whatever the bit rate is.** OpenH264 gets only so coarse. On a link of 2.5 Mbit/s such a picture takes a second, and the ones in between are skipped, so the picture stands still for that long and does not fall behind.
 
 **Decoder:** no error concealment. Call `DecodeFrameNoDelay`, and when it gives no picture, `FlushFrame` at once. Only after `CheckPicture`.
 
