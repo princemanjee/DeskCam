@@ -778,7 +778,7 @@ TEST(a_refused_or_unanswered_machine_sends_nothing)
         CHECK(WaitFor([] { return QuestionWindow() != nullptr; }));
         PostMessageW(QuestionWindow(), WM_CLOSE, 0, 0); // Closed without an answer: no.
         CHECK(WaitFor([] { return !QuestionWindow(); }));
-        CHECK(MenuHas(app.process.dwProcessId, "Black: You refused test-sender."));
+        CHECK(MenuGets(app, "Black: You refused test-sender.")); // The reason follows the closing a moment later.
     }
     Sender again;
     Sleep(1000);

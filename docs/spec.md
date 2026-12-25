@@ -96,7 +96,10 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 - **Start / stop** with the same source. macOS's own *Stop Sharing* does the same as Stop.
 - **About DeskCam** says what it is and its version, and opens its page in the browser. The words: [about.md](about.md).
 - **Quit** leaves no process.
-- **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs and Macs, but only the Windows app can receive.
+- **Send to** another computer of the owner over Tailscale, by [the protocol](protocol.md). Off at every start. The icon changes while it is on; the menu names the machine and has *Stop sending*. The menu lists the owner's Windows PCs and Macs.
+- **Receive from my machines.** Off at every start. While on, the preview shows the picture of another machine of the same owner in place of the own source, in the size chosen here. A new machine is allowed once: DeskCam asks, and *Refuse* is the default. *Allowed machines* removes one. It listens on this Mac's Tailscale address only. Rules: [protocol.md](protocol.md).
+- **Send and receive at the same time.** What is sent is always the own source, never the picture that was received.
+- **The preview** can be made as large as the monitor, or full screen with the green button.
 - **One way out for the frames** (`FrameSink`): the preview and the sender use it, a camera extension could later.
 
 | Case | Result |
@@ -105,13 +108,18 @@ The same picture as on Windows, without the camera: a menu bar app with a live p
 | The window is minimised, or its app only hides it | The last picture stays. |
 | The picker is open | The last picture stays until you pick or cancel. |
 | DeskCam is opened twice | The running copy opens its picker. |
-| Sending, but the other machine's camera is not in use | Nothing is sent, and nothing is captured unless the preview is open. |
+| Sending, but the other machine's camera is not in use | Nothing is sent, and nothing is captured unless the preview shows it. |
 | Sending, and the source stops or is gone | The other machine sees black. |
 | Not sending, and the preview is closed | The source is still captured, until *Stop*. |
 | Sending, and the network is too slow | Pictures are skipped and the rest get coarser, so that they are not late. |
 | Sending, and pictures start again after a pause | Black until there is a new one, never the picture of before. |
 | Sending, and the connection is lost, or a machine slept | It tries again by itself until *Stop sending*. |
 | The other machine refuses, is busy, switches Receive off or does not answer the first time | Sending is switched off, and the menu says why. |
+| Receiving, and the preview is closed, minimised or hidden | The other machine is told that nobody looks, and stops capturing. The picture is back when the preview is. |
+| Receiving, and nobody sends | Black, and the preview and the menu say that it waits, or why the last picture ended. |
+| The sending machine stops, dies, sleeps or breaks a rule | Black at once, or after 6 seconds when it only fell silent. The preview and the menu say why. |
+| A source is chosen while Receive is on | Receive stays on. The source can be sent, and is captured only while it is. |
+| Receive is on without Tailscale | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. |
 
 ### A camera as the source on the Mac
 
@@ -131,4 +139,4 @@ Not built yet. The rules *On both* above apply.
 | Cannot be opened, stops with an error, or gives no picture | Black, frames go on: *The camera gives no picture. Choose another source.* *Stop* and *Start* try it again. |
 | Unplugged or without a picture while sending | The other machine sees black, and the connection stays. |
 
-Not in this version: a camera for call apps, receiving, start at login.
+Not in this version: a camera for call apps, start at login.

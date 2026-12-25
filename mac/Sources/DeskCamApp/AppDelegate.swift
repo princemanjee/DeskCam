@@ -7,23 +7,32 @@ import ScreenCaptureKit
 public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     public let engine: Engine
     public let sender: FeedSender
+    public let receiver: FeedReceiver
     private let sendMenu: SendMenu
+    private let receiveMenu: ReceiveMenu
+    private var question: QuestionPanel?
     private lazy var preview = PreviewWindow(engine: engine)
     private var item: NSStatusItem!
     private var problem: String?
     private var activity: NSObjectProtocol?
 
     public override convenience init() {
-        let tailscale = Tailscale(find: { SendMenu.findTailscale() })
-        self.init(engine: Engine(), tailscale: tailscale, sender: FeedSender(tailscale: tailscale))
+        let tailscale = Tailscale(find: Self.findTailscale)
+        self.init(engine: Engine(), tailscale: tailscale, sender: FeedSender(tailscale: tailscale),
+                  receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines()))
     }
 
     /// For tests, with their own settings, machines and way to them.
-    public init(engine: Engine, tailscale: Tailscale, sender: FeedSender) {
+    public init(engine: Engine, tailscale: Tailscale, sender: FeedSender, receiver: FeedReceiver) {
         self.engine = engine
         self.sender = sender
+        self.receiver = receiver
         sendMenu = SendMenu(tailscale: tailscale, sender: sender)
+        receiveMenu = ReceiveMenu(receiver: receiver)
     }
+
+    /// Tailscale's command on this Mac.
+    @Sendable nonisolated public static func findTailscale() -> String? { SendMenu.findTailscale() }
 
     /// The menu of the icon in the menu bar.
     public var menu: NSMenu { item.menu! }
@@ -45,11 +54,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         picker.defaultConfiguration = configuration
         picker.add(self)
 
-        engine.onChange = { [weak self] in self?.show() }
+        engine.onChange = { [weak self] in
+            self?.askForPicture()
+            self?.show()
+        }
         preview.onChange = { [weak self] in self?.follow() }
         engine.feed.add(sender)
         sender.onChange = { [weak self] _ in
             DispatchQueue.main.async { self?.follow() }
+        }
+        receiver.sink = preview.received
+        receiver.onChange = { [weak self] _ in
+            DispatchQueue.main.async { self?.follow() }
+        }
+        receiveMenu.onToggle = { [weak self] isOn in
+            self?.follow()
+            if isOn { self?.preview.show() }
         }
         let events = NSWorkspace.shared.notificationCenter
         events.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
@@ -57,23 +77,49 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         show()
     }
 
-    /// Does what sending needs: the size the other machine asked for, and a capture only while someone looks.
+    /// Does what sending and receiving need: the size the other machine asked for, a capture only while someone looks,
+    /// and the picture of the other machine in the preview.
     private func follow() {
-        let status = sender.current
-        engine.sentSize = status.wanted
-        engine.isWanted = !status.isOn || status.wanted != nil || preview.isShown
-        if status.isOn, activity == nil {
+        let sending = sender.current, receiving = receiver.current
+        preview.isReceiving = receiving.isOn
+        engine.sentSize = sending.wanted
+        // While Receive is on, nobody sees the own source here.
+        let isSeenHere = !receiving.isOn && (preview.isShown || !sending.isOn)
+        engine.isWanted = sending.wanted != nil || isSeenHere
+        askForPicture()
+        ask(receiving)
+        let isBusy = sending.isOn || receiving.isOn
+        if isBusy, activity == nil {
             // Or macOS slows down an app without a window in front.
-            activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Sending the picture")
-        } else if !status.isOn, let old = activity {
+            activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Sending or receiving the picture")
+        } else if !isBusy, let old = activity {
             ProcessInfo.processInfo.endActivity(old)
             activity = nil
         }
         show()
     }
 
-    @objc private func willSleep() { sender.sleep() }
-    @objc private func didWake() { sender.wake() }
+    /// The picture of another machine is wanted in the size chosen here, while the preview is shown.
+    private func askForPicture() { receiver.want(engine.size, inUse: preview.isShown) }
+
+    /// Asks about a new machine, or takes the question back when it is over.
+    private func ask(_ status: FeedReceiver.Status) {
+        guard status.question != question?.number else { return }
+        question?.takeBack()
+        question = status.question.map { number in
+            QuestionPanel(number: number, machine: status.name) { [weak self] allow in self?.receiver.answer(number, allow: allow) }
+        }
+    }
+
+    @objc private func willSleep() {
+        sender.sleep()
+        receiver.sleep()
+    }
+
+    @objc private func didWake() {
+        sender.wake()
+        receiver.wake()
+    }
 
     /// DeskCam was opened again while it runs.
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -83,6 +129,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     public func applicationWillTerminate(_ notification: Notification) {
         sender.stopAndWait()
+        receiver.stopAndWait()
         engine.stop()
         SCContentSharingPicker.shared.isActive = false
     }
@@ -103,12 +150,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         menu.addItem(.separator())
         sendMenu.add(to: menu)
         menu.addItem(.separator())
+        receiveMenu.add(to: menu)
+        menu.addItem(.separator())
         add(menu, "Hide title bar", #selector(toggleTitleBar)).state = engine.hideTitleBar ? .on : .off
         for size in [FrameSize.hd720, .hd1080] {
             let entry = add(menu, "\(size.width) x \(size.height)", #selector(setSize))
             entry.tag = size.height
-            entry.state = (engine.sentSize ?? engine.size) == size ? .on : .off
-            entry.isEnabled = engine.sentSize == nil // the other machine decides
+            // The machine that gets the picture decides. While Receive is on, that is this one.
+            let isDecidedThere = engine.sentSize != nil && !receiver.current.isOn
+            entry.state = (isDecidedThere ? engine.sentSize : engine.size) == size ? .on : .off
+            entry.isEnabled = !isDecidedThere
         }
         menu.addItem(.separator())
         add(menu, "About DeskCam", #selector(about))
@@ -151,7 +202,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         if let problem { return problem }
         switch engine.state {
         case .nothingChosen: return "Nothing chosen"
-        case .running: return "Showing \(short(engine.sourceName))"
+        case .running: return "\(receiver.current.isOn ? "Chosen:" : "Showing") \(short(engine.sourceName))"
         case .stopped: return "Stopped"
         case .lost(let why): return "\(why) Choose another source."
         }
@@ -163,14 +214,20 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     private func show() {
         let running = engine.state == .running
-        let sending = sender.current
-        // The arrow stays for as long as sending is switched on, also while nobody looks.
-        let image = NSImage(systemSymbolName: sending.isOn ? "arrow.up.right.video.fill" : running ? "video.fill" : "video",
-                            accessibilityDescription: sending.isOn ? "DeskCam, sending" : "DeskCam")
+        let sending = sender.current, receiving = receiver.current
+        // The arrow stays for as long as one of the two is switched on, also while nobody looks. Sending goes first.
+        let symbol = sending.isOn ? "arrow.up.right.video.fill" : receiving.isOn ? "arrow.down.left.video.fill" : running ? "video.fill" : "video"
+        let words = [sending.isOn ? "sending" : nil, receiving.isOn ? "receiving" : nil].compactMap { $0 }.joined(separator: " and ")
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: words.isEmpty ? "DeskCam" : "DeskCam, \(words)")
         image?.isTemplate = true
         item.button?.image = image
-        item.button?.toolTip = "DeskCam: " + (sending.isOn ? SendMenu.words(sending) : SendMenu.whyItEnded(sending) ?? status)
-        preview.say(running && problem == nil ? "" : status)
+        let lines = [sending.isOn ? SendMenu.words(sending) : SendMenu.whyItEnded(sending), receiving.lines.first].compactMap { $0 }
+        item.button?.toolTip = "DeskCam: " + (lines.isEmpty ? status : lines.joined(separator: "\n"))
+        if receiving.isOn {
+            preview.say(receiving.state == .connected ? "" : receiving.lines.joined(separator: "\n"))
+        } else {
+            preview.say(running && problem == nil ? "" : status)
+        }
     }
 }
 

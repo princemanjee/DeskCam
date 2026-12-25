@@ -27,7 +27,7 @@ It has no sound, effects, overlays, scenes, recording or streaming, and it shows
 | Hide title bar | Yes | Yes |
 | 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes |
 | Send to another computer of yours | Yes | Yes |
-| Receive from another computer of yours | Yes | No |
+| Receive from another computer of yours | Yes, as the camera | Yes, in the preview |
 
 ## On Windows
 
@@ -123,8 +123,10 @@ This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 | **Show preview** | Opens the preview again after you closed it |
 | **Stop** / **Start** | Ends the recording, or starts it again with the same source |
 | **Send to** | Sends the picture to another computer of yours. While it is on, **Stop sending** is here instead. |
+| **Receive from my machines** | Shows the picture that another computer of yours sends: [see below](#receive-on-the-mac) |
+| **Allowed machines** | The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one. |
 | **Hide title bar** | Leaves the title bar out of the picture |
-| **1280 x 720**, **1920 x 1080** | The size of the picture. While you send, the PC decides. |
+| **1280 x 720**, **1920 x 1080** | The size of the picture. While you send, the other computer decides. While you receive, it is the size you ask for. |
 | **About DeskCam** | Opens a small window that says what DeskCam is and which version you have, with a link to its page |
 | **Quit DeskCam** | Ends DeskCam |
 
@@ -134,6 +136,21 @@ This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 - **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard height, and the lower part of their bar stays. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.
 - **A minimised window keeps its last picture.** So does a window that its app only hides when you close it. When the window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups that belong to the window are not in the picture.
+
+### Receive on the Mac
+
+Both computers need [Tailscale](https://tailscale.com/download), signed in as the same user.
+
+1. Turn on **Receive from my machines**. The preview opens and says that it waits.
+2. On the other computer, choose this Mac under **Send to**.
+3. The first time only, DeskCam asks whether that computer may send its picture. Press **Allow**.
+
+The preview shows the picture. Make it as large as you like, or press its green button for full screen.
+
+- **The other computer records only while you can see the preview.** Close or minimise it, and the recording there stops. Open it again, and the picture is back.
+- While Receive is on, the preview does not show your own source. You can still send that source to another computer. The picture you receive is never sent on.
+- When the picture ends, the preview is black and says why.
+- Receive is off every time DeskCam starts. [Who can send to you](#who-can-send-to-you) is the same as on the PC.
 
 ## Send from a Mac to a PC
 
@@ -156,7 +173,7 @@ You need:
 
 To end it, choose **Stop sending** on the Mac, or turn off **Receive from my machines** on the PC. When you turn it off, the camera goes back to the source you had chosen on the PC, if there was one.
 
-**Send to** lists your other Macs too, but DeskCam on a Mac cannot receive. Choose a Windows PC.
+**Send to** lists your other Macs too. On a Mac the picture is shown [in the preview](#receive-on-the-mac), not as a camera.
 
 ### Who can send to you
 
@@ -224,6 +241,6 @@ I would rather tell you here than have you find out in a call:
 - **Call apps:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
 - **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
 - **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
-- **Between machines:** sending from Windows to a second computer (it was tried between two copies of DeskCam on one PC), a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
+- **Between machines:** Windows and the Mac both send and receive, but no picture has yet gone between two real computers in either direction. Sending from Windows, sending from the Mac and receiving on the Mac were each tried only between copies of DeskCam on one machine, with made-up answers from Tailscale where it matters. Also not tested: a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user, which is tested only with made-up answers from Tailscale.
 
 What was tested, and how, is in [verification.md](../verification.md). Every open point is in [unfinished.md](../unfinished.md).
