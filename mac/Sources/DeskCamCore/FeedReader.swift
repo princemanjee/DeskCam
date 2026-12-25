@@ -15,6 +15,9 @@ public struct FeedReader {
         case spsSize = "sps-size"
     }
 
+    /// A receiver that has not asked for frames yet sets this to false.
+    public var mayHaveFrames = true
+
     private var bytes: [UInt8] = []
     private var at = 0
     private var allowed: Set<UInt8>
@@ -39,7 +42,7 @@ public struct FeedReader {
     public mutating func next() throws -> FeedMessage? {
         guard bytes.count - at >= FeedProtocol.headerBytes else { return nil }
         let type = bytes[at]
-        try need(allowed.contains(type), .wrongMessage)
+        try need(allowed.contains(type) && (type != 5 || mayHaveFrames), .wrongMessage)
         try need(bytes[at + 1] == 0 && bytes[at + 2] == 0 && bytes[at + 3] == 0, .reserved)
         let length = Int(number(at + 4, UInt32.self))
         let limits = switch type {

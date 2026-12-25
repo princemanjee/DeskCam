@@ -222,7 +222,7 @@ The items N1 to N7 and N13 that [unfinished.md](unfinished.md) listed. All of it
 | N3. A second app | 2026-12-24 | Pass | A second program opened the camera while the first was reading it: Windows refused it with `0xC00D3704`, and the first went on without a wrong frame. When the first had closed it, the second got its picture. |
 | N4. Notifications | 2026-12-24 | **Accepted by Windows, not seen on screen because *Do not disturb* was on** | Windows told DeskCam that each one was shown: when the source closed, when the sender was lost and when it stopped, and none for a window that closed while Receive was on. *Do not disturb* was on, and then Windows hides them at once; by the owner's decision, that setting was left as it was. With it off, the same test reads the words from the screen; that part has not run yet. |
 | N5. The resolution after a restart | 2026-12-24 | Pass | Three starts: 1280x720 at first, 1920x1080 after it was chosen, and 1280x720 again. Read from the camera each time. |
-| N6. `--uninstall` | 2026-12-24 | Pass, with the test copy's own ids | `DeskCam.exe --test-copy --install`, then `--uninstall`: its class in the registry, its DLL and its folder in Program Files came and went; its settings stayed. The owner's class and DLL were the same before and after. It is the same code with another class and folder; the camera itself was not removed, as every DeskCam shares it. **A loaded DLL is not shown yet:** the test `uninstall_with_a_loaded_dll_renames_it_for_the_next_restart` is written and builds, but has not run, because it needs an elevated run on the PC. Until it runs, the rename is untested. |
+| N6. `--uninstall` | 2026-12-24 | Pass, with the test copy's own ids | `DeskCam.exe --test-copy --install`, then `--uninstall`: its class in the registry, its DLL and its folder in Program Files came and went; its settings stayed. The owner's class and DLL were the same before and after. It is the same code with another class and folder; the camera itself was not removed, as every DeskCam shares it. **A loaded DLL was not tried:** the test for it was taken out of `tests/e2e_tests.cpp` and never run, because it rewrites the PC's whole system list of files to delete at the next restart (`PendingFileRenameOperations`). Until someone tries it by hand, the rename is untested. |
 | N7. No Tailscale | 2026-12-24 | Pass, with a stand-in for Tailscale | The process listened on no port at all, and the menu said *Cannot receive now* and *Black: Tailscale is not running or not connected.* When the stand-in answered again, it listened 1.9 s later. In `bun run check`: the same for no answer and for "Stopped", asked again after 3.0 s each time, and a connected machine is closed when the address goes away. |
 | N13. The Windows build | 2026-12-24 | Recorded | Windows 11 Pro 26H2, build 26300.10251. The results in this section are from it. |
 
@@ -233,6 +233,31 @@ Before this, the tests skipped the search for Tailscale's address. Now they go t
 **`a_refused_or_unanswered_machine_sends_nothing`** in `e2e` failed in one of the first three whole runs, and in none of 6 runs by itself. By the code, the question's window is gone a moment before the menu knows the answer, and the test read the menu once, at that moment. That was not seen happening. The tests now give the menu up to 3 s.
 
 Not tested: other apps' windows under a cover (some stop drawing then), a real app that blocks capture, the real Tailscale switched off, `--uninstall` while the camera service holds the DLL, and any older Windows build.
+
+# The Mac receives: Try it results, 2026-12-24
+
+Mac Studio, macOS 27.2.1, Tailscale 1.106.3. The sender was a second copy of the real Mac app in the test program, over 127.0.0.1, with made-up answers from Tailscale: **no second computer has sent to the Mac yet.** `bun run check`: 86 Swift and 104 other tests pass, 26 of them about the receiver. The owner's DeskCam kept its process, and the tests have settings of their own. The protocol was not changed.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. The preview shows the sender's window at 30 pictures a second | Pass | `e2e`: 30.0 a second were given to the preview over 3 s. Single pictures of the preview, taken off the screen 70 times in that time, had the moving bar at another place 69 times. In earlier runs a lasting capture of the preview saw 90 different places in 3 s, at most 24 ms apart. One picture was looked at. |
+| 2. A machine that is not allowed yet | Pass | `e2e`: DeskCam asks. *Refuse*: the sender is told, no picture comes, and it is not asked about again until Receive is next switched on. *Allow*: pictures come, and *Allowed machines* has it. The question was looked at. |
+| 3. Close the preview, open it | Pass | `e2e`: closed or minimised, the sender's capture ends and no picture comes. Opened, the bar is on the screen again. |
+| 4. Restart | Pass | `e2e` quits with Receive on and a sender connected, and starts again with the same settings: Receive is off, nothing listens, and the machine is still allowed. |
+| 5. `bun run check`, `bun run e2e` | Pass | Both on the code with `main` merged in; `e2e`: all 115 checks. The full run before that failed, because macOS gave no pictures to any capture (see below). |
+
+Also shown:
+
+- **Both at once:** while the other Mac's picture was in the preview, this Mac sent its own window to a third receiver. None of the 62 pictures sent was the received one. In the code, received pictures go to the preview only and never into the feed that is sent.
+- **Every bad sample** (41) against one receiver: each closed with the reason that the protocol asks for, and the receiver stayed.
+- **The real Tailscale:** with Receive off nothing listens; with it on, only this Mac's Tailscale address, port 47653. A connection from this Mac itself was closed without a byte.
+- **1920x1080:** 60 pictures in 2 s.
+- **Full screen** with the green button: 31 pictures in a second; the screen was looked at. Not a part of `e2e`, because it takes the monitor: `e2e --receive --full-screen`.
+- Four rules were taken out of the code one after the other (the user of an approval, no frames before CAMERA, the time limit for HELLO, dropping frames of the old size): a test failed each time.
+
+Found on the way: after many test runs macOS gave pictures to only one capture on the whole Mac, and later to none. A small program without any code of DeskCam showed the same; single screenshots still worked. The cause is not known. Several test runs had crashed while they captured, which may have to do with it. After macOS's capture service (`replayd`) was restarted, with the owner's approval, everything worked again, also two captures at once. `e2e` no longer needs two captures at once.
+
+Not tested: a second computer, Windows as the sender, answering the question with the mouse (the test program pressed the buttons), real sleep, a relayed link, a monitor as the own source while receiving, and what receiving costs in processor time.
 
 # About on Windows: Try it results, 2026-12-24
 

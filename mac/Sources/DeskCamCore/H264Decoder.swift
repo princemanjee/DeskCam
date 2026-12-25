@@ -1,5 +1,4 @@
 import CoreMedia
-import DeskCamCore
 import Foundation
 import VideoToolbox
 

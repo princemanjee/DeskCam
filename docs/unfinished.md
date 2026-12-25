@@ -1,6 +1,6 @@
 # What is unfinished or untested
 
-As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end of T10. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features. The numbers stay as they were: N1, N2 and N3 are shown now and gone from the list.
+As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end of T10, with O5 and O8 brought up to date for the Mac's receiver. Taken from [verification.md](verification.md), the tests and the code. This list decides nothing about new features. The numbers stay as they were: N1, N2 and N3 are shown now and gone from the list.
 
 - **Needed:** [spec.md](spec.md) promises it, and it does not work or no record shows it working. A stand-in counts as proof, unless it replaces the very thing that is promised.
 - **Optional:** everything else.
@@ -13,7 +13,7 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | --- | --- | --- | --- |
 | N4 | Windows: a tray notification when the source closes, and when the sending machine ends | Windows confirms each one to DeskCam, but none was seen on the screen: *Do not disturb* was on. With it off, `bun run e2e` reads them from the screen. | verification.md, *The promises never shown on Windows* |
 | N5 | Mac: the resolution and Hide title bar are remembered | Stored in the code, but no test or record starts the app again to see it. Windows is tested. | `mac/Sources/DeskCamApp/Engine.swift` |
-| N6 | Windows: `--uninstall` removes the DLL, also while Windows' camera service has it loaded | Tried only with a DLL that nothing had loaded. A loaded one is renamed, and Windows should delete it at the next restart; no restart was made. | `MoveAway` in `src/app/setup.cpp` |
+| N6 | Windows: `--uninstall` removes the DLL, also while Windows' camera service has it loaded | Tried only with a DLL that nothing had loaded. A loaded one is renamed, and Windows should delete it at the next restart; that was never tried, and no test for it is left in the e2e file, because it rewrites the PC's system list of files to delete at restart. | `MoveAway` in `src/app/setup.cpp` |
 | N7 | Windows: nothing listens when the real Tailscale is switched off | The owner's Tailscale was not switched off. A stand-in gave its answers, and a test took the address away. That the real one takes its address away from Windows is assumed. | `Receiver::Listen` in `src/app/receiver.cpp` |
 | N8 | Windows: Hide title bar, for any window | Never on a real display with a scale other than 100 %. A test window imitated 125, 150 and 200 %. | verification.md, *Hide title bar* |
 | N9 | Mac: follow the window and hide its title bar | Never on a Retina monitor, with more than one monitor, or with a full-screen window in the app. For Retina and full screen there are only unit tests of the arithmetic. | verification.md, *DeskCam for the Mac* |
@@ -29,10 +29,10 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | O2 | The Mac's picture was never looked at in a call app on the PC, only by a program that reads the camera | verification.md, *A busy picture* |
 | O3 | A real loss of the network, a real relay and lost packets. A break of ten seconds and slow links were made by a program on the Mac. | the same |
 | O4 | On a slow link the picture stands still for 0.4 to 0.7 s when everything changes, and is up to 1.4 s late in the first second | the same |
-| O5 | The Mac offers the owner's other Macs under *Send to*, but no DeskCam for the Mac can receive | `mac/Sources/DeskCamCore/Tailnet.swift`; "Not in this version" in the spec |
+| O5 | The Mac can receive since P6.SS1.SH1.T2, but only from a sender on the same Mac so far. No second computer, Mac or PC, has sent to it. | verification.md, *The Mac receives* |
 | O6 | While it is not sending, the Mac app goes on recording the source with the preview closed, until *Stop* | `follow()` in `mac/Sources/DeskCamApp/AppDelegate.swift` |
 | O7 | The Mac app is not a camera. It needs Apple's membership, 99 USD a year. | [ADR 2](adr/0002-mac-app-without-permissions.md) |
-| O8 | Windows cannot send and the Mac cannot receive. The design had PC to Mac; it needs the camera of O7. | Task P1.SS1.SH1.T5.D2; the spec does not promise it |
+| O8 | Windows cannot send. The Mac receives now, and shows the picture in its preview; as a camera for call apps it needs O7. | Task P1.SS1.SH1.T5.D2; the spec does not promise it |
 | O9 | Windows decodes without the GPU: 15 % of one core at 720p, 25 % at 1080p | verification.md |
 | O10 | macOS before 27.2.1 was never tried. The README says 15.2 or later. | verification.md, *DeskCam for the Mac* |
 | O11 | The site was never published, and `site:publish --yes` only ran against a repository made by its test. | `scripts/pages.test.ts`; the owner: "private for now" |
