@@ -9,7 +9,7 @@ public final class Detour: @unchecked Sendable {
     public let port: UInt16
     private let listener: Int32
     private let address: String, there: UInt16
-    private let bytesPerSecond: Double
+    private var bytesPerSecond: Double // under `lock`
     private let wait: Double
     private let lock = NSLock()
     private var broken = false
@@ -20,6 +20,12 @@ public final class Detour: @unchecked Sendable {
     public var isBroken: Bool {
         get { lock.withLock { broken } }
         set { lock.withLock { broken = newValue } }
+    }
+
+    /// A second, from the app to the PC, from now on; 0 for as fast as it goes.
+    public var kbits: Int {
+        get { lock.withLock { Int(bytesPerSecond / 125) } }
+        set { lock.withLock { bytesPerSecond = Double(newValue) * 125 } }
     }
 
     /// Bytes that the app has sent and the PC has not confirmed, and the seconds for the way there and back.
@@ -128,6 +134,7 @@ public final class Detour: @unchecked Sendable {
             guard count > 0 else { break }
             free = max(free, now())
             if isForward {
+                let bytesPerSecond = lock.withLock { self.bytesPerSecond }
                 if bytesPerSecond > 0 {
                     free += Double(count) / bytesPerSecond
                     rest(until: free)

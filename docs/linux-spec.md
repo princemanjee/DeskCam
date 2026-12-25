@@ -342,7 +342,7 @@ All of [protocol.md](protocol.md), with these answers for Linux:
 **Encoder:** `CAMERA_VIDEO_REAL_TIME`, `RC_BITRATE_MODE`, one layer, one slice, one thread, `uiIntraPeriod` 0, no frame skip, no scene change detection, `CONSTANT_ID`, BT.709 and video range in the stream. A key frame on request with `ForceIntraFrame(true)`. A new bit rate with `ENCODER_OPTION_BITRATE`. The bit rate follows the rules in `src/core/bit_rate.cpp`, which Windows uses too.
 
 - **No background detection** (`bEnableBackgroundDetection` off). With it, a still page of text stayed as coarse as its first picture. Without it, it is sharp within a second.
-- **A whole new page costs up to 300 KB, whatever the bit rate is.** OpenH264 gets only so coarse. On a link of 2.5 Mbit/s such a picture takes a second, and the ones in between are skipped, so the picture stands still for that long and does not fall behind.
+- **A whole new page may not be one large picture.** Left to itself, OpenH264 made one of 350 to 550 KB, which takes a second at 4 Mbit/s. So the sender says how coarse each picture is, and makes one that is too large again, coarser, before it is sent: [T4's results](verification/P7.SS6.SH1.T4.md).
 
 **Decoder:** no error concealment. Call `DecodeFrameNoDelay`, and when it gives no picture, `FlushFrame` at once. Only after `CheckPicture`.
 

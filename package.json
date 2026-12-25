@@ -7,6 +7,7 @@
   "scripts": {
     "build": "bun scripts/build.ts",
     "check": "bun scripts/build.ts --test && bun test ./scripts/ ./tests/",
+    "slow": "bun scripts/build.ts --slow",
     "e2e": "bun scripts/build.ts --e2e",
     "linux:desktop": "bun scripts/linux-desktop.ts",
     "linux:check": "bun scripts/linux-check.ts",

@@ -315,7 +315,8 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
         let load = link.load
         let isBehind = load.waiting >= rate.mayWait(roundTrip: load.roundTrip)
         if isTick {
-            rate.look(at: Double(DispatchTime.now().uptimeNanoseconds) / 1e9, delivered: load.delivered, isBehind: isBehind)
+            rate.look(at: Double(DispatchTime.now().uptimeNanoseconds) / 1e9, delivered: load.delivered, isBehind: isBehind,
+                      muchWaits: load.waiting >= rate.muchWaits(roundTrip: load.roundTrip))
         }
         guard !isEncoding else { return }
         guard !isBehind else {
@@ -326,8 +327,10 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
               CVPixelBufferGetWidth(picture) == size.width, CVPixelBufferGetHeight(picture) == size.height
         else { return } // the feed is about to change its size
         if picture === lastPicture && !needsKey {
-            // Again for a second, because the first one after a change is coarse. Then a still picture costs nothing.
-            guard isTick, repeats < FrameFeed.framesPerSecond else { return }
+            // Again for a second, because the first one after a change is coarse, and after that until it is as fine as
+            // it gets on this link, however long that takes. Then a still picture costs nothing.
+            let second = FrameFeed.framesPerSecond
+            guard isTick, repeats < second || encoder?.isAsFineAsItGets == false else { return }
             repeats += 1
         } else {
             repeats = 0
@@ -345,7 +348,7 @@ public final class FeedSender: FrameSink, @unchecked Sendable {
         let taken = newest.map { UInt64(max(0, $0.time.seconds * 1_000_000)) } ?? DispatchTime.now().uptimeNanoseconds / 1000
         lastTime = max(lastTime + 1, taken)
         isEncoding = true
-        encoder.encode(picture, time: lastTime, asKey: needsKey) { [weak self, weak encoder] result in
+        encoder.encode(picture, time: lastTime, asKey: needsKey, most: rate.largestFrame) { [weak self, weak encoder] result in
             self?.queue.async { [weak self] in
                 guard let self, encoder === self.encoder else { return }
                 self.isEncoding = false

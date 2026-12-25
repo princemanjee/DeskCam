@@ -67,6 +67,7 @@ For work on the connection between machines:
 | `bun run try:send` | Mac | Starts the app beside a moving test window and a test receiver, to try **Send to** without a second computer |
 | `bun run try:receive` | Windows, Mac | Starts a test copy that receives from your real machines over the private network. On the Mac it has its own settings too. |
 | `bun run measure` | Windows, Mac | Measures the delay, the pictures a second and the cost, from any computer to any other. For Linux it is `bun run linux:desktop --measure`. The steps are in the [README](../../README.md#measure-it). |
+| `bun run slow` | Windows, Mac, Linux | Runs only the test of the sender on a way that gets slow: 16 Mbit/s, then 4 for ten seconds, then 16 again, at 1920x1080. It prints a line for every second and fails if a picture is half a second late. `bun run check` runs it too, but not on Windows, where the sender still fails it. On a Mac, `bun run linux:check --slow` runs the one for Linux in a container. On Linux itself it needs root with the right to shape the network (NET_ADMIN) and the `tc` command; without them `bun run check` says that it was not run. |
 
 What was shown to work, and how, is in [verification.md](../verification.md) and the files that it lists. If you change something that they describe, test it again.
 
