@@ -16,11 +16,16 @@ struct Instance {
     const wchar_t* tailscaleForTests;
     uint16_t port = 47653;       // Where it receives: kFeedPort, except for the second test copy.
     uint16_t otherPort = 47653;  // Where it sends to. A test copy sends to the other test copy.
+    bool withoutCamera = false;  // Needs no setup and adds no camera to Windows.
 };
 
 inline constexpr wchar_t kTestCopyOption[] = L"--test-copy";
 // After it: send to and receive from real machines, with the real Tailscale, as the normal DeskCam does.
 inline constexpr wchar_t kRealTailscaleOption[] = L"--tailscale";
+// After that: use this port on both ends, when the DeskCam that a person is using has the real one.
+inline constexpr wchar_t kPortOption[] = L"--port";
+// After that too: run on a PC that is not set up. A test reads the memory that the camera would read.
+inline constexpr wchar_t kNoCameraOption[] = L"--no-camera";
 // After it: a second test copy beside the first, as if it were on another machine.
 inline constexpr wchar_t kSecondOption[] = L"--second";
 

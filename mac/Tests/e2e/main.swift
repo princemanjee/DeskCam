@@ -285,6 +285,13 @@ if CommandLine.arguments.contains("--listen") {
     }
     app.run()
 }
+if CommandLine.arguments.contains("--measure-receive") {
+    Task { @MainActor in
+        do { try await runMeasureReceive(CommandLine.arguments) } catch { print("stopped by an error: \(error)"); exit(1) }
+        exit(0)
+    }
+    app.run()
+}
 guard CGPreflightScreenCaptureAccess() else {
     print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)

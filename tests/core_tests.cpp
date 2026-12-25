@@ -5,6 +5,7 @@
 #include "core/frame_channel.h"
 #include "core/geometry.h"
 #include "core/title_strip.h"
+#include "time_squares.h"
 
 #include <atomic>
 #include <fstream>
@@ -432,6 +433,23 @@ TEST(what_may_wait_grows_with_the_distance_and_shrinks_with_the_speed)
     CHECK(rate.MayWait(0.1) >= 64 * 1024 + 100'000);
     Busy(rate, 0.5, 2e6);
     CHECK(rate.MayWait(0) >= 8 * 1024 && rate.MayWait(0) <= 32 * 1024);
+}
+
+TEST(the_time_in_the_squares_is_read_back_and_a_wrong_square_is_seen)
+{
+    constexpr uint64_t time = 1'766'600'000'123;
+    const uint64_t code = testing::SquaresOf(time);
+    std::vector<uint8_t> y(size_t(k720.width) * k720.height, 128);
+    const auto draw = [&](uint64_t squares) {
+        for (uint32_t row = 0; row < 16; ++row)
+            for (uint32_t x = 0; x < 48 * 16; ++x) y[size_t(row) * k720.width + x] = squares >> (47 - x / 16) & 1 ? 235 : 16;
+    };
+    draw(code);
+    CHECK_EQ(testing::TimeShown(y.data(), k720.width), time);
+    draw(code ^ 1ull << 20);
+    CHECK_EQ(testing::TimeShown(y.data(), k720.width), 0u);
+    std::fill(y.begin(), y.end(), uint8_t(128));
+    CHECK_EQ(testing::TimeShown(y.data(), k720.width), 0u);
 }
 
 int main() { return check::RunAll(); }

@@ -134,17 +134,19 @@ private final class Loose: NSWindow {
     withExtendedLifetime((w, busy)) { NSApplication.shared.run() }
 }
 
-private func processorSeconds() -> Double {
+func processorSeconds() -> Double {
     var used = rusage()
     getrusage(RUSAGE_SELF, &used)
     return Double(used.ru_utime.tv_sec + used.ru_stime.tv_sec) + Double(used.ru_utime.tv_usec + used.ru_stime.tv_usec) / 1e6
 }
 
 /// `--measure <PC> [--seconds n] [--width points] [--sleep at,seconds]` and, for a detour that spoils the connection,
-/// `[--kbits n] [--wait ms] [--break at,seconds]`.
+/// `[--kbits n] [--wait ms] [--break at,seconds]`. `[--port n]` is for both ends. With `--receive` it receives at the
+/// same time, with the words of `--measure-receive`, and its lines go to standard output.
 @MainActor func runMeasure(_ words: [String]) async throws {
     func value(_ name: String) -> String? { words.firstIndex(of: name).flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil } }
     let name = value("--measure") ?? ""
+    let port = value("--port").flatMap { UInt16($0) } ?? FeedProtocol.port
     let seconds = Double(value("--seconds") ?? "") ?? 60
 
     let ask: @Sendable ([String]) async -> Data? = { arguments in
@@ -157,17 +159,17 @@ private func processorSeconds() -> Double {
     }
     var detour: Detour?
     if value("--kbits") ?? value("--wait") ?? value("--break") != nil {
-        let made = try Detour(to: machine.address, port: FeedProtocol.port, kbits: Int(value("--kbits") ?? "") ?? 0, wait: (Double(value("--wait") ?? "") ?? 0) / 1000)
+        let made = try Detour(to: machine.address, port: port, kbits: Int(value("--kbits") ?? "") ?? 0, wait: (Double(value("--wait") ?? "") ?? 0) / 1000)
         detour = made
         // The app finds 127.0.0.1 at the other end, so it is told who is behind that. The PC checks as ever.
         tailscale = Tailscale { arguments in
             guard arguments.first == "whois" else { return await ask(arguments) }
-            guard let answer = await ask(arguments.dropLast() + ["\(machine.address):\(FeedProtocol.port)"]) else { return nil }
+            guard let answer = await ask(arguments.dropLast() + ["\(machine.address):\(port)"]) else { return nil }
             return Data(String(decoding: answer, as: UTF8.self).replacingOccurrences(of: "\"\(machine.address)/32\"", with: "\"127.0.0.1/32\"").utf8)
         }
     }
-    let port = detour?.port
-    let sender = FeedSender(tailscale: tailscale, detour: detour.map { d in { d.load } }) { machine in port.map { ("127.0.0.1", $0) } ?? (machine.address, FeedProtocol.port) }
+    let detourPort = detour?.port
+    let sender = FeedSender(tailscale: tailscale, detour: detour.map { d in { d.load } }) { machine in detourPort.map { ("127.0.0.1", $0) } ?? (machine.address, port) }
 
     let other = Process()
     other.executableURL = Bundle.main.executableURL
@@ -184,10 +186,13 @@ private func processorSeconds() -> Double {
     settings.removePersistentDomain(forName: "deskcam-measure")
     defer { settings.removePersistentDomain(forName: "deskcam-measure") }
     let app = AppDelegate(engine: Engine(settings: settings), tailscale: tailscale, sender: sender,
-                          receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings)))
+                          receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings),
+                                                 place: { [tailscale] in await tailscale.ownAddress().map { ($0, port) } }))
     app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
     app.engine.choose(SCContentFilter(desktopIndependentWindow: window))
     sender.send(to: machine)
+    let meter = words.contains("--receive") ? ReceiveMeter(app) : nil
+    try await meter?.start(height: Int(value("--height") ?? "") ?? 720, allow: words.contains("--allow"), onScreen: false)
 
     let begin = CACurrentMediaTime()
     func say(_ line: String) { print(String(format: "%6.2f  ", CACurrentMediaTime() - begin) + line) }
@@ -233,5 +238,6 @@ private func processorSeconds() -> Double {
             last = (now, sent, used)
         }
     }
+    await meter?.stop()
     app.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
 }
