@@ -144,13 +144,13 @@ TEST(a_window_picked_in_the_list_is_in_the_camera_without_its_bar)
 
 TEST(a_monitor_is_said_to_be_one)
 {
-    XWindow window({ .x = 0, .y = 0, .size = { 1600, 1000 }, .above = true, .plain = 0xffffff });
+    XWindow window({ .x = 0, .y = 0, .size = { 1600, 100 }, .above = true, .plain = 0xffffff });
     Test t;
     t.Item(kChoose)->trigger();
     t.Select(QStringLiteral("Monitor screen  (1600 x 1000)"));
     t.Button(kUse)->click();
     CHECK(t.Says(QStringLiteral("Showing a monitor")));
-    CHECK(Within(3s, [&] { return t.camera.Row(2) == kWhite; })); // In the middle are our own windows.
+    CHECK(Within(3s, [&] { return t.camera.Row(2) == kWhite && t.camera.Row(98) == kBlack; }));
 }
 
 TEST(hide_title_bar_is_on_and_off_and_remembered)

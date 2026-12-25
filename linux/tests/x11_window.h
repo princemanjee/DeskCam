@@ -5,6 +5,7 @@
 #include "composer.h"
 #include "pw_stream.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -128,6 +129,12 @@ public:
         thread_.join();
         xcb_destroy_window(x.c, id);
         x.Sync();
+        // Until the window manager has forgotten it. The next window can get the same number, and what the window
+        // manager still does to this one would then happen to that one: it was moved here, and hidden.
+        for (int i = 0; i < 300; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(10))) {
+            const auto known = x.Property(x.root, "_NET_CLIENT_LIST");
+            if (std::find(known.begin(), known.end(), id) == known.end()) return;
+        }
     }
     void Move(int left, int top, Size size)
     {
