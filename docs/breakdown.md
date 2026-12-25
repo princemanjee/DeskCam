@@ -166,7 +166,7 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| P5.T4.W1 | The page with its artwork, the four guides, README, About, history and this file | @@W1@@ |
+| P5.T4.W1 | The page with its artwork, the four guides, README, About, history and this file | `46cc835` |
 
 ## Tags to fork from
 
