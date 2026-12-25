@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- The picture for shared links, site/img/share.jpg. docs/pages.md says how to make it from this page. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>The picture for shared links</title>
+<style>
+@font-face { font-family: "Archivo"; src: url("../site/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../site/fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; }
+body { margin: 0; width: 1200px; height: 630px; position: relative; overflow: hidden; color: #f1f5f1; background: #08161a; }
+img { position: absolute; width: 1130px; left: 158px; top: -3px; }
+body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #08161a 5%, transparent 45%); }
+div { position: absolute; z-index: 1; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
+.brand { display: flex; align-items: center; gap: 16px; font: 780 34px/1 "Archivo"; font-stretch: 116%; letter-spacing: -.03em; }
+svg { width: 48px; color: #ffb692; }
+h1 { margin: 34px 0 26px; font: 780 66px/.94 "Archivo"; font-stretch: 118%; letter-spacing: -.035em; }
+p { margin: 0; font: 400 27px/1.4 "Hanken Grotesk"; color: #bccdcd; }
+</style>
+<img src="../images/hero-dark.jpg" alt="">
+<div>
+  <span class="brand"><svg viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M1 4h30v20H1zM16 8.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM9 27h14v3H9z"/></svg>DeskCam</span>
+  <h1>Put one<br>window<br>on camera.</h1>
+  <p>A window or a monitor,<br>as a webcam for your calls.</p>
+</div>
+</html>

@@ -17,9 +17,9 @@ Tailscale already gives encryption and the identity of each machine, which are t
 
 | Turned down | Why |
 | --- | --- |
-| [NDI](https://docs.ndi.video/all/developing-with-ndi/sdk/licensing) | About 100 Mbit/s at 1080p30, not open source, asks for a link and a trademark notice, and does not encrypt its stream (third-party source). The owner then ruled out OBS, and the Task that followed ruled out NDI with it. |
-| [WebRTC](https://webrtc.org/support/license) | A very large library and connection setup, to solve bad public networks, which is not this case. |
-| [SRT](https://github.com/Haivision/srt) | The same H.264 with 120 ms of buffer by default, and a library and OpenSSL to carry. |
+| A commercial system for video over a local network | About 100 Mbit/s at 1080p30, not open source, asks for a link and a trademark notice, and does not encrypt its stream (third-party source). The owner then ruled out building on another capture tool, and the Task that followed ruled this out with it. |
+| The open standard for calls in a browser | A very large library and connection setup, to solve bad public networks, which is not this case. |
+| An open protocol for live video over bad networks | The same H.264 with 120 ms of buffer by default, and two libraries to carry, one of them for encryption. |
 
 **Why skip before encoding.** Each frame builds on the one before, so a frame that was encoded must be sent.
 
