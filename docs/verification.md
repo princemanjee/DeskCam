@@ -234,4 +234,4 @@ Also shown:
 
 Found on the way: for a time macOS gave pictures to only one capture on the whole Mac. A small program without any code of DeskCam showed the same. `e2e` therefore never needs two at once.
 
-Not tested: a second computer, Windows as the sender, a call for the answer by a mouse click (the buttons were pressed by the program), real sleep, a relayed link, a monitor as the own source while receiving, and what receiving costs in processor time.
+Not tested: a second computer, Windows as the sender, answering the question with the mouse (the test program pressed the buttons), real sleep, a relayed link, a monitor as the own source while receiving, and what receiving costs in processor time.
