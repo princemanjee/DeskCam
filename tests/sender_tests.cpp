@@ -36,6 +36,10 @@ bool WaitFor(const std::function<bool()>& ready, DWORD ms = 5000)
     return ready();
 }
 
+// For pictures. How soon they come depends on what else the computer does, so this only ends a test that hangs.
+// The tests that promise a speed measure it themselves.
+constexpr DWORD kBusy = 30'000;
+
 // Pages of small text, every one another: hard to encode, so the encoder uses all it may have.
 std::vector<std::vector<uint8_t>> TextPages(Size size)
 {
@@ -115,6 +119,20 @@ public:
         size_t bytes = 0;
     };
     std::vector<Got> Frames() const { return With([&] { return frames_; }); }
+    bool WaitForMoreThan(size_t frames) const { return WaitFor([&] { return Frames().size() > frames; }, kBusy); }
+    // Until all that was sent has been read: no picture for 300 ms.
+    bool WaitUntilQuiet() const
+    {
+        size_t count = Frames().size();
+        uint64_t since = GetTickCount64();
+        return WaitFor([&] {
+            if (const size_t now = Frames().size(); now != count) {
+                count = now;
+                since = GetTickCount64();
+            }
+            return GetTickCount64() >= since + 300;
+        }, kBusy);
+    }
     // One word for each message or event, in order.
     std::vector<std::string> Events() const { return With([&] { return events_; }); }
     bool Saw(const std::string& event) const
@@ -366,7 +384,7 @@ TEST(a_machine_that_is_no_longer_mine_is_left)
 {
     Script script(kUse);
     Pc pc(script.port, {}, [](SenderOptions& o) { o.firstRecheck = o.recheck = 100; });
-    CHECK(WaitFor([&] { return script.Frames().size() > 10; }));
+    CHECK(script.WaitForMoreThan(10));
     CHECK(pc.Is(State::Connected)); // It was checked again and is still mine.
     {
         std::lock_guard hold(pc.tailnet.lock);
@@ -460,13 +478,13 @@ TEST(a_lost_connection_comes_back_by_itself)
 {
     Script script(kUse);
     Pc pc(script.port, {}, [](SenderOptions& o) { o.retry = { 200 }; });
-    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    CHECK(script.WaitForMoreThan(5));
     CHECK_EQ(pc.Line(), "Sending to other (direct)");
     script.Drop();
     CHECK_EQ(pc.End(State::Retrying), "The connection to other was lost.");
     CHECK_EQ(pc.Line(), "Sending to other: The connection to other was lost. Trying again...");
     const auto before = script.Frames().size();
-    CHECK(WaitFor([&] { return script.Frames().size() > before + 5; }));
+    CHECK(script.WaitForMoreThan(before + 5));
     CHECK(script.Frames()[before].key);
     CHECK(pc.Is(State::Connected));
 }
@@ -484,7 +502,7 @@ TEST(sleep_closes_and_waking_connects_again)
 {
     Script script(kUse);
     Pc pc(script.port);
-    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    CHECK(script.WaitForMoreThan(5));
     pc.sender->Sleep();
     CHECK(WaitFor([&] { return script.Saw("close 9"); }));
     CHECK_EQ(pc.End(State::Retrying), "This PC was asleep.");
@@ -498,7 +516,7 @@ TEST(switching_off_tells_the_other_side)
 {
     Script script(kUse);
     Pc pc(script.port);
-    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    CHECK(script.WaitForMoreThan(5));
     pc.sender = nullptr;
     CHECK(WaitFor([&] { return script.Saw("ended"); }));
     const auto events = script.Events();
@@ -518,24 +536,24 @@ TEST(frames_go_out_only_while_the_picture_is_in_use_and_in_its_size)
     CHECK_EQ(pc.Line(), "Connected to other (direct), its camera is not in use");
 
     script.Send(CameraMessage(k720, true));
-    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
+    CHECK(script.WaitForMoreThan(5));
     CHECK(script.Frames()[0].key && script.Frames()[0].size == k720);
     CHECK_EQ(pc.Line(), "Sending to other (direct)");
     script.Send(CameraMessage(k1080, true));
-    CHECK(WaitFor([&] { return script.Frames().back().size == k1080; }));
+    CHECK(WaitFor([&] { return script.Frames().back().size == k1080; }, kBusy));
     Sleep(200);
 
     const int rests = pc.rests;
     script.Send(CameraMessage(k1080, false));
     CHECK(WaitFor([&] { return pc.rests > rests; }));
-    Sleep(50);
-    const auto count = script.Frames().size();
     const int asked = pc.asked;
+    CHECK(script.WaitUntilQuiet());
+    const auto count = script.Frames().size();
     Sleep(300);
     CHECK_EQ(script.Frames().size(), count);
     CHECK_EQ(pc.asked.load(), asked);
     script.Send(CameraMessage(k1080, true));
-    CHECK(WaitFor([&] { return script.Frames().size() > count + 5; }));
+    CHECK(script.WaitForMoreThan(count + 5));
 
     // The first of each size, and the first after the pause. The reader has checked every frame.
     const auto frames = script.Frames();
@@ -547,7 +565,7 @@ TEST(thirty_pictures_a_second)
 {
     Script script(Join({ kWelcome, CameraMessage(k1080, true) }));
     Pc pc(script.port, {}, OnGpu);
-    CHECK(WaitFor([&] { return script.Frames().size() > 15; }));
+    CHECK(script.WaitForMoreThan(15));
     const auto from = script.Frames().size();
     const uint64_t begin = Us();
     Sleep(3000);
@@ -560,7 +578,7 @@ TEST(a_key_frame_when_asked_and_none_otherwise)
 {
     Script script(kUse);
     Pc pc(script.port);
-    CHECK(WaitFor([&] { return script.Frames().size() > 20; }));
+    CHECK(script.WaitForMoreThan(20));
     const auto keys = [&] {
         const auto all = script.Frames();
         return std::count_if(all.begin(), all.end(), [](const auto& f) { return f.key; });
@@ -581,16 +599,16 @@ TEST(a_still_picture_is_not_sent_forever)
         nv12 = Drawing(size, 0);
         return true;
     }, OnGpu);
-    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
-    Sleep(1500);
+    CHECK(script.WaitForMoreThan(5));
+    CHECK(script.WaitUntilQuiet());
     const auto count = script.Frames().size();
-    CHECK(count >= 28 && count <= 34); // For a second, until it is sharp.
+    CHECK(count >= 28 && count <= 34); // The pictures of a second, until it is sharp.
     Sleep(300);
     CHECK_EQ(script.Frames().size(), count);
     script.Send(KeyMessage()); // Also of a still picture.
-    CHECK(WaitFor([&] { return script.Frames().size() == count + 1 && script.Frames().back().key; }));
+    CHECK(WaitFor([&] { return script.Frames().size() == count + 1 && script.Frames().back().key; }, kBusy));
     fresh = true;
-    CHECK(WaitFor([&] { return script.Frames().size() > count + 5; }));
+    CHECK(script.WaitForMoreThan(count + 5));
 }
 
 TEST(what_cannot_be_encoded_ends_it)
@@ -607,13 +625,13 @@ TEST(when_the_network_falls_behind_pictures_are_skipped_and_not_queued)
     Script script(kUse, 32 * 1024);
     const auto pages = TextPages(k720);
     Pc pc(script.port, [&, n = size_t(0)](Size, std::vector<uint8_t>& nv12) mutable { nv12 = pages[n++ / 3 % pages.size()]; return true; });
-    CHECK(WaitFor([&] { return script.Frames().size() > 30; }));
+    CHECK(script.WaitForMoreThan(30));
     script.reads = false;
     const uint64_t stalled = Us();
     Sleep(2000);
     const uint64_t again = Us();
     script.reads = true;
-    CHECK(WaitFor([&] { return script.Frames().back().time > again + 800'000; }));
+    CHECK(WaitFor([&] { return script.Frames().back().time > again + 800'000; }, kBusy));
     size_t queued = 0, bytes = 0, worst = 0;
     for (const auto& f : script.Frames()) {
         if (f.time > stalled + 50'000 && f.time < again - 50'000) {
@@ -633,14 +651,20 @@ TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
     Script script(kUse, 16 * 1024);
     script.bytesPerSecond = 2'500'000 / 8;
     const auto pages = TextPages(k720);
-    // Another page every two seconds, and a bar that moves.
+    // Another page every 60 pictures, and a bar that moves.
+    std::atomic<int> page = 0;
     Pc pc(script.port, [&, n = 0](Size size, std::vector<uint8_t>& nv12) mutable {
-        nv12 = pages[size_t(++n / 60) % pages.size()];
+        page = ++n / 60;
+        nv12 = pages[size_t(page) % pages.size()];
         for (uint32_t y = 300; y < 340; ++y) std::fill_n(nv12.begin() + ptrdiff_t(y * size.width + n * 8 % 1200), 60, uint8_t(16));
         return true;
     });
-    CHECK(WaitFor([&] { return script.Frames().size() > 5; }));
-    Sleep(3000); // To find out.
+    CHECK(script.WaitForMoreThan(5));
+    const uint64_t begin = Us();
+    Sleep(1000); // To find out, and until the next page: a new one takes a second to get through, so the
+    const int old = page; // 4 seconds always begin with one, or it would be luck how many they have.
+    CHECK(WaitFor([&] { return page != old; }, kBusy));
+    std::printf("      measured from %.1f s on\n", double(Us() - begin) / 1e6);
     const auto from = script.Frames().size();
     Sleep(4000);
     std::vector<uint64_t> late;
@@ -712,7 +736,7 @@ TEST(the_apps_receiver_shows_what_the_app_sends)
         for (const uint64_t n : { 5, 60, 100 }) {
             frame = n;
             const auto drawn = Drawing(size, n);
-            CHECK(WaitFor([&] { const int off = other.FarOff(size, drawn); return off >= 0 && off < 200; }));
+            CHECK(WaitFor([&] { const int off = other.FarOff(size, drawn); return off >= 0 && off < 200; }, kBusy));
         }
     }
     CHECK(pc.Is(State::Connected) && pc.sender->Status().inUse);

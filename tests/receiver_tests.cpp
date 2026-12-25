@@ -510,8 +510,10 @@ TEST(a_picture_that_cannot_be_decoded_asks_for_a_key_frame_and_then_ends)
     std::printf("      asked %d times, then CLOSE %d\n", asked, result);
     CHECK(asked >= 1);
     CHECK_EQ(result, 8);
-    CHECK_EQ(pc.Luma(k720), -1);
+    // CLOSE goes out before the receiver has stored why.
+    WaitFor([&] { return !pc.Reason().empty(); });
     CHECK_EQ(pc.Reason(), "The picture of mac could not be decoded.");
+    CHECK_EQ(pc.Luma(k720), -1);
 }
 
 TEST(a_lost_connection_is_black_with_a_reason)
