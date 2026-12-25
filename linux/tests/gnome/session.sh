@@ -39,9 +39,15 @@ systemctl --user reset-failed deskcam-test-shell 2> /dev/null || true
 systemd-run --user --quiet --unit=deskcam-test-shell --setenv=XDG_CURRENT_DESKTOP=GNOME \
   gnome-shell --headless --wayland --no-x11 --wayland-display=$WAYLAND_DISPLAY --virtual-monitor 1920x1080
 
-# The last thing that it does when it starts is to open the overview of all windows, which takes the keyboard.
+# The last thing that it does when it starts is to open the overview of all windows, which takes the keyboard. Who hides
+# that before it is all there stops the start for good, and GNOME then takes no shortcut such as Alt+F4. So this waits
+# until GNOME says that it has started.
+shell=$(systemctl --user show --property=InvocationID --value deskcam-test-shell)
+started() {
+  journalctl --user --no-pager --output=cat "_SYSTEMD_INVOCATION_ID=$shell" 2> /dev/null | grep -q '^GNOME Shell started at '
+}
 tries=0
-until overview Get | grep -q true; do
+until started && overview Get | grep -q true; do
   tries=$((tries + 1))
   if [ $tries = 150 ]; then
     echo "GNOME does not start:"
