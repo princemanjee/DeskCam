@@ -41,7 +41,7 @@ inline constexpr Instance kSecondTestInstance{ L"Local\\DeskCam-second-test-copy
 
 inline constexpr Instance kTestInstanceWithTailscale{ kTestInstance.mutex, kTestInstance.trayClass, kTestInstance.pickerClass,
     kTestInstance.settingsKey, kTestInstance.cameraName, nullptr, kTestInstance.setupClsid, kTestInstance.setupFolder,
-    kTestInstance.port, kTestInstance.otherPort };
+    47653, 47653 }; // With the real Tailscale it receives and sends on the port of the real DeskCam: kFeedPort.
 
 // Set once, at the start of the program.
 inline const Instance* g_instance = &kNormalInstance;
