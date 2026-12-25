@@ -68,7 +68,7 @@
 <img src="img/guide-user-guide.webp" alt="Artwork: an open book of frosted glass with a yellow disc above it." width="1344" height="576" />
 </header>
 <h2 id="what-deskcam-is">What DeskCam is</h2>
-<p>DeskCam shows <strong>one window or one monitor</strong> as a webcam, so that a call app which only takes a camera can show your window.</p>
+<p>DeskCam shows <strong>one window, one monitor or one camera</strong> of your computer as a webcam, so that a call app which only takes a camera can show your window.</p>
 <p>It has no sound, effects, overlays, scenes, recording or streaming, and it shows one source at a time. Choose your microphone in the call app, as you always do.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
@@ -76,7 +76,7 @@
 </thead>
 <tbody>
 <tr><td>Pick a window or monitor</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Pick a camera of this computer</td><td>No</td><td>Yes</td></tr>
+<tr><td>Pick a camera of this computer</td><td>Yes</td><td>Yes</td></tr>
 <tr><td>Camera for call apps</td><td>Yes</td><td><strong>No</strong></td></tr>
 <tr><td>Hide title bar</td><td>Yes</td><td>Yes</td></tr>
 <tr><td>1280 x 720 or 1920 x 1080, 30 pictures a second</td><td>Yes</td><td>Yes</td></tr>
@@ -89,11 +89,19 @@
 <h3 id="pick-a-source">Pick a source</h3>
 <p>The window <em>DeskCam - choose a source</em> opens when DeskCam starts, and whenever you choose <strong>Choose source...</strong>.</p>
 <ul>
-<li>Monitors are listed first, then the open windows.</li>
+<li>Monitors are listed first, then the open windows, then the cameras of this PC. DeskCam's own camera is left out.</li>
 <li>The picture on the right is what the camera will show.</li>
 <li>Press <strong>Use this source</strong>, double-click the line, or press Enter.</li>
 </ul>
 <p>You can switch during a call. The call keeps its camera and shows the new source.</p>
+<h3 id="use-a-camera-of-this-pc">Use a camera of this PC</h3>
+<p>Choose a line that begins with <strong>Camera:</strong>. The first picture can take a few seconds.</p>
+<ul>
+<li><strong>The camera is on only while its picture is needed:</strong> while it is selected in the window for choosing a source, while an app uses DeskCam, or while a computer that you send to uses the picture. It goes off within 3 seconds after that.</li>
+<li>The camera is shown whole, with black bars if it has another shape. It is not mirrored, so text that you hold up can be read. <strong>Hide title bar</strong> does nothing to it.</li>
+<li>If you unplug it, the picture turns black and DeskCam tells you. Choose a source again, also after you plug it back in.</li>
+<li>If it gives no picture, the menu says why, and DeskCam tries again every 2 seconds. Most cameras can be used by one app at a time, so choose <strong>DeskCam</strong> in the call app, not the camera itself.</li>
+</ul>
 <h3 id="the-menu">The menu</h3>
 <p><span class="diagram" role="img" aria-label="A drawing of the menu on Windows. Its lines are in the table below. Resolution opens a choice of 1280 x 720 and 1920 x 1080. Send to opens a list of your other computers. Allowed machines opens a list to remove a machine from."><svg class="roomy" style="--full:594px" aria-hidden="true" viewBox="0 0 594 383" width="594" height="383">
 <rect x="2" y="2" width="296" height="379" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
@@ -145,14 +153,14 @@
 <text x="40" y="328" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
 <text x="40" y="360" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
 </svg></span></p>
-<p>This is a drawing. The grey line at the top names your own window or monitor.</p>
+<p>This is a drawing. The grey line at the top names your own window, monitor or camera.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr><th>Item</th><th>What it does</th></tr>
 </thead>
 <tbody>
-<tr><td>The grey line at the top</td><td>What is chosen now</td></tr>
-<tr><td><strong>Choose source...</strong></td><td>Picks another window or monitor</td></tr>
+<tr><td>The grey line at the top</td><td>What is chosen now, or why its camera gives no picture</td></tr>
+<tr><td><strong>Choose source...</strong></td><td>Picks another window, monitor or camera</td></tr>
 <tr><td><strong>Stop camera</strong> / <strong>Start camera</strong></td><td>Takes the camera away from Windows, or brings it back with the same source</td></tr>
 <tr><td><strong>Resolution</strong></td><td>1280 x 720 (the default) or 1920 x 1080</td></tr>
 <tr><td><strong>Hide title bar</strong></td><td>Leaves the title bar out of the picture: <a href="#hide-title-bar">see below</a></td></tr>
@@ -189,7 +197,7 @@
 </ul>
 <p>If something you need is cut off, turn <strong>Hide title bar</strong> off. The whole window is back at once.</p>
 <h3 id="when-it-captures">When it captures</h3>
-<p>DeskCam captures your window or monitor only while an app is using the camera, while the window for choosing a source is open, or while a computer that you send to is using the picture.</p>
+<p>DeskCam captures your window or monitor, or has your camera on, only while an app is using the camera DeskCam, while the window for choosing a source is open, or while a computer that you send to is using the picture.</p>
 <h2 id="on-the-mac">On the Mac</h2>
 <p><strong>This is not a camera.</strong> Call apps on the Mac do not list DeskCam. You use it to see the picture in a preview, to <a href="#between-your-computers">send it to your other computers</a>, and to <a href="#receive-on-the-mac">see what they send</a>.</p>
 <p>DeskCam is a camera icon in the menu bar. It has no icon in the Dock.</p>
@@ -382,7 +390,7 @@
 <h3 id="do-it">Do it</h3>
 <ol>
 <li><strong>On the computer that receives,</strong> turn on <strong>Receive from my machines</strong> in the DeskCam menu. The picture is black, and the menu says <em>Waiting for one of your machines</em>.</li>
-<li><strong>On the computer that sends,</strong> pick a window or monitor. On a Mac it can also be a camera.</li>
+<li><strong>On the computer that sends,</strong> pick a window, a monitor or a camera.</li>
 <li><strong>On the computer that sends,</strong> open <strong>Send to</strong> in the DeskCam menu and choose the other one. A computer that is offline is grey.</li>
 <li><strong>On the computer that receives,</strong> the first time only, DeskCam asks whether the other one may send its picture. Press <strong>Allow</strong>.</li>
 <li><strong>If a PC receives,</strong> choose the camera <strong>DeskCam</strong> in the call app, as always. On a Mac, look at the preview.</li>
@@ -443,6 +451,8 @@
 <tr><td>The call app does not list DeskCam</td><td>Open the DeskCam menu. If it says <strong>Start camera</strong>, the camera is off: choose it. Then reopen the camera menu of the call app, or restart the app.</td></tr>
 <tr><td><em>Windows could not start the DeskCam camera</em></td><td>Open <strong>Settings &gt; Privacy &amp; security &gt; Camera</strong>. Camera access and <strong>Let desktop apps access your camera</strong> must be on.</td></tr>
 <tr><td>The picture is black</td><td>Restore the window if it is minimised. If it was closed, choose another source. Windows also lets an app block capture of its windows, as some do for protected video.</td></tr>
+<tr><td><em>... gives no picture. Another app may be using it.</em></td><td>Close the other app that uses this camera, or choose <strong>DeskCam</strong> in it. The picture comes back by itself.</td></tr>
+<tr><td><em>Windows does not let DeskCam use the camera</em></td><td>Open <strong>Settings &gt; Privacy &amp; security &gt; Camera</strong> and turn on <strong>Let desktop apps access your camera</strong>.</td></tr>
 <tr><td>The call lost its camera after a change of resolution</td><td>Select DeskCam in the call app again.</td></tr>
 <tr><td>The call app cannot open the camera</td><td>Another app may be using it. Close that one and try again.</td></tr>
 <tr><td>DeskCam asks for the setup again</td><td>Its camera file has changed, normally after an update. Allow it.</td></tr>
@@ -470,7 +480,7 @@
 <li><strong>Call apps:</strong> the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.</li>
 <li><strong>Windows:</strong> a real monitor with a display scale other than 100 %, and two apps that open the camera at once.</li>
 <li><strong>Mac:</strong> a Retina monitor, more than one monitor, and any macOS other than 27.2.1.</li>
-<li><strong>A camera as the source on the Mac:</strong> a real camera, and macOS's real question for the permission. So far only made-up cameras in the tests.</li>
+<li><strong>A camera as the source, on Windows and on the Mac:</strong> a real camera, and what each system says when it does not allow it. So far only cameras made by the tests.</li>
 <li><strong>Between machines:</strong> Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.</li>
 </ul>
 <p>What was tested, and how, is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/verification.md">verification.md</a>. Every open point is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/unfinished.md">unfinished.md</a>.</p>

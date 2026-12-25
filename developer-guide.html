@@ -92,9 +92,10 @@ bun run build
 </thead>
 <tbody>
 <tr><td><code>bun run check</code></td><td>Builds, then runs the tests that need no setup and show nothing on screen</td><td>Nothing more</td></tr>
-<tr><td><code>bun run e2e</code></td><td>Builds, then drives the real app and reads the pictures it makes. Coloured windows open and close by themselves.</td><td>Windows: the setup, done once. Mac: Screen Recording for your terminal.</td></tr>
+<tr><td><code>bun run e2e</code></td><td>Builds, then drives the real app and reads the pictures it makes. Coloured windows open and close by themselves; on the Mac one of them fills the monitor for a few seconds.</td><td>Windows: the setup, done once. Mac: Screen Recording and Accessibility for your terminal.</td></tr>
 </tbody>
 </table></div>
+<p>No test opens a real camera. On Windows they use a virtual camera of the project's own, on the Mac made-up ones. If you change how a camera is opened or read, try it with a real one too.</p>
 <p>Run <code>check</code> before each commit. Run <code>e2e</code> too when you change capture, the camera, a menu or the connection.</p>
 <p>If you change <code>src/core</code>, also run <code>bun run linux:check</code> on a Mac with Docker. It runs the check for Linux in a container. There is no Linux app yet, but it will use that code. If you change <code>linux/src</code>, also run <code>bun run linux:e2e</code> there, with Lima. It tests the camera device in a virtual machine and deletes the machine.</p>
 <p>For work on the connection between machines:</p>
@@ -124,10 +125,10 @@ bun run build
 <p>This test copy listens only on <code>127.0.0.1</code> and takes the word of the test sender in place of Tailscale's. The normal DeskCam does neither.</p>
 <p>To see it send, start a second test copy beside it with <code>.\build\DeskCam.exe --test-copy --second</code>, choose a source there, and choose <em>test-receiver</em> under <strong>Send to</strong>. Each of the two can send to the other.</p>
 <h2 id="how-the-code-is-laid-out">How the code is laid out</h2>
-<p><span class="diagram" role="img" aria-label="The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, or decodes H.264 pictures from another computer. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open."><svg class="roomy" style="--full:880px" aria-hidden="true" viewBox="0 0 880 306" width="880" height="306">
+<p><span class="diagram" role="img" aria-label="The way of the picture on Windows. DeskCam.exe, in your session, captures a window or monitor, reads a camera of this PC, or decodes H.264 pictures from another computer. It scales them, adds black bars, makes NV12 and puts the newest picture in shared memory. deskcam_source.dll, in the Windows camera service, hands it out 30 times a second to the Windows virtual camera, which call apps open."><svg class="roomy" style="--full:880px" aria-hidden="true" viewBox="0 0 880 306" width="880" height="306">
 <rect x="2" y="48" width="178" height="58" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
-<text x="91" y="73" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Window or monitor</text>
-<text x="91" y="93" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">on this PC</text>
+<text x="91" y="73" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Window, monitor</text>
+<text x="91" y="93" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">or a camera of this PC</text>
 <rect x="2" y="116" width="178" height="58" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="91" y="141" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">H.264 pictures</text>
 <text x="91" y="161" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">from another computer</text>
@@ -164,8 +165,8 @@ bun run build
 <text x="164" y="277" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">open the camera</text>
 </svg><svg class="narrow" style="--full:320px" aria-hidden="true" viewBox="0 0 320 720" width="320" height="720">
 <rect x="2" y="2" width="152" height="60" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
-<text x="78" y="28" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Window</text>
-<text x="78" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">or a monitor</text>
+<text x="78" y="28" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Window, monitor</text>
+<text x="78" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">or a camera</text>
 <rect x="166" y="2" width="152" height="60" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="242" y="28" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">H.264 pictures</text>
 <text x="242" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">from another computer</text>
@@ -205,18 +206,19 @@ bun run build
 <tr><th>Folder</th><th>What is in it</th></tr>
 </thead>
 <tbody>
-<tr><td><code>src/app</code></td><td>The Windows app: tray menu (<code>main.cpp</code>), choosing a source (<code>picker.cpp</code>), capture, title bar, receiver and decoder, sender (<code>feed_sender.cpp</code>) and encoder, setup</td></tr>
+<tr><td><code>src/app</code></td><td>The Windows app: tray menu (<code>main.cpp</code>), choosing a source (<code>picker.cpp</code>), capture, the cameras of this PC (<code>camera.cpp</code>, <code>cameras.cpp</code>), title bar, receiver and decoder, sender (<code>feed_sender.cpp</code>) and encoder, setup</td></tr>
 <tr><td><code>src/core</code></td><td>Code without a user interface: geometry, cropping, the protocol reader, the identity check, and for Windows only the shared memory (<code>frame_channel.cpp</code>) and the search for a title bar (<code>title_strip.cpp</code>)</td></tr>
 <tr><td><code>src/source</code></td><td>The camera DLL</td></tr>
-<tr><td><code>mac/Sources/DeskCamApp</code></td><td>The Mac app: menu, Apple's picker, capture, preview</td></tr>
+<tr><td><code>mac/Sources/DeskCamApp</code></td><td>The Mac app: menu, Apple's picker, capture, the cameras of this Mac (<code>CameraMenu.swift</code>, <code>CameraCapture.swift</code>, <code>SystemCameras.swift</code>), preview</td></tr>
 <tr><td><code>mac/Sources/DeskCamCore</code></td><td>Mac code without a user interface: drawing, the 30 pictures a second, encoder, decoder, sender, receiver, Tailscale</td></tr>
 <tr><td><code>linux</code></td><td>What there is for Linux: the picture (<code>src/composer.cpp</code>) and the camera device (<code>src/loopback.cpp</code>), their tests, the build, and the container and virtual machine for it. No app yet: <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/linux-spec.md">the plan</a>.</td></tr>
 <tr><td><code>tests</code></td><td>Tests of the Windows app and <code>src/core</code>, and the protocol samples in <code>tests/protocol/samples</code></td></tr>
-<tr><td><code>mac/Tests</code></td><td>Mac tests, the test receiver and the end-to-end run</td></tr>
+<tr><td><code>mac/Tests</code></td><td>Mac tests, made-up cameras, the test receiver and the end-to-end run</td></tr>
 <tr><td><code>scripts</code></td><td>Build, measuring and the site</td></tr>
 <tr><td><code>docs</code></td><td><a href="https://github.com/princemanjee/DeskCam/blob/main/docs/spec.md">Spec</a>, <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/protocol.md">protocol</a>, <a href="https://github.com/princemanjee/DeskCam/tree/main/docs/adr">decisions</a>, <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/history.md">history</a> and these guides</td></tr>
 </tbody>
 </table></div>
+<p><strong>A camera as the source</strong> takes the same way as a window, so the DLL and the protocol know nothing about it. Which of a camera's formats is used, and when the camera is on, is in the <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/spec.md#a-camera-as-the-source">spec</a>; the reasons are in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/adr/0007-a-camera-as-a-source.md">ADR 7</a>.</p>
 <p><strong>To do something new with the picture on the Mac,</strong> write a <code>FrameSink</code> and add it to the feed. It is a small Swift protocol in <code>mac/Sources/DeskCamCore/FrameSink.swift</code>, and the preview and the sender both use it. A real Mac camera could be another. What that needs is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/adr/0002-mac-app-without-permissions.md">ADR 2</a>.</p>
 <p>Each large choice has a page with its reasons and what was turned down: <a href="https://github.com/princemanjee/DeskCam/tree/main/docs/adr">docs/adr</a>. Read the matching one before you change direction.</p>
 <h2 id="the-feed-protocol">The feed protocol</h2>
@@ -285,6 +287,7 @@ bun run build
 <tr><td>The whole Windows app without the Mac or the network</td><td>2. Hide title bar</td></tr>
 <tr><td>The Mac app without network code, for another use of the picture</td><td>4. The Mac app</td></tr>
 <tr><td>Only the protocol, to write either side anew</td><td>5. The protocol</td></tr>
+<tr><td>Both apps with a camera as the source</td><td>9. A camera as the source</td></tr>
 <tr><td>Everything as it is now</td><td>The newest commit on <code>main</code></td></tr>
 </tbody>
 </table></div>

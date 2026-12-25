@@ -5,8 +5,8 @@ svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well
 @media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
 </style>
 <rect x="2" y="2" width="152" height="60" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
-<text x="78" y="28" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Window</text>
-<text x="78" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">or a monitor</text>
+<text x="78" y="28" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Window, monitor</text>
+<text x="78" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">or a camera</text>
 <rect x="166" y="2" width="152" height="60" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="242" y="28" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">H.264 pictures</text>
 <text x="242" y="48" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">from another computer</text>
