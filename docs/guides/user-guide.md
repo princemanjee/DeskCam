@@ -230,7 +230,7 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 
   Your network will differ.
 - **Direct or relayed:** the menu says which one you have. Relayed is slower.
-- **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.
+- **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, a Mac sends the new picture coarse at first, and it gets sharp in a second or two. From a Windows PC it may stand still for a moment instead.
 - **When the connection is lost,** the last picture stays for about 6 seconds, then it is black. The computer that sends tries again until you stop it, and the picture comes back by itself.
 - **If DeskCam stops sending by itself,** the menu says why: *Not sending: ...*
 
