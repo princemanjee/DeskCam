@@ -346,6 +346,8 @@ Mac Studio, macOS 27.2.1. The merge of `origin/main` into `fleet/cmd/P1.SS2.SH1.
 
 The N12 failure is still open; see *Promises on the Mac, on 027f3a3* above.
 
+Then `replayd` (macOS's capture service) was restarted with `killall replayd`, as the owner approved, and macOS started it again at once (new process). `bun run e2e` was run again, 72 seconds: the same 168 checks pass and the same two N12 checks fail. The restart did not change the picker's behaviour.
+
 # The shared code on Linux: Try it results, 2026-12-25
 
 L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/core` and its tests, in an Ubuntu 26.04 container on the Mac Studio (compiler 15.2, Bun 1.5.0).
