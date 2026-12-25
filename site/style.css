@@ -283,6 +283,7 @@ pre code { padding: 0; background: none; overflow-wrap: normal; }
 .prose .scroll { container-type: inline-size; }
 .prose :is(th, td) { padding: .65rem 1rem; }
 .prose td :is(code, a) { overflow-wrap: anywhere; }
+.prose td:first-child code { white-space: nowrap; }
 /* Too narrow for its columns: each row is a block, with the head of the column beside each value. */
 @container (max-width: 34rem) {
   .prose :is(table, tbody, tr) { display: block; }

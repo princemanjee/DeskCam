@@ -155,6 +155,8 @@ test("the real site: every link inside it works, and nothing comes from elsewher
   cpSync(join(root, "site"), out, { recursive: true });
   expect(buildGuides(root, out)).toEqual([]);
   expect(checkLinks(out)).toEqual([]);
+  // "On this page" is beside each guide, so the Markdown's own list of headings is not in the text again.
+  for (const g of guides) expect(readFileSync(join(out, `${g.file}.html`), "utf8").split('<main class="prose glass" id="main">')[1]).not.toMatch(/<li>\s*(?:<p>)?<a href="#[^"]*">[^<]*<\/a>(?:<\/p>)?\s*<\/li>/);
   // The sizes written in the page are those of the files. A diagram has the size of its wide drawing.
   const index = readFileSync(join(root, "site", "index.html"), "utf8");
   const pictures = [...index.matchAll(/<img\b[^>]*\ssrc="([^"]+)" width="(\d+)" height="(\d+)"/g)];
@@ -188,6 +190,15 @@ test.skipIf(process.platform !== "darwin")("no table is wider than its box, on a
         for (const cell of table.querySelectorAll("th, td"))
           if (cell.getClientRects().length && (cell.getBoundingClientRect().right > edge || cell.scrollWidth > cell.clientWidth + 1))
             out.push(name + ": cut off: " + cell.textContent.slice(0, 40));
+        // A short name such as "linux" must not be broken in two. Each word of it is on one line.
+        for (const code of table.querySelectorAll("td:first-child code")) {
+          const text = code.firstChild, range = document.createRange();
+          for (const word of text.data.matchAll(/[^ ]+/g)) {
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push(name + ": broken: " + word[0]);
+          }
+        }
       }
       return JSON.stringify({ tables: tables.length, out });
     })`);
