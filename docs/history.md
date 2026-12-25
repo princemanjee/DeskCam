@@ -17,7 +17,7 @@ Everything was built on 23 and 24 December 2026, by agents, one for each Task. T
 | [1. A window or monitor as a camera](#1-a-window-or-monitor-as-a-camera-on-windows) | T1 | `9bd2d52` (only a README) | `c4171f9` |
 | [2. Hide title bar](#2-hide-title-bar-on-windows) | T2 | `c4171f9` | `ed688e8` |
 | [3. Repository and site](#3-repository-and-site) | T4 | `2966629` | `14a24f8` |
-| [4. The Mac app](#4-the-mac-app) | T3, T5 | `8a0d48e` | `6aab245` |
+| [4. The Mac app](#4-the-mac-app) | T3, T5 | `8a0d48e` | `477c00f` |
 | [5. The protocol](#5-the-protocol-between-machines) | T6 | `2f09694` | `37fb7b8` |
 | [6. The Mac sends](#6-the-mac-sends) | T8 | `b81d8cc` | `3d0ae04` |
 | [7. The PC receives](#7-the-pc-receives) | T7 | `4c018eb` | `ba6e5c8` |
@@ -41,7 +41,7 @@ There are no packages to install.
 | | Windows 11 | Mac |
 | --- | --- | --- |
 | Needs | [Bun](https://bun.sh), Visual Studio 2022 or its Build Tools with the C++ x64 tools and a Windows 11 SDK | Bun, Apple's command line tools |
-| Works from | `c4171f9` | `6aab245`. Before that `bun run build` asks for Visual Studio. |
+| Works from | `c4171f9` | `477c00f`. Before that `bun run build` asks for Visual Studio. |
 | Makes | `build\DeskCam.exe` and `build\deskcam_source.dll` | `build/DeskCam.app` |
 | Then | Start it. It asks once for an administrator, to register the DLL. | Start it. macOS asks for nothing. |
 
@@ -60,7 +60,7 @@ There are no packages to install.
 
 The sources of the DLL have not changed since `69cd072`, so going from one of these commits to another should not ask for the setup again.
 
-**Checked for this page, on 2026-12-24:** on a Mac (macOS 27.2.1, Swift 6.4.2, Bun 1.5.0), `bun run build` works at each commit "just after" from `6aab245` on, and `bun run check` passes at `6aab245`. The Windows side was not built again; its results are those of the Tasks.
+**Checked for this page, on 2026-12-24:** on a Mac (macOS 27.2.1, Swift 6.4.2, Bun 1.5.0), `bun run build` works at each commit "just after" from `477c00f` on, and `bun run check` passes at `477c00f`. The Windows side was not built again; its results are those of the Tasks.
 
 ## 1. A window or monitor as a camera, on Windows
 
@@ -110,13 +110,13 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Built:** a private repository on GitHub (by the First Mate, no commit), a page in `site/`, and a script that lists what it would send and only pushes it with `--yes`.
 
-**Why this way:** the Task allowed no GitHub Actions, so the site is built here and pushed as a branch. The page claims only what verification.md shows. The scripts were named `pages:build` and `pages:publish`, and became `site:build` and `site:publish` in Task T6 (`68edb8b`), because FleetCommand asks to publish whenever it finds a `pages:publish` script.
+**Why this way:** the Task allowed no GitHub Actions, so the site is built here and pushed as a branch. The page claims only what verification.md shows. The scripts were named `pages:build` and `pages:publish`, and became `site:build` and `site:publish` in Task T6 (`9c338fe`), because FleetCommand asks to publish whenever it finds a `pages:publish` script.
 
 **Turned down:** a public repository, and keeping the code on one PC without a backup. Publishing: closed twice as "private for now".
 
 **Main files:** `site/index.html`, `scripts/pages.ts`, `scripts/pages.test.ts`, `docs/pages.md`
 
-**Commits:** `4af2dbc`, merge `14a24f8`. Later, in T6: `68edb8b`, `4c69a5c`.
+**Commits:** `0a61d3f`, merge `14a24f8`. Later, in T6: `9c338fe`, `4034015`.
 
 **Proven:** 7 tests against a repository on disk. The list was looked at and nothing was sent.
 
@@ -137,19 +137,19 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 **Turned down:**
 - *Feeding the OBS camera that was installed.* The design advised it as the free way. The owner did not want OBS.
 - *A camera named DeskCam.* It needs Apple's membership, 99 USD a year. The owner chose the free parts first.
-- *Measuring the title bar through Accessibility.* It was built (`828d6fc`) and replaced (`3c00112`), because it is a second, far-reaching permission.
+- *Measuring the title bar through Accessibility.* It was built (`317f7ff`) and replaced (`e73382f`), because it is a second, far-reaching permission.
 - *A certificate of our own.* Not needed, as macOS asked for no permission.
 - *Turning off System Integrity Protection.* It weakens the whole Mac.
 
 **Main files:** `mac/Sources/DeskCamApp/AppDelegate.swift`, `mac/Sources/DeskCamApp/Engine.swift`, `mac/Sources/DeskCamApp/ScreenCapture.swift`, `mac/Sources/DeskCamApp/WindowWatcher.swift`, `mac/Sources/DeskCamCore/FrameFeed.swift`, `mac/Sources/DeskCamCore/FrameSink.swift`, `mac/Sources/DeskCamCore/Composer.swift`, `scripts/build-mac.ts`
 
-**Commits:** `9e0fd2e`, `828d6fc`, `3c00112`, `7b619c3`, merge `6aab245`.
+**Commits:** `0b55daf`, `317f7ff`, `e73382f`, `51bc1d5`, merge `477c00f`.
 
 **Proven:** 21 tests, the end-to-end run, and all steps by hand in the real app. By hand it was found that *Choose* opened the wrong panel while a window was shown; the capture now pauses for the picker.
 
 **Known limits:** Claude and Antigravity keep 12 to 16 points of their bar. A window without the three buttons keeps its bar. A Retina monitor, a second monitor and older versions of macOS were not tried.
 
-**Fork here** (`6aab245`) to add a camera extension or another use of the picture: write a `FrameSink`. This is the Mac app without any network code.
+**Fork here** (`477c00f`) to add a camera extension or another use of the picture: write a `FrameSink`. This is the Mac app without any network code.
 
 ## 5. The protocol between machines
 
@@ -163,7 +163,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Main files:** `docs/protocol.md`, `tests/protocol/generate.ts`, `tests/protocol/read.ts`, `tests/protocol/identity.ts`, `tests/protocol/protocol.test.ts`
 
-**Commits:** `3a18355`, `01eff4e`, merge `37fb7b8`. The Task also renamed the site scripts (`68edb8b`) and gave their tests more time (`4c69a5c`).
+**Commits:** `be56d0c`, `4f8c0f6`, merge `37fb7b8`. The Task also renamed the site scripts (`9c338fe`) and gave their tests more time (`4034015`).
 
 **Proven:** the test reads all samples, and one changed bit in any of the 162 files makes it fail. The H.264 rules were held against real streams of four encoders on Windows.
 
@@ -183,7 +183,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Main files:** `mac/Sources/DeskCamCore/FeedSender.swift`, `mac/Sources/DeskCamCore/FeedLink.swift`, `mac/Sources/DeskCamCore/H264Encoder.swift`, `mac/Sources/DeskCamCore/Tailnet.swift`, `mac/Sources/DeskCamApp/SendMenu.swift`, `mac/Tests/TestReceiver/TestReceiver.swift`
 
-**Commits:** `56c688b`, `9d87719`, `9778ae8`, `64e3b4e`, `447b89b`, merges `2b44ee0` and `3d0ae04`.
+**Commits:** `8281151`, `fbad3fe`, `3e70f29`, `274c9d9`, `6e6e344`, merges `2b44ee0` and `3d0ae04`.
 
 **Proven:** 51 Swift tests, 27 end-to-end checks about sending, and by hand to a test receiver on the same Mac. Not yet to a second computer.
 
@@ -203,7 +203,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Main files:** `src/app/receiver.cpp`, `src/app/h264_decoder.cpp`, `src/app/tailscale.cpp`, `src/app/machines.cpp`, `src/app/question.cpp`, `src/core/feed_protocol.cpp`, `src/core/identity.cpp`, `tests/sender.cpp`, `tests/receiver_tests.cpp`
 
-**Commits:** `fc08384`, `b55db89`, `52952bf`, `be9a06b`, `a3c6c61`, `a642a68`, merge `ba6e5c8`. `be9a06b` is a merge that also has work of its own: the replaced connection and `try:receive`.
+**Commits:** `adcef5a`, `a667a60`, `f9df506`, `7c90cea`, `121fdf5`, `8575c2b`, merge `ba6e5c8`. `7c90cea` is a merge that also has work of its own: the replaced connection and `try:receive`.
 
 **Proven:** all 41 bad samples refused, the real app tested with the test sender, then the real Mac: 30.0 pictures a second for a minute, the first one 0.2 s after *Allow*.
 
@@ -226,7 +226,7 @@ The sources of the DLL have not changed since `69cd072`, so going from one of th
 
 **Main files:** `mac/Sources/DeskCamCore/BitRate.swift`, `mac/Sources/DeskCamCore/FeedSender.swift`, `mac/Tests/TestReceiver/Detour.swift`, `mac/Tests/e2e/busy.swift`, `scripts/measure.ts`, `tests/meter.cpp`
 
-**Commits:** T9: `c0e6663`, `889ac74`, `07b47c8`, `a8d3328`, merges `30ef331` and `9be2dd8`. T10: `1e3a152`, `5e286b5`, `9937c92`, merges `b2c4e43`, `48fb3a1`, `f03b8b7` and `78ed455`.
+**Commits:** T9: `7472bde`, `2f1785e`, `7be5558`, `78613f5`, merges `3f08586` and `9be2dd8`. T10: `9d31a4c`, `bffa60f`, `8110e83`, merges `b2c4e43`, `48fb3a1`, `f03b8b7` and `78ed455`.
 
 **Proven:** between the two real machines, 51 ms at 1280x720 and 56 ms at 1920x1080 from window to camera, with 29.7 and 29.4 new pictures a second. After a break of ten seconds the picture came back within 0.3 s of the network.
 

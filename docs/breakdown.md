@@ -42,7 +42,7 @@ All ten Tasks are done.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| T4.W1 | The page, the script that builds and publishes it, its tests, `docs/pages.md` | `4af2dbc` |
+| T4.W1 | The page, the script that builds and publishes it, its tests, `docs/pages.md` | `0a61d3f` |
 
 T6.W3 and T6.W4 below also belong to this feature.
 
@@ -54,14 +54,14 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 **Sprint: the local app**
 
-**T5. DeskCam for Mac, local app.** Merge `6aab245`.
+**T5. DeskCam for Mac, local app.** Merge `477c00f`.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| T5.W1 | Frame geometry, drawing, 30 frames a second, tested | `9e0fd2e` |
-| T5.W2 | Menu bar app, picker, capture, title bar, preview, build script, the end-to-end test | `828d6fc` |
-| T5.W3 | The title bar from macOS's sharing button, so no Accessibility permission | `3c00112` |
-| T5.W4 | Capture pauses while picking; README, spec, ADR 2, Try it results | `7b619c3` |
+| T5.W1 | Frame geometry, drawing, 30 frames a second, tested | `0b55daf` |
+| T5.W2 | Menu bar app, picker, capture, title bar, preview, build script, the end-to-end test | `317f7ff` |
+| T5.W3 | The title bar from macOS's sharing button, so no Accessibility permission | `e73382f` |
+| T5.W4 | Capture pauses while picking; README, spec, ADR 2, Try it results | `51bc1d5` |
 
 ### Feature 5: the protocol between machines
 
@@ -71,10 +71,10 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| T6.W1 | `docs/protocol.md`, the samples, their generator and test; README and site say that the camera was seen in a call app | `3a18355` |
-| T6.W2 | What a renamed Tailscale field would do; Try it results | `01eff4e` |
-| T6.W3 | `pages:build` and `pages:publish` become `site:build` and `site:publish` | `68edb8b` |
-| T6.W4 | More time for the tests of the site | `4c69a5c` |
+| T6.W1 | `docs/protocol.md`, the samples, their generator and test; README and site say that the camera was seen in a call app | `be56d0c` |
+| T6.W2 | What a renamed Tailscale field would do; Try it results | `4f8c0f6` |
+| T6.W3 | `pages:build` and `pages:publish` become `site:build` and `site:publish` | `9c338fe` |
+| T6.W4 | More time for the tests of the site | `4034015` |
 
 ### Feature 6: the Mac sends
 
@@ -84,11 +84,11 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| T8.W1 | Reads and writes the messages, checked against the samples | `56c688b` |
-| T8.W2 | The sender, its connection, encoder and identity check, and a test receiver | `9d87719` |
-| T8.W3 | *Send to* and *Stop sending* in the menu, their end-to-end test, `try:send` | `9778ae8` |
-| T8.W4 | README, spec and protocol; the end-to-end parts run one after the other | `64e3b4e` |
-| T8.W5 | Try it results | `447b89b` |
+| T8.W1 | Reads and writes the messages, checked against the samples | `8281151` |
+| T8.W2 | The sender, its connection, encoder and identity check, and a test receiver | `fbad3fe` |
+| T8.W3 | *Send to* and *Stop sending* in the menu, their end-to-end test, `try:send` | `3e70f29` |
+| T8.W4 | README, spec and protocol; the end-to-end parts run one after the other | `274c9d9` |
+| T8.W5 | Try it results | `6e6e344` |
 
 ### Feature 7: the PC receives
 
@@ -98,12 +98,12 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| T7.W1 | Reads and checks the messages; judges who is at the other end | `fc08384` |
-| T7.W2 | Listener, approval, decoder, tray switch, the test sender | `b55db89` |
-| T7.W3 | End-to-end tests in the real app; a source picked while receiving keeps the camera; docs | `52952bf` |
-| T7.W4 | A machine replaces its own old connection; `try:receive` for the real Mac. In a merge of `main`. | `be9a06b` |
-| T7.W5 | `try:receive` stays until the test copy quits | `a3c6c61` |
-| T7.W6 | Try it results with the real Mac, and one picture | `a642a68` |
+| T7.W1 | Reads and checks the messages; judges who is at the other end | `adcef5a` |
+| T7.W2 | Listener, approval, decoder, tray switch, the test sender | `a667a60` |
+| T7.W3 | End-to-end tests in the real app; a source picked while receiving keeps the camera; docs | `f9df506` |
+| T7.W4 | A machine replaces its own old connection; `try:receive` for the real Mac. In a merge of `main`. | `7c90cea` |
+| T7.W5 | `try:receive` stays until the test copy quits | `121fdf5` |
+| T7.W6 | Try it results with the real Mac, and one picture | `8575c2b` |
 
 ### Feature 8: the real link
 
@@ -113,10 +113,10 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| T9.W1 | The end-to-end test looks for a title bar in every received picture; windows without buttons documented | `c0e6663` |
-| T9.W2 | A late tick no longer crashes the sender tests | `889ac74` |
-| T9.W3 | Try it results of both runs | `07b47c8` |
-| T9.W4 | Where the gap was | `a8d3328` |
+| T9.W1 | The end-to-end test looks for a title bar in every received picture; windows without buttons documented | `7472bde` |
+| T9.W2 | A late tick no longer crashes the sender tests | `2f1785e` |
+| T9.W3 | Try it results of both runs | `7be5558` |
+| T9.W4 | Where the gap was | `78613f5` |
 
 **Sprint: rough edges**
 
@@ -124,9 +124,9 @@ T6.W3 and T6.W4 below also belong to this feature.
 
 | Item | Work | Commit |
 | --- | --- | --- |
-| T10.W1 | `bun run measure`: a busy window, a meter on the PC, a detour that is slow or broken | `1e3a152` |
-| T10.W2 | A bit rate that follows the link, no gap at the start, no picture of before a pause | `5e286b5` |
-| T10.W3 | Results with a busy picture, and how to measure | `9937c92` |
+| T10.W1 | `bun run measure`: a busy window, a meter on the PC, a detour that is slow or broken | `9d31a4c` |
+| T10.W2 | A bit rate that follows the link, no gap at the start, no picture of before a pause | `bffa60f` |
+| T10.W3 | Results with a busy picture, and how to measure | `8110e83` |
 
 ## Tags to fork from
 
@@ -137,7 +137,7 @@ Proposals only; none was created. Each is the first commit on `main` with the wh
 | `f1-windows-camera` | `c4171f9` | A window or monitor as a camera on Windows, whole windows, no network |
 | `f2-hide-title-bar` | `ed688e8` | The same without title bars: the whole Windows app before the site, the Mac and the network |
 | `f3-site` | `14a24f8` | The same with the page and its publish script |
-| `f4-mac-app` | `6aab245` | And the Mac app with its preview, no network |
+| `f4-mac-app` | `477c00f` | And the Mac app with its preview, no network |
 | `f5-protocol` | `37fb7b8` | And the written protocol with its samples, used by no app yet |
 | `f6-mac-sends` | `3d0ae04` | And a Mac that sends; nothing on Windows receives |
 | `f7-pc-receives` | `ba6e5c8` | And a PC that receives: the whole path from Mac to PC |
@@ -155,9 +155,9 @@ Up to `def6038` there are 105: 35 with work, 13 merges and 57 that only touch th
 
 | Merges | What |
 | --- | --- |
-| `14a24f8`, `6aab245`, `37fb7b8`, `3d0ae04`, `ba6e5c8`, `9be2dd8`, `78ed455` | T4, T5, T6, T8, T7, T9 and T10 into `main`, in this order |
-| `be9a06b` | `main` into T7, with work of its own (T7.W4) |
-| `2b44ee0`, `30ef331`, `48fb3a1`, `f03b8b7` | `main` into T8, T9, T10 and T10 again |
+| `14a24f8`, `477c00f`, `37fb7b8`, `3d0ae04`, `ba6e5c8`, `9be2dd8`, `78ed455` | T4, T5, T6, T8, T7, T9 and T10 into `main`, in this order |
+| `7c90cea` | `main` into T7, with work of its own (T7.W4) |
+| `2b44ee0`, `3f08586`, `48fb3a1`, `f03b8b7` | `main` into T8, T9, T10 and T10 again |
 | `b2c4e43` | T9 into T10 |
 
 **Plan only:** these change nothing outside `.fleet-plan` and `.fleet-decisions`.
