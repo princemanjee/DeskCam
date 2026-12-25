@@ -160,7 +160,10 @@ private:
 
 App::App(const Instance& instance, Engine::OpenCamera open)
     : settings_(QStringLiteral("DeskCam"), QLatin1String(instance.settings)),
-      size_(settings_.value(kHeight).toUInt() == k1080p.height ? k1080p : k720p)
+      size_(settings_.value(kHeight).toUInt() == k1080p.height ? k1080p : k720p),
+      // On a connection of its own. The portal takes the name of an app only before anything else is asked, and Qt has
+      // asked on its own one already. The dialog would then say "An app wants to share your screen".
+      source_(QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("DeskCam")))
 {
     LoadResources();
     engine_ = std::make_unique<Engine>(std::move(open), [this] { return source_.Newest(); }, size_, [this] {

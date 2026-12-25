@@ -1,8 +1,14 @@
 #!/bin/bash
-# session.sh <program> [argument...]
-# Starts GNOME without a screen, with one monitor of 1920x1080 that nobody sees, and runs a program in it. Only for the
-# virtual machine of `bun run linux:e2e`: it changes settings of the user, and leaves the desktop running.
+# session.sh [--tray] <program> [argument...]
+# Starts GNOME without a screen, with one monitor of 1920x1080 that nobody sees, and runs a program in it. GNOME has no
+# tray of its own; with --tray it has the one of Ubuntu's desktop. Only for the virtual machine of `bun run linux:e2e`:
+# it changes settings of the user, and leaves the desktop running.
 set -e
+extensions='[]'
+if [ "$1" = --tray ]; then
+  extensions="['ubuntu-appindicators@ubuntu.com']"
+  shift
+fi
 
 # The portal starts only in a graphical session, which nobody logged in to here.
 units=~/.config/systemd/user
@@ -19,6 +25,7 @@ systemctl --user set-environment WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_CURRENT_DE
 systemctl --user start pipewire.service wireplumber.service
 gsettings set org.gnome.desktop.interface toolkit-accessibility true # For dialog.js.
 gsettings set org.gnome.desktop.session idle-delay 0
+gsettings set org.gnome.shell enabled-extensions "$extensions"
 
 overview() { # get, or set '<false>'
   method=$1

@@ -79,7 +79,11 @@ target_link_libraries(app_tests PRIVATE app made_up_desktop)
 target_compile_definitions(app_tests PRIVATE "DESKCAM_ABOUT=\"${root}/docs/about.md\"" "DESKCAM=\"$<TARGET_FILE:deskcam>\"")
 add_dependencies(app_tests deskcam)
 
-# These need the camera device, and the last one GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
+# These need the camera device, and the first two GNOME, so `bun run linux:e2e` runs them, in a virtual machine.
+add_executable(desktop_tests tests/desktop_tests.cpp)
+target_link_libraries(desktop_tests PRIVATE camera Qt6::Core Qt6::DBus)
+add_dependencies(desktop_tests deskcam)
+
 add_executable(gnome_tests tests/gnome_tests.cpp)
 target_link_libraries(gnome_tests PRIVATE camera screen)
 
