@@ -348,6 +348,8 @@ The N12 failure is still open; see *Promises on the Mac, on 027f3a3* above.
 
 Then `replayd` (macOS's capture service) was restarted with `killall replayd`, as the owner approved, and macOS started it again at once (new process). `bun run e2e` was run again, 72 seconds: the same 168 checks pass and the same two N12 checks fail. The restart did not change the picker's behaviour.
 
+On 2026-12-25 `replayd` was restarted a second time, as the owner's decision D2 approved (the first restart had already replaced pid 87835 with 76226; the second replaced 76226 with 79196). `bun run e2e`, 85 seconds: again 168 checks pass and the same two N12 checks fail.
+
 # The shared code on Linux: Try it results, 2026-12-25
 
 L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/core` and its tests, in an Ubuntu 26.04 container on the Mac Studio (compiler 15.2, Bun 1.5.0).
