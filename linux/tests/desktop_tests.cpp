@@ -4,7 +4,8 @@
 // The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
 // `webcam` (as `tray`, with an installed camera), `copies` (two cameras, for DeskCam and its test copy), `receive` (the
 // same with the tray, and with a system that only pretends to sleep), `send` (the two test copies, with the tray),
-// `missing` (no camera module) or `installed` (the package, with the tray). `x11` is another desktop: inside of x11.sh, with our own list.
+// `missing` (no camera module), `installed` (the package, with the tray) or `calls` (the same, seen by browsers and a call
+// app). `x11` is another desktop: inside of x11.sh, with our own list.
 #include "../../tests/check.h"
 #include "call_app.h"
 #include "desktop.h"
@@ -845,6 +846,25 @@ TEST(installed_starts_from_the_list_of_apps_and_shows_a_window)
     CHECK(Within(3s, [] { return Running() == 0; }));
 }
 
+// A window that was picked, seen at the other end of a call: by the two browsers, as Ubuntu installs them, and by a call
+// app that opens the camera itself.
+void Call(const QStringList& command, const QString& colour = QStringLiteral("32,160,64"))
+{
+    TestWindow window({ 640, 360 });
+    window.Tell(QStringLiteral("colour #20a040"));
+    Ready deskcam;
+    PickWindow();
+    QProcess call;
+    call.setProcessChannelMode(QProcess::ForwardedChannels);
+    call.start(folder + QStringLiteral("/../call/") + command[0], command.mid(1) + QStringList{ colour });
+    CHECK(Within(120s, [&] { return call.state() == QProcess::NotRunning; }));
+    CHECK_EQ(call.exitCode(), 0);
+    CHECK(deskcam.Runs());
+}
+TEST(calls_in_one_browser) { Call({ QStringLiteral("call.py"), QStringLiteral("firefox") }); }
+TEST(calls_in_the_other_browser) { Call({ QStringLiteral("call.py"), QStringLiteral("chromium") }); }
+TEST(calls_in_a_call_app) { Call({ QStringLiteral("sip.py") }); }
+
 // A real program that draws its own bar, which is red, and its own shadow.
 TEST(x11_a_bar_that_the_app_draws_stays_without_the_shadow)
 {
@@ -866,7 +886,7 @@ int main(int argc, char** argv)
     folder = QString::fromLocal8Bit(argv[1]);
     program = QString::fromLocal8Bit(argv[2]);
     const std::string way = argv[3];
-    tray = way == "tray" || way == "webcam" || way == "receive" || way == "send" || way == "installed";
+    tray = way == "tray" || way == "webcam" || way == "receive" || way == "send" || way == "installed" || way == "calls";
     // A fourth word is a part of a name, to run some of them.
     if (argc > 4) return check::RunAll(argv[4]);
     const int both = way == "tray" || way == "alone" ? check::RunAll("both_") : 0;

@@ -28,7 +28,8 @@ echo 'context.properties = { module.rt = false }' > "$pipewire/deskcam-portal.co
 printf '%s\n' '[Service]' 'Environment=PIPEWIRE_CONFIG_NAME=deskcam-portal.conf' \
   > "$units/xdg-desktop-portal.service.d/deskcam-test.conf"
 
-export WAYLAND_DISPLAY=deskcam-test XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland GSK_RENDERER=cairo
+# A name as real desktops have it: the sandbox of a browser lets it use no other.
+export WAYLAND_DISPLAY=wayland-60 XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland GSK_RENDERER=cairo
 systemctl --user daemon-reload
 systemctl --user set-environment WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland \
   GSK_RENDERER=cairo

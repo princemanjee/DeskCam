@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- A call as web pages make it: the camera named DeskCam goes through one end of a connection and comes out of the
+     other, encoded and decoded by the browser. What the other end shows is read there and told to call.py. -->
+<title>DeskCam test call</title>
+<video id="other" autoplay muted playsinline style="width: 640px; height: 360px; background: #444"></video>
+<script type="module">
+const tell = what => fetch("/result", { method: "POST", body: JSON.stringify(what) });
+const step = what => fetch("/step", { method: "POST", body: JSON.stringify({ step: what }) });
+try {
+  step("asks for a camera");
+  // Pages learn the names of cameras only once one may be used.
+  const first = await navigator.mediaDevices.getUserMedia({ video: true });
+  // And one of the browsers tells the list only to a page that has the focus.
+  if (!document.hasFocus()) {
+    step("needs the focus");
+    await new Promise(resolve => addEventListener("focus", resolve, { once: true }));
+  }
+  step("has one");
+  const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  const names = cameras.map(c => c.label);
+  const ours = cameras.find(c => /^DeskCam( \(|$)/.test(c.label));
+  if (!ours) throw new Error(`the browser lists ${JSON.stringify(names)}`);
+  first.getTracks().forEach(track => track.stop());
+  const camera = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: ours.deviceId }, width: 1280, height: 720 } });
+
+  step("has DeskCam");
+  const here = new RTCPeerConnection(), there = new RTCPeerConnection();
+  here.onicecandidate = e => there.addIceCandidate(e.candidate);
+  there.onicecandidate = e => here.addIceCandidate(e.candidate);
+  const other = document.getElementById("other");
+  there.ontrack = e => { other.srcObject = e.streams[0]; };
+  camera.getTracks().forEach(track => here.addTrack(track, camera));
+  await here.setLocalDescription(await here.createOffer());
+  await there.setRemoteDescription(here.localDescription);
+  await there.setLocalDescription(await there.createAnswer());
+  await here.setRemoteDescription(there.localDescription);
+
+  step("calls");
+  await new Promise((resolve, reject) => { other.onplaying = resolve; setTimeout(() => reject(new Error("the other end shows nothing")), 20000); });
+  await new Promise(resolve => setTimeout(resolve, 3000)); // A call begins small and coarse.
+  let pictures = 0;
+  const count = () => { pictures++; other.requestVideoFrameCallback(count); };
+  other.requestVideoFrameCallback(count);
+  const start = performance.now();
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  const perSecond = pictures / ((performance.now() - start) / 1000);
+
+  const canvas = new OffscreenCanvas(other.videoWidth, other.videoHeight), context = canvas.getContext("2d");
+  context.drawImage(other, 0, 0);
+  const at = (x, y) => [...context.getImageData(canvas.width * x | 0, canvas.height * y | 0, 1, 1).data.slice(0, 3)];
+  const { width, height } = camera.getVideoTracks()[0].getSettings();
+  await tell({ names, camera: `${width}x${height}`, call: `${other.videoWidth}x${other.videoHeight}`, perSecond, middle: at(0.5, 0.5), corner: at(0.01, 0.98) });
+} catch (error) {
+  await tell({ error: `${error}` });
+}
+</script>
