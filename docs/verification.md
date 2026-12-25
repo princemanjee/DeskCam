@@ -311,12 +311,12 @@ To try it with a real camera: `bun run build`, open `build/DeskCam.app`, **Choos
 
 Windows 11 build 26300. **No real camera was opened.** This PC has some, but they are the owner's, and the Task says not to open them. The installed camera in the tests is one of the project's own: a virtual camera from the same DLL as DeskCam's, with another name. Windows lists it, opens it and refuses a second app as with any other. Everything ran with the test copy; the owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
 
-RESULTS
+`bun run check`: 127 C++ tests and 104 others pass, 12 of the C++ ones about when a camera goes on and off and 11 about its format and name. `bun run e2e`: 10 capture tests and 24 others pass, 5 of them about cameras. After merging `main`, `check`, the capture tests and the 5 camera tests were run again.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
 | 1. Pick a camera: the preview, then the camera DeskCam, show it | Pass, with the test camera | `e2e`: four colours, each in its own corner, so a mirrored or turned picture would be seen. A 640x480 camera is whole, with black bars, in both sizes. Pictures of the picker were looked at. |
-| 2. Change to a window and back while an app reads the picture | Pass, with the test camera | `e2e`: the same open stream showed the window after 94 ms and the camera again after 47 ms. |
+| 2. Change to a window and back while an app reads the picture | Pass, with the test camera | `e2e`: the same open stream went on. The window was in the first picture read after it was chosen, and the camera again within 50 ms. The test camera went off in between. |
 | 3. Take the camera away | Pass, with the test camera | `e2e`: black, *The camera was unplugged* accepted by Windows as a notification, and the menu says *No source*. Plugged in again, it stays black until it is chosen. |
 | 4. DeskCam itself is not in the list | Pass | `e2e`: with the test copy's camera there. The rule for the names has a unit test. |
 | 5. Its light goes out when nothing uses the picture | Pass, by whether anybody takes the test camera's pictures | `e2e`: off while it is only listed, after the picker closes, while DeskCam's camera is not read, and 2.6 s after an app stopped reading. |
