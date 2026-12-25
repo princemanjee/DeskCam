@@ -4,9 +4,9 @@
 //   bun run site:publish             build, then list what would be sent; sends nothing
 //   bun run site:publish --yes       build, then push those files to the gh-pages branch of origin
 // Publishing does not turn Pages on. A published Pages site can be read by anyone.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { buildGuides, checkLinks } from "./guides.ts";
+import { buildGuides, checkLinks, inlineDiagrams } from "./guides.ts";
 
 const root = resolve(import.meta.dir, "..");
 const site = join(root, "site");
@@ -26,6 +26,8 @@ function build(): string[] {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(site, out, { recursive: true });
+  const index = join(out, "index.html");
+  writeFileSync(index, inlineDiagrams(readFileSync(index, "utf8"), root));
   const problems = [...buildGuides(root, out), ...checkLinks(out)];
   if (problems.length > 0) {
     console.error(`The site was not built:\n${problems.map((p) => `  ${p}`).join("\n")}`);

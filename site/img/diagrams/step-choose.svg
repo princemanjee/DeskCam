@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" width="280" height="150">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<rect x="2" y="2" width="276" height="146" rx="14" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="20" y="33" text-anchor="start" style="font:400 15px var(--text);fill:var(--quiet)">Camera</text>
+<rect x="12" y="48" width="256" height="42" rx="10" style="fill:var(--orange)"/>
+<path d="M25 69l5 6l10 -12" style="fill:none;stroke:var(--on-orange);stroke-width:2.75;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="52" y="75" text-anchor="start" style="font:700 17px var(--text);fill:var(--on-orange)">DeskCam</text>
+<rect x="52" y="107" width="116" height="7" rx="3.5" style="fill:var(--rule)"/>
+<rect x="52" y="129" width="82" height="7" rx="3.5" style="fill:var(--rule)"/>
+</svg>

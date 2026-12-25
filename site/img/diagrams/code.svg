@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 306" width="880" height="306">
+<style>
+svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
+  --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
+@media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
+</style>
+<rect x="2" y="48" width="178" height="58" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="91" y="73" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Window or monitor</text>
+<text x="91" y="93" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">on this PC</text>
+<rect x="2" y="116" width="178" height="58" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="91" y="141" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">H.264 pictures</text>
+<text x="91" y="161" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">from your Mac</text>
+<path d="M186 77H204V145H186" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M204 111L224 111M224 111L217.4 115.5M224 111L217.4 106.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="228" y="4" width="652" height="176" rx="18" style="fill:var(--well)"/>
+<text x="244" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">DeskCam.exe, in your session</text>
+<rect x="246" y="70" width="188" height="82" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="340" y="107" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Capture, or decode</text>
+<text x="340" y="127" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">whichever it is</text>
+<path d="M440 111L462 111M462 111L455.4 115.5M462 111L455.4 106.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="468" y="70" width="180" height="82" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="558" y="107" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Scale</text>
+<text x="558" y="127" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">black bars, NV12</text>
+<path d="M654 111L676 111M676 111L669.4 115.5M676 111L669.4 106.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="682" y="70" width="180" height="82" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="772" y="107" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Shared memory</text>
+<text x="772" y="127" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">the newest picture</text>
+<path d="M772 158L772 226M772 226L767.5 219.4M772 226L776.5 219.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="560" y="192" width="320" height="112" rx="18" style="fill:var(--well)"/>
+<text x="576" y="220" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">deskcam_source.dll</text>
+<rect x="682" y="232" width="180" height="58" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="772" y="257" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Hands it out</text>
+<text x="772" y="277" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">30 a second</text>
+<text x="576" y="262" text-anchor="start" style="font:400 14px var(--text);fill:var(--quiet)">in the Windows</text>
+<text x="576" y="280" text-anchor="start" style="font:400 14px var(--text);fill:var(--quiet)">camera service</text>
+<path d="M554 261L510 261M510 261L516.6 256.5M510 261L516.6 265.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="300" y="232" width="204" height="58" rx="12" style="fill:var(--orange)"/>
+<text x="402" y="257" text-anchor="middle" style="font:700 16px var(--text);fill:var(--on-orange)">Windows virtual camera</text>
+<text x="402" y="277" text-anchor="middle" style="font:400 14px var(--text);fill:var(--on-orange)">named DeskCam</text>
+<path d="M294 261L250 261M250 261L256.6 256.5M250 261L256.6 265.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="84" y="232" width="160" height="58" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="164" y="257" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">Call apps</text>
+<text x="164" y="277" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">open the camera</text>
+</svg>
