@@ -29,7 +29,7 @@ DeskCam has no signing certificate for Windows and is not notarised by Apple. Wi
 
 You have two ways to be sure of what you run:
 
-- **Check the download.** Compare the file's SHA-256 with the one on the releases page. Put the name of your file in place of `DeskCam.zip`.
+- **Check the download.** Compare the file's SHA-256 with the one on the releases page: it is in the small file with the same name and `.sha256` at the end. Capital and small letters count as the same. Put the name of your file in place of `DeskCam.zip`.
 
   Windows, in PowerShell:
 
