@@ -53,7 +53,7 @@ const [bin] = await Promise.all([build(), process.argv.includes("--test") ? test
 if (process.argv.includes("--e2e")) {
   // One after the other: when two of them capture at once, macOS interrupts both.
   let worst = 0;
-  for (const args of [[], ["--send"], ["--receive"]]) {
+  for (const args of [[], ["--camera"], ["--send"], ["--receive"]]) {
     const p = Bun.spawn([join(bin, "e2e"), ...args], { stdout: "inherit", stderr: "inherit" });
     worst = Math.max(worst, await p.exited);
   }

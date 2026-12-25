@@ -4,6 +4,7 @@
 import AppKit
 import DeskCamApp
 import DeskCamCore
+import TestCameras
 import ScreenCaptureKit
 import TestReceiver
 
@@ -325,8 +326,9 @@ func drawnBar(_ place: Double) -> SourcePicture {
 @MainActor func makeRealReceiver() -> AppDelegate {
     let settings = UserDefaults(suiteName: "deskcam-try")!
     let tailscale = Tailscale(find: AppDelegate.findTailscale)
-    return AppDelegate(engine: Engine(settings: settings), tailscale: tailscale, sender: FeedSender(tailscale: tailscale),
-                       receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings)))
+    let cameras = TestCameras()
+    return AppDelegate(engine: Engine(settings: settings, cameras: cameras), tailscale: tailscale, sender: FeedSender(tailscale: tailscale),
+                       receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings)), cameras: cameras)
 }
 
 /// To try by hand with another real machine.
