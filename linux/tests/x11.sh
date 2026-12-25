@@ -19,7 +19,7 @@ finish() {
 tries=0
 until [ -s "$number" ]; do
   tries=$((tries + 1))
-  if [ $tries = 100 ]; then
+  if [ $tries = 300 ]; then
     echo "The X server does not start:"
     cat "$folder/x-log"
     finish 1

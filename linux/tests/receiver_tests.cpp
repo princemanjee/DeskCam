@@ -33,7 +33,11 @@ const fs::path kSamples = DESKCAM_SAMPLES;
 
 void Pause(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
-bool WaitFor(const std::function<bool()>& ready, int64_t ms = 5000)
+// How soon something happens depends on what else the computer does, so this only ends a test that hangs. The tests that
+// promise a speed measure it themselves.
+constexpr int64_t kBusy = 30'000;
+
+bool WaitFor(const std::function<bool()>& ready, int64_t ms = kBusy)
 {
     for (const auto end = Milliseconds() + ms; Milliseconds() < end; Pause(5))
         if (ready()) return true;
@@ -155,7 +159,7 @@ struct Computer {
 };
 
 // The next message that is not a PING.
-Message Get(Client& c, int64_t ms = 3000)
+Message Get(Client& c, int64_t ms = kBusy)
 {
     for (const auto end = Milliseconds() + ms; Milliseconds() < end && !c.Ended();)
         if (const auto m = c.Next(100); m && m->type != MessageType::Ping) return *m;
@@ -170,7 +174,7 @@ void Expect(Client& c, MessageType type, int line)
 #define EXPECT(client, type) Expect(client, MessageType::type, __LINE__)
 
 // The reason of CLOSE. 0: closed without a word. -1: not closed.
-int Closed(Client& c, int64_t ms = 3000)
+int Closed(Client& c, int64_t ms = kBusy)
 {
     const auto end = Milliseconds() + ms;
     while (Milliseconds() < end && !c.Ended())
@@ -437,7 +441,7 @@ TEST(without_tailscale_nothing_listens_and_it_looks_again_every_3_seconds)
     LetIn(c);
     here.tailnet.Change([](Tailnet& t) { t.answers = false; });
     there = false;
-    CHECK_EQ(Closed(c, 5000), 0);
+    CHECK_EQ(Closed(c), 0);
     CHECK(WaitFor([&] { return here.Is(State::Off); }));
     off();
 }
@@ -735,7 +739,7 @@ TEST(silence_on_either_side)
     CHECK(pings >= 5);
     CHECK(here.Is(State::Connected));
     const auto silent = Milliseconds();
-    CHECK_EQ(Closed(c, 10'000), 7);
+    CHECK_EQ(Closed(c), 7);
     CHECK(Milliseconds() - silent >= kLimit - 100); // Not before its time.
     CHECK(WaitFor([&] { return here.Reason() == "mac was silent for too long."; }));
 }

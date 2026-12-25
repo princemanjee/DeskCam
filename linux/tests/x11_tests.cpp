@@ -1,8 +1,10 @@
 // Windows and monitors of a real X server with a real window manager, which nobody sees. Needs linux/tests/x11.sh.
+#include "busy_wait.h"
 #include "x11_capture.h"
 #include "x11_window.h"
 
 #include <QCoreApplication>
+#include <algorithm>
 #include <functional>
 #include <unistd.h>
 #include <xcb/composite.h>
@@ -55,7 +57,7 @@ struct Watcher {
     void Expect(const std::function<std::string(const Image&)>& wrong, int line) const
     {
         std::string got = "nothing";
-        if (!Within(3s, [&] {
+        if (!Within(kBusy, [&] {
                 const auto image = capture->Newest();
                 if (image) got = wrong(*image);
                 return image && got.empty();
@@ -65,6 +67,18 @@ struct Watcher {
     void ExpectWindow(Size size, int line) const
     {
         Expect([size](const Image& image) { return Unlike(image, size); }, line);
+    }
+
+    // The newest picture, when no other has come for a while.
+    std::shared_ptr<const Image> Settled() const
+    {
+        auto last = capture->Newest();
+        auto since = Clock::now();
+        CHECK(Within(kBusy, [&] {
+            if (auto now = capture->Newest(); now != last) last = std::move(now), since = Clock::now();
+            return Clock::now() - since >= 200ms;
+        }));
+        return last;
     }
 
     std::unique_ptr<X11Capture> capture;
@@ -133,7 +147,7 @@ TEST(no_picture_shows_what_covers_the_window)
     XWindow window({});
     XWindow cover = Cover();
     Watcher watcher(window);
-    CHECK(Within(3s, [&] { return watcher.capture->Newest() != nullptr; }));
+    CHECK(Within(kBusy, [&] { return watcher.capture->Newest() != nullptr; }));
     CHECK_EQ(Unlike(*watcher.capture->Newest(), { 400, 300 }), std::string());
 }
 
@@ -143,14 +157,24 @@ TEST(with_the_bar_it_is_there)
     XWindow window({});
     const auto bar = window.Bar();
     const Size whole{ 400 + bar[0] + bar[1], 300 + bar[2] + bar[3] };
-    Wait(300ms); // The window manager has drawn it.
-    const auto [left, top] = window.Place();
-    const auto row = Own(xcb_get_image_reply(window.x.c, xcb_get_image(window.x.c, XCB_IMAGE_FORMAT_Z_PIXMAP, window.x.root,
-        int16_t(left - int(bar[0])), int16_t(top - int(bar[2]) + int(bar[2] / 2)), uint16_t(whole.width), 1, ~0u), nullptr));
-    CHECK(row);
-    std::vector<uint32_t> seen(whole.width);
-    std::memcpy(seen.data(), xcb_get_image_data(row.get()), seen.size() * 4);
-    for (uint32_t& pixel : seen) pixel &= 0xffffff;
+    const auto middleOfBar = [&] {
+        const auto [left, top] = window.Place();
+        const auto row = Own(xcb_get_image_reply(window.x.c, xcb_get_image(window.x.c, XCB_IMAGE_FORMAT_Z_PIXMAP, window.x.root,
+            int16_t(left - int(bar[0])), int16_t(top - int(bar[2]) + int(bar[2] / 2)), uint16_t(whole.width), 1, ~0u), nullptr));
+        CHECK(row);
+        std::vector<uint32_t> pixels(whole.width);
+        std::memcpy(pixels.data(), xcb_get_image_data(row.get()), pixels.size() * 4);
+        for (uint32_t& pixel : pixels) pixel &= 0xffffff;
+        return pixels;
+    };
+    // The window manager has drawn it: there is more than one colour, the title at least, and it stays as it is.
+    auto seen = middleOfBar();
+    auto since = Clock::now();
+    CHECK(Within(kBusy, [&] {
+        if (auto now = middleOfBar(); now != seen) seen = std::move(now), since = Clock::now();
+        const bool drawn = std::any_of(seen.begin(), seen.end(), [&](uint32_t pixel) { return pixel != seen[seen.size() / 4]; });
+        return drawn && Clock::now() - since >= 300ms;
+    }));
     XWindow cover = Cover();
     Watcher watcher(window, false);
     const auto wrong = [&](const Image& image) -> std::string {
@@ -259,12 +283,12 @@ TEST(a_minimised_window_keeps_its_last_picture)
     Watcher watcher(window);
     watcher.ExpectWindow({ 400, 300 }, __LINE__);
     window.Minimise();
-    CHECK(Within(3s, [&] { return !window.Mapped(); }));
+    CHECK(Within(kBusy, [&] { return !window.Mapped(); }));
     Wait(300ms);
     watcher.ExpectWindow({ 400, 300 }, __LINE__);
     CHECK_EQ(watcher.ends, 0);
     window.Restore();
-    CHECK(Within(3s, [&] { return window.Mapped(); }));
+    CHECK(Within(kBusy, [&] { return window.Mapped(); }));
     window.Move(100, 100, { 420, 310 });
     watcher.ExpectWindow({ 420, 310 }, __LINE__);
 }
@@ -273,7 +297,7 @@ TEST(a_window_that_is_minimised_when_it_is_picked_comes_when_it_is_back)
 {
     XWindow window({});
     window.Minimise();
-    CHECK(Within(3s, [&] { return !window.Mapped(); }));
+    CHECK(Within(kBusy, [&] { return !window.Mapped(); }));
     CHECK(Find(ListX11Targets(), "DeskCam test window"));
     Watcher watcher(window);
     Wait(400ms);
@@ -291,7 +315,7 @@ TEST(a_closed_window_ends_once_also_while_nobody_looks)
         watcher.ExpectWindow({ 400, 300 }, __LINE__);
         watcher.capture->SetActive(active);
         window.Close();
-        CHECK(Within(3s, [&] { return watcher.ends == 1; }));
+        CHECK(Within(kBusy, [&] { return watcher.ends == 1; }));
         CHECK(watcher.capture->Ended());
         CHECK(!watcher.capture->Newest());
         Wait(100ms);
@@ -314,8 +338,7 @@ TEST(while_nobody_looks_no_picture_is_made)
     Watcher watcher(window);
     watcher.ExpectWindow({ 400, 300 }, __LINE__);
     watcher.capture->SetActive(false);
-    Wait(100ms);
-    const auto before = watcher.capture->Newest();
+    const auto before = watcher.Settled();
     window.Move(100, 100, { 300, 200 });
     Wait(300ms);
     CHECK(watcher.capture->Newest() == before);
@@ -329,17 +352,14 @@ TEST(a_still_window_gives_the_same_picture_and_not_a_copy)
     window.x.Pointer(1500, 900);
     Watcher watcher(window);
     watcher.ExpectWindow({ 400, 300 }, __LINE__);
-    Wait(100ms);
-    const auto before = watcher.capture->Newest();
-    Wait(200ms);
-    CHECK(watcher.capture->Newest() == before);
+    const auto before = watcher.Settled(); // Which 6 copies would not be.
 
     // But after a pause it is another one, so that nobody takes the old one for new, or waits forever.
     watcher.capture->SetActive(false);
     Wait(100ms);
     CHECK(watcher.capture->Newest() == before);
     watcher.capture->SetActive(true);
-    CHECK(Within(3s, [&] { return watcher.capture->Newest() != before; }));
+    CHECK(Within(kBusy, [&] { return watcher.capture->Newest() != before; }));
     watcher.ExpectWindow({ 400, 300 }, __LINE__);
 }
 
@@ -376,7 +396,7 @@ TEST(the_list_has_monitors_first_and_only_windows_that_a_person_would_name)
     own.x.Sync();
     XWindow nameless({ .x = 300, .y = 500, .title = "" });
     std::string got;
-    CHECK(Within(3s, [&] {
+    CHECK(Within(kBusy, [&] {
         got.clear();
         for (const auto& target : ListX11Targets()) got += (target.window ? "window " : "monitor ") + target.label + "; ";
         return got == "monitor Monitor screen  (1600 x 1000); window Gr\xc3\xbc\xc3\x9f" "e; window Two; ";
@@ -418,7 +438,7 @@ TEST(a_monitor_is_its_part_of_the_screen_with_the_pointer)
     watcher.Expect(wrong(50, { 600, 500 }), __LINE__);
     CHECK_EQ(watcher.ends, 0);
     right.Remove();
-    CHECK(Within(3s, [&] { return watcher.ends == 1; }));
+    CHECK(Within(kBusy, [&] { return watcher.ends == 1; }));
     CHECK(!watcher.capture->Newest());
 }
 
@@ -457,7 +477,7 @@ TEST(windows_that_come_and_go_break_nothing)
         const auto capture = X11Capture::Open(target, i % 2, problem);
         const auto all = ListX11Targets();
         closing.join();
-        CHECK(capture ? Within(3s, [&] { return capture->Ended(); }) : !problem.empty());
+        CHECK(capture ? Within(kBusy, [&] { return capture->Ended(); }) : !problem.empty());
     }
 }
 

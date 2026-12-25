@@ -36,16 +36,16 @@ constexpr Size k720{ 1280, 720 }, k1080{ 1920, 1080 };
 
 void Pause(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
-bool WaitFor(const std::function<bool()>& ready, int64_t ms = 5000)
+// How soon something happens depends on what else the computer does, so this only ends a test that hangs. The tests that
+// promise a speed measure it themselves.
+constexpr int64_t kBusy = 30'000;
+
+bool WaitFor(const std::function<bool()>& ready, int64_t ms = kBusy)
 {
     for (const auto end = Milliseconds() + ms; Milliseconds() < end; Pause(5))
         if (ready()) return true;
     return ready();
 }
-
-// For pictures. How soon they come depends on what else the computer does, so this only ends a test that hangs.
-// The tests that promise a speed measure it themselves.
-constexpr int64_t kBusy = 30'000;
 
 int64_t Us()
 {
@@ -138,7 +138,7 @@ public:
         Bytes data; // Only when `keeps` is set.
     };
     std::vector<Got> Frames() const { return With([&] { return frames_; }); }
-    bool WaitForMoreThan(size_t frames) const { return WaitFor([&] { return Frames().size() > frames; }, kBusy); }
+    bool WaitForMoreThan(size_t frames) const { return WaitFor([&] { return Frames().size() > frames; }); }
     // Until all that was sent has been read: no picture for 300 ms.
     bool WaitUntilQuiet() const
     {
@@ -147,7 +147,7 @@ public:
         return WaitFor([&] {
             if (const size_t now = Frames().size(); now != count) count = now, since = Milliseconds();
             return Milliseconds() >= since + 300;
-        }, kBusy);
+        });
     }
     // One word for each message or event, in order.
     std::vector<std::string> Events() const { return With([&] { return events_; }); }
@@ -636,7 +636,7 @@ TEST(frames_go_out_only_while_the_picture_is_in_use_and_in_its_size)
     CHECK_EQ(here.Line(), "Sending to other (direct)");
     CHECK(here.sender->Status().wanted == k720);
     script.Send(CameraMessage(k1080, true));
-    CHECK(WaitFor([&] { return script.Frames().back().size == k1080; }, kBusy));
+    CHECK(WaitFor([&] { return script.Frames().back().size == k1080; }));
     CHECK(WaitFor([&] { return here.sender->Status().wanted == k1080; }));
     Pause(200);
 
@@ -705,7 +705,7 @@ TEST(a_still_picture_is_not_sent_forever)
     Pause(300);
     CHECK_EQ(script.Frames().size(), count);
     script.Send(KeyMessage()); // Also of a still picture.
-    CHECK(WaitFor([&] { return script.Frames().size() == count + 1 && script.Frames().back().key; }, kBusy));
+    CHECK(WaitFor([&] { return script.Frames().size() == count + 1 && script.Frames().back().key; }));
     fresh = true;
     CHECK(script.WaitForMoreThan(count + 5));
 }
@@ -780,7 +780,7 @@ TEST(when_the_network_falls_behind_pictures_are_skipped_and_not_queued)
     Pause(2000);
     const int64_t again = Us();
     script.reads = true;
-    CHECK(WaitFor([&] { return script.Frames().back().time > again + 800'000; }, kBusy));
+    CHECK(WaitFor([&] { return script.Frames().back().time > again + 800'000; }));
     size_t queued = 0, bytes = 0;
     int64_t worst = 0;
     for (const auto& f : script.Frames()) {
@@ -812,7 +812,7 @@ TEST(on_a_slow_network_the_picture_gets_coarser_and_not_older)
         // A new page takes a while to get through. The 4 seconds always begin with one, or it would be luck how many
         // they have.
         const int old = page;
-        CHECK(WaitFor([&] { return page != old; }, kBusy));
+        CHECK(WaitFor([&] { return page != old; }));
         const auto from = script.Frames().size();
         Pause(4000);
         std::vector<int64_t> late;
@@ -926,7 +926,7 @@ TEST(the_apps_receiver_shows_what_the_app_sends)
         for (const uint64_t n : { 5, 60, 100 }) {
             frame = n;
             const auto drawn = Drawing(size, n);
-            CHECK(WaitFor([&] { const int off = other.Off(size, drawn); return off >= 0 && off < 200; }, kBusy));
+            CHECK(WaitFor([&] { const int off = other.Off(size, drawn); return off >= 0 && off < 200; }));
         }
     }
     CHECK(here.Is(State::Connected) && here.sender->Status().wanted);

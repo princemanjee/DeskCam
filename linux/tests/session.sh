@@ -28,7 +28,7 @@ wait_for() {
   tries=0
   until pw-dump 2> /dev/null | grep -q "$1"; do
     tries=$((tries + 1))
-    if [ $tries = 100 ]; then
+    if [ $tries = 300 ]; then
       echo "PipeWire does not start:"
       cat "$HOME/log"
       finish 1

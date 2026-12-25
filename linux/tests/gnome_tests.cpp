@@ -61,7 +61,7 @@ struct App {
         QProcess user;
         user.setProcessChannelMode(QProcess::ForwardedErrorChannel);
         user.start(QStringLiteral("gjs"), QStringList{ folder + QLatin1Char('/') + Dialog() } + answer);
-        if (!Within(20s, [&] { return user.state() == QProcess::NotRunning && !said.empty(); }) || user.exitCode())
+        if (!Within(kBusy, [&] { return user.state() == QProcess::NotRunning && !said.empty(); }) || user.exitCode())
             throw std::runtime_error("the dialog was not answered, and DeskCam said: " + said);
         question = user.readAllStandardOutput().trimmed().toStdString();
         return std::exchange(said, {});
@@ -133,7 +133,7 @@ std::string Strip(const Image& image)
 void Expect(const App& app, Size size, Bgr below, int line)
 {
     std::string wrong = "nothing";
-    if (!Within(5s, [&] {
+    if (!Within(kBusy, [&] {
             const auto image = app.source.Newest();
             if (!image) return false;
             wrong = image->size == size ? Wrong(*image, below)
@@ -236,7 +236,7 @@ TEST(closing_the_window_is_black_with_a_message)
     CHECK_EQ(app.said, std::string());
     window.Tell(QStringLiteral("close"));
     const auto closed = Clock::now();
-    CHECK(Within(5s, [&] { return !app.said.empty(); }));
+    CHECK(Within(kBusy, [&] { return !app.said.empty(); }));
     std::printf("      the message came %lld ms after the window was told to close\n",
                 static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - closed).count()));
     CHECK(!app.source.Newest());

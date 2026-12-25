@@ -1,4 +1,5 @@
 #include "made_up_screen.h"
+#include "busy_wait.h"
 
 #include <atomic>
 #include <chrono>
@@ -65,7 +66,7 @@ struct MadeUpScreen::Impl {
     bool Send(const std::function<void(spa_buffer&)>& fill)
     {
         bool asked = false;
-        for (const auto end = std::chrono::steady_clock::now() + 3s; std::chrono::steady_clock::now() < end;
+        for (const auto end = std::chrono::steady_clock::now() + kBusy; std::chrono::steady_clock::now() < end;
              std::this_thread::sleep_for(2ms)) {
             pw_thread_loop_lock(loop);
             const bool sent = asked && !waiting;
@@ -128,7 +129,7 @@ MadeUpScreen::MadeUpScreen(Size size, bool seeThrough) : impl_(std::make_unique<
                       pw_stream_flags(PW_STREAM_FLAG_DRIVER | PW_STREAM_FLAG_MAP_BUFFERS), &format, 1);
     pw_thread_loop_unlock(own.loop);
     for (int i = 0; Node() == PW_ID_ANY || !Serial(); ++i) {
-        if (i == 1500) throw std::runtime_error("PipeWire does not take the made-up screen");
+        if (i == 15000) throw std::runtime_error("PipeWire does not take the made-up screen");
         std::this_thread::sleep_for(2ms);
     }
 }
