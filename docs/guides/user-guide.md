@@ -22,6 +22,7 @@ It has no sound, effects, overlays, scenes, recording or streaming, and it shows
 | | Windows 11 | Mac |
 | --- | --- | --- |
 | Pick a window or monitor | Yes | Yes |
+| Pick a camera of this computer | No | Yes |
 | Camera for call apps | Yes | **No** |
 | Hide title bar | Yes | Yes |
 | 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes |
@@ -108,9 +109,20 @@ Choose **Choose window or monitor...**. Apple's own picker opens. Press **Share 
 
 If you cancel, DeskCam goes on with the source it had.
 
+### Choose a camera on the Mac
+
+Open **Choose camera** and click a camera. The preview opens and shows it.
+
+The first time, macOS asks whether DeskCam may use the camera. Windows and monitors never need this. If you refuse, DeskCam keeps the source it had, and its menu says how to allow the camera: **System Settings > Privacy & Security > Camera**. Then choose the camera again. After an update of DeskCam, macOS may ask once more.
+
+- **The camera is on only while someone can see it:** while the preview is open and not minimised, or while the other computer uses the picture. Otherwise the picture is black and the camera is off.
+- The picture is not mirrored, so text that you hold up can be read.
+- A camera whose picture has another shape is shown whole, with black bars.
+- If you unplug the camera, or it gives no picture for 5 seconds, the picture turns black and the menu says so. Choose another source. If the camera is still there, **Stop** and then **Start** tries it again.
+
 ### The Mac menu
 
-![A drawing of the menu on the Mac. Its lines are in the table below. Send to opens a list of your other computers, with the offline ones in grey.](../../site/img/diagrams/menu-mac.svg)
+![A drawing of the menu on the Mac. Its lines are in the table below. Choose camera opens a list of the cameras of this Mac. Send to opens a list of your other computers, with the offline ones in grey.](../../site/img/diagrams/menu-mac.svg)
 
 This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 
@@ -118,6 +130,7 @@ This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 | --- | --- |
 | The grey line at the top | What DeskCam shows now |
 | **Choose window or monitor...** | Picks another source |
+| **Choose camera** | Shows a camera of this Mac: [see above](#choose-a-camera-on-the-mac) |
 | **Show preview** | Opens the preview again after you closed it |
 | **Stop** / **Start** | Ends the recording, or starts it again with the same source |
 | **Send to** | Sends the picture to another computer of yours. While it is on, **Stop sending** is here instead. |
@@ -130,7 +143,7 @@ This is a drawing. The grey line at the top says what DeskCam shows on your Mac.
 
 ### Good to know on the Mac
 
-- **Closing the preview does not stop the recording.** While you are not sending, DeskCam goes on recording the source until you choose **Stop**. macOS shows its purple sharing button while it records.
+- **Closing the preview does not stop the recording.** While you are not sending, DeskCam goes on recording the window or monitor until you choose **Stop**. A camera goes off. macOS shows its purple sharing button while it records.
 - **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard height, and the lower part of their bar stays. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.
 - **A minimised window keeps its last picture.** So does a window that its app only hides when you close it. When the window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups that belong to the window are not in the picture.
@@ -164,7 +177,7 @@ You need:
 ### Do it
 
 1. **On the PC,** turn on **Receive from my machines** in the DeskCam menu. The camera is black, and the menu says *Waiting for one of your machines*.
-2. **On the Mac,** pick a window or monitor.
+2. **On the Mac,** pick a window or monitor, or choose a camera.
 3. **On the Mac,** open **Send to** in the DeskCam menu and choose your PC. A computer that is offline is grey.
 4. **On the PC,** the first time only, DeskCam asks whether the Mac may send its picture. Press **Allow**.
 5. **On the PC,** choose the camera **DeskCam** in the call app, as always.
@@ -226,6 +239,7 @@ I would rather tell you here than have you find out in a call:
 - **Call apps:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
 - **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
 - **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
+- **A camera as the source on the Mac:** a real camera, and macOS's real question for the permission. So far only made-up cameras in the tests.
 - **Receiving on a Mac:** so far only from a second DeskCam on the same Mac, not from another computer.
 - **Between machines:** a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
 
