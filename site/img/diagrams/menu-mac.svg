@@ -1,29 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 594 396" width="594" height="396">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 594 428" width="594" height="428">
 <style>
 svg { --ink: #10262b; --quiet: #33494e; --link: #8c2f0c; --rule: #b9c8c8; --well: #e2ebea; --glass-solid: #f4f8f7; background: #f4f8f7; border-radius: 12px;
   --orange: #ff6b3d; --teal: #0c7f86; --yellow: #ffc24b; --on-orange: #1d0a03; --text: "Hanken Grotesk", "Segoe UI", sans-serif; --display: "Archivo", "Segoe UI", sans-serif; }
 @media (prefers-color-scheme: dark) { svg { --ink: #f1f5f1; --quiet: #bccdcd; --link: #ffb692; --rule: #3c5157; --well: #1d363d; --glass-solid: #12282e; background: #12282e; } }
 </style>
-<rect x="2" y="2" width="296" height="392" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<rect x="2" y="2" width="296" height="424" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="40" y="33" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">Your window</text>
 <path d="M14 50H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="40" y="78" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose window or monitor...</text>
-<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
-<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop</text>
-<path d="M14 159H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="187" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
-<path d="M278 176l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
-<path d="M14 204H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="232" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
-<path d="M17 227l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="264" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
+<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose camera</text>
+<path d="M278 99l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
+<text x="40" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop</text>
+<path d="M14 191H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
+<path d="M278 208l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 236H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="264" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
 <path d="M17 259l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
-<path d="M14 313H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="40" y="341" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
-<text x="40" y="373" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit DeskCam</text>
-<rect x="330" y="156" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
-<text x="368" y="187" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">my-pc</text>
-<text x="368" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">my-laptop (offline)</text>
-<path d="M304 181H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="296" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
+<path d="M17 291l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="328" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
+<path d="M14 345H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="373" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
+<text x="40" y="405" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit DeskCam</text>
+<rect x="330" y="79" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Built-in camera</text>
+<text x="368" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">My other camera</text>
+<path d="M304 104H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="330" y="188" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="219" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">my-pc</text>
+<text x="368" y="251" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">my-laptop (offline)</text>
+<path d="M304 213H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 </svg>

@@ -6,7 +6,7 @@ import DeskCamCore
 @MainActor
 final class PreviewWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
-    private let message = NSTextField(labelWithString: "")
+    private let message = NSTextField(wrappingLabelWithString: "")
     private let picture: PreviewPicture
     private var placed = false
 
@@ -19,7 +19,11 @@ final class PreviewWindow: NSObject, NSWindowDelegate {
         let view = NSView(frame: start)
         view.wantsLayer = true
         view.layer = picture.layer
+        message.isSelectable = false
         message.textColor = .white
+        // It can be over a picture of any colour: a refused camera leaves the source of before on show.
+        message.drawsBackground = true
+        message.backgroundColor = NSColor(white: 0, alpha: 0.7)
         message.alignment = .center
         message.maximumNumberOfLines = 3
         message.translatesAutoresizingMaskIntoConstraints = false

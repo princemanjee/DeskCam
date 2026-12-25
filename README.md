@@ -145,25 +145,26 @@ One DeskCam can send its picture to another DeskCam of the same owner, over Tail
 
 ## Mac
 
-DeskCam for the Mac (macOS 15.2 or later) shows one window or monitor in a preview, exactly as a call would get it. **It is not a camera yet**: call apps do not list it. What that needs is in [ADR 2](docs/adr/0002-mac-app-without-permissions.md).
+DeskCam for the Mac (macOS 15.2 or later) shows one window, monitor or camera in a preview, exactly as a call would get it. **It is not a camera yet**: call apps do not list it. What that needs is in [ADR 2](docs/adr/0002-mac-app-without-permissions.md).
 
 1. Start `build/DeskCam.app`. A camera icon appears in the menu bar; there is no Dock icon.
-2. Click it, then **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. The preview opens.
+2. Click it, then **Choose window or monitor...**. Press **Share This Window** on a window, or **Share Entire Screen**. Or open **Choose camera** and click a camera of this Mac. The preview opens.
 3. The same menu has **Stop** and **Start**, **Hide title bar**, 1280 x 720 or 1920 x 1080, **About DeskCam** and **Quit DeskCam**.
 
-macOS asks for no permission: your pick is the permission. While DeskCam captures, macOS shows its purple sharing button in the menu bar and on the window.
+For a window or monitor macOS asks for no permission: your pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it. While DeskCam captures a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.
 
 Good to know:
 
 - **Hide title bar** leaves out the whole bar of ordinary Mac windows, with the toolbar in it. Apps that place their own window buttons lose only the standard 32 points; the lower 12 to 16 points of their bar stay. A window that has a title bar without the three round buttons, as some dialogs do, keeps its bar.
 - A window that is minimised keeps its last picture. So does one that its app only hides when you close it, because macOS does not tell the two apart. When a window is really gone, the picture turns black and the menu says so.
 - Sheets and pop-ups of the window are not in the picture.
+- A camera is on only while the preview is open and not minimised, or while the other computer uses the picture. It is not mirrored. **It has not been tried with a real camera yet**, only with made-up ones in the tests.
 
 ### Send to another computer
 
 Both computers need [Tailscale](https://tailscale.com), signed in as you, and the other one needs a DeskCam with Receive on.
 
-1. Pick a window or monitor.
+1. Pick a window, monitor or camera.
 2. In the menu, open **Send to** and choose the computer. Only your own Windows PCs and Macs are listed; one that is off is grey.
 3. The first time, allow this Mac on the other computer.
 
@@ -182,10 +183,11 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 | `bun run build` | Builds `build/DeskCam.app`. |
 | `bun run check` | Builds, and runs the tests that need no permission and show nothing on screen. |
 | `bun run e2e` | Builds, then captures small coloured test windows with the real engine and reads every frame, and sends one to a test receiver through the real menu. Takes about 35 seconds. The terminal needs Screen Recording. |
-| `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. |
+| `bun run try:send` | Builds, then starts the app beside a moving test window and a test receiver that shows what it gets, to try **Send to** by hand without a second computer. Its cameras are made up. |
 
 - `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second; who is on the other side (`Tailnet`), H.264 and the connection (`FeedSender`, `FeedLink`). `FrameSink` is where the preview and the sender plug in, and a camera could.
-- `mac/Sources/DeskCamApp` - menu, picker, capture, preview
+- `mac/Sources/DeskCamApp` - menu, picker, capture, cameras, preview
+- `mac/Tests/TestCameras` - made-up cameras. No test uses a real one, because macOS could count the request as that of your terminal.
 - `mac/Tests/TestReceiver` - the receiving side, for tests. It listens on this Mac only and is not part of the app.
 
 ## Linux

@@ -23,6 +23,7 @@ As of 2026-12-24, after Task P1.SS2.SH1.T1, and as of commit `8110e83`, the end 
 | N13 | Windows 11 from build 22000 | Tried only on build 26300 (26H2), none older | verification.md, *The promises never shown on Windows* |
 | N14 | Windows sends to another computer | Shown between two copies of the app on one PC, with a stand-in for Tailscale. No picture went from this PC to a second computer yet. | verification.md, *Windows sends* |
 | N15 | Windows: another tray icon while it sends | Not seen on the screen. The e2e test does not look for one. | `tests/e2e_tests.cpp` |
+| N16 | Mac: a camera of the Mac as the source | Never with a real camera, and never with macOS's own question for the permission. The tests use made-up cameras. Opening a camera, choosing its format, not mirroring it and noticing that it was unplugged are written by Apple's documents and have not run. | verification.md, *A camera on the Mac*; `mac/Sources/DeskCamApp/SystemCameras.swift` |
 
 ## Optional
 

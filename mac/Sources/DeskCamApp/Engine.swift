@@ -18,8 +18,10 @@ public final class Engine {
     public private(set) var state = State.nothingChosen { didSet { onChange?() } }
     public private(set) var sourceName = ""
     public private(set) var sourceIsWindow = false
-    /// macOS is recording the source right now.
-    public var isCapturing: Bool { capture != nil }
+    /// The camera that is the source, whether it is on or not.
+    public private(set) var camera: Camera?
+    /// macOS is recording the source right now, or its camera is on.
+    public var isCapturing: Bool { capture != nil || cameraCapture != nil }
     public var onChange: (() -> Void)?
 
     private let settings: UserDefaults
@@ -29,9 +31,16 @@ public final class Engine {
     private var isPaused = false
     private var ending: Task<Void, Never>?
     private var measuredBar: CGFloat?
+    private let cameras: Cameras
+    private let patience: Double
+    private var cameraCapture: CameraCapture?
+    private var cameraEnding: Task<Void, Never>?
 
-    public init(settings: UserDefaults = .standard) {
+    /// - patience: seconds without a picture after which a camera has failed
+    public init(settings: UserDefaults = .standard, cameras: Cameras, patience: Double = 5) {
         self.settings = settings
+        self.cameras = cameras
+        self.patience = patience
         settings.register(defaults: ["hideTitleBar": true, "height": 720])
         feed = FrameFeed(size: settings.integer(forKey: "height") == 1080 ? .hd1080 : .hd720)
     }
@@ -41,30 +50,40 @@ public final class Engine {
         get { settings.integer(forKey: "height") == 1080 ? .hd1080 : .hd720 }
         set {
             settings.set(newValue.height, forKey: "height")
-            feed.size = sentSize ?? newValue
+            resize()
             onChange?()
         }
     }
 
     /// The size another machine asked for. It goes before the owner's until it is nil again.
     public var sentSize: FrameSize? {
-        didSet { feed.size = sentSize ?? size }
+        didSet { resize() }
+    }
+
+    private func resize() {
+        let new = sentSize ?? size
+        guard new != feed.size else { return }
+        feed.size = new
+        cameraCapture?.resize(new)
     }
 
     /// Whether anybody looks at the picture. If not, nothing is captured, but the source stays chosen and the
     /// frames go on, black: whoever looks next must not see a picture of long ago.
-    public var isWanted = true {
-        didSet {
-            guard isWanted != oldValue, state == .running, !isPaused else { return }
-            if isWanted {
+    public var isWanted: Bool {
+        get { wanted }
+        set {
+            guard newValue != wanted else { return }
+            wanted = newValue
+            guard state == .running, !isPaused else { return }
+            if wanted {
                 start()
             } else {
-                let old = endCapture()
+                endCapture()
                 feed.showBlack()
-                ending = Task { await old?.stop() }
             }
         }
     }
+    private var wanted = true
 
     public var hideTitleBar: Bool {
         get { settings.bool(forKey: "hideTitleBar") }
@@ -78,23 +97,56 @@ public final class Engine {
     /// Shows this source. Another source that is running is replaced without a gap in the frames.
     public func choose(_ filter: SCContentFilter) {
         self.filter = filter
+        camera = nil
         sourceIsWindow = filter.style == .window
         sourceName = Self.name(of: filter)
         start()
     }
 
+    /// Shows this camera, which DeskCam must be allowed to use. The source of before stays until its first picture.
+    /// - isWanted: from now on. It comes with the choice, so that a camera nobody looks at is not on even for a moment.
+    public func choose(_ camera: Camera, isWanted: Bool) {
+        filter = nil
+        self.camera = camera
+        sourceIsWindow = false
+        sourceName = camera.name
+        wanted = isWanted
+        start()
+    }
+
     /// Starts again with the last source.
     public func start() {
-        guard let filter else { return }
+        guard filter != nil || camera != nil else { return }
         isPaused = false
-        let old = endCapture()
+        endCapture()
         feed.start()
-        guard isWanted else {
-            state = .running
-            ending = Task { await old?.stop() }
-            return
+        if !wanted {
+            feed.showBlack()
+        } else if let camera {
+            open(camera)
+        } else if let filter {
+            record(filter)
         }
-        let ending = ending
+        state = .running
+    }
+
+    private func open(_ camera: Camera) {
+        let new = CameraCapture(device: cameras.device(camera), feed: feed, patience: patience)
+        cameraCapture = new
+        new.onEnded = { [weak self, weak new] problem in
+            Task { @MainActor in
+                guard let self, let new, self.cameraCapture === new else { return }
+                self.lose(problem == .unplugged ? "The camera was unplugged." : "The camera gives no picture.")
+            }
+        }
+        let before = cameraEnding
+        Task {
+            await before?.value // it may be the same camera
+            if cameraCapture === new { new.start(feed.size) }
+        }
+    }
+
+    private func record(_ filter: SCContentFilter) {
         let new = ScreenCapture(filter: filter, feed: feed)
         capture = new
         measuredBar = sourceIsWindow ? nil : 0
@@ -105,11 +157,9 @@ public final class Engine {
                 self.captureFailed(error)
             }
         }
-        state = .running
-
+        let before = ending
         Task {
-            await ending?.value
-            await old?.stop()
+            await before?.value
             guard capture === new else { return }
             do {
                 try await new.start()
@@ -126,10 +176,12 @@ public final class Engine {
     }
 
     /// Ends the capture but not the frames: they go on with the last picture, until `resume` or `choose`.
+    /// A camera goes on: only a capture is in the way of the picker.
     public func pause() async {
-        guard state == .running else { return }
-        isPaused = true
-        await endCapture()?.stop()
+        if state == .running, camera == nil {
+            isPaused = true
+            endCapture()
+        }
         await ending?.value
     }
 
@@ -140,10 +192,9 @@ public final class Engine {
     public func stop() {
         guard state != .nothingChosen, state != .stopped else { return }
         isPaused = false
-        let old = endCapture()
+        endCapture()
         feed.stop()
         state = .stopped
-        Task { await old?.stop() }
     }
 
     // MARK: -
@@ -162,18 +213,34 @@ public final class Engine {
     }
 
     private func lose(_ why: String) {
-        let old = endCapture()
+        endCapture()
         feed.showBlack()
         state = .lost(why)
-        Task { await old?.stop() }
     }
 
-    private func endCapture() -> ScreenCapture? {
+    /// The feed gets nothing more at once. When the system has ended it too, `ending` or `cameraEnding` is done:
+    /// two, so that a camera that is slow to close holds up no window.
+    private func endCapture() {
         watcher?.stop()
         watcher = nil
-        defer { capture = nil }
-        capture?.cancel()
-        return capture
+        if let old = capture {
+            old.cancel()
+            capture = nil
+            let before = ending
+            ending = Task {
+                await before?.value
+                await old.stop()
+            }
+        }
+        if let old = cameraCapture {
+            old.cancel()
+            cameraCapture = nil
+            let before = cameraEnding
+            cameraEnding = Task {
+                await before?.value
+                await old.stop()
+            }
+        }
     }
 
     private func watch(_ id: CGWindowID, for capture: ScreenCapture) {
