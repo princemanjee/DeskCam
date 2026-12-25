@@ -39,7 +39,7 @@ DeskCam shows one window, one monitor or one camera of this computer as a webcam
 | The GPU cannot encode the picture | Windows' own encoder does it on the processor. |
 | Tailscale is not running | Nothing listens; the menu says so, and DeskCam looks again every 3 seconds. *Send to* says so and lists nothing. |
 | Two apps open the camera at once | Windows decides, as for any webcam: normally the second app is refused. |
-| A window blocks capture (DRM, password managers) | It is black. This is Windows policy. |
+| A window blocks capture (DRM, password managers) | It is black, also when it starts to block during a call. This is Windows policy. |
 
 ## A camera as the source
 

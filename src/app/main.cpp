@@ -184,6 +184,10 @@ LRESULT App::Handle(HWND window, UINT message, WPARAM wp, LPARAM lp)
     }
     switch (message) {
     case kTrayMessage:
+        if (LOWORD(lp) == NIN_BALLOONSHOW) {
+            const auto shown = reinterpret_cast<UINT_PTR>(GetPropW(window, kNotificationsShown));
+            SetPropW(window, kNotificationsShown, reinterpret_cast<HANDLE>(shown + 1));
+        }
         if (LOWORD(lp) == WM_CONTEXTMENU || LOWORD(lp) == NIN_SELECT || LOWORD(lp) == NIN_KEYSELECT) Menu();
         return 0;
     case kReceiverMessage:
@@ -532,12 +536,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int)
     wchar_t** words = CommandLineToArgvW(GetCommandLineW(), &count);
     const std::wstring option = count > 1 ? words[1] : L"", second = count > 2 ? words[2] : L"";
     LocalFree(words);
-    if (option == L"--install" || option == L"--uninstall") {
-        if (!IsElevated()) return RunElevated(option.c_str());
-        return option == L"--install" ? Install() : Uninstall();
-    }
-    if (option == kTestCopyOption)
+    const bool testCopy = option == kTestCopyOption;
+    if (testCopy)
         g_instance = second == kRealTailscaleOption ? &kTestInstanceWithTailscale : second == kSecondOption ? &kSecondTestInstance : &kTestInstance;
+    if (const auto& setup = testCopy ? second : option; setup == L"--install" || setup == L"--uninstall") {
+        if (!IsElevated()) return RunElevated((testCopy ? option + L" " + setup : setup).c_str());
+        return setup == L"--install" ? Install() : Uninstall();
+    }
 
     CreateMutexW(nullptr, TRUE, g_instance->mutex);
     if (GetLastError() == ERROR_ALREADY_EXISTS) {

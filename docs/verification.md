@@ -213,7 +213,7 @@ Not tested: a click with the mouse, and whether the dialog comes in front of oth
 
 # Windows sends: Try it results, 2026-12-24
 
-On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. `bun run e2e`: 21 pass. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
+On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` (2026-12-25), `bun run check`: 104 C++ tests and 104 others pass; `bun run e2e` was not run after the merge. `bun run e2e`: 21 pass. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
@@ -234,6 +234,29 @@ Also shown:
 - **The real Tailscale.** *Send to* listed the owner's other computers. None was connected to.
 
 Not tested: sending from this PC to a second computer, whether a Mac or another PC; a relay, lost packets and real sleep; the tray icon and the notifications as they appear in the tray (the program contains the second icon, but nobody looked at it there); the cost while sending; the delay from window to camera.
+
+# The promises never shown on Windows: results, 2026-12-24
+
+The items N1 to N7 and N13 that [unfinished.md](unfinished.md) listed. All of it is in `bun run e2e`, with the test copy and its real camera, unless the line says otherwise. The owner's running DeskCam kept its process throughout, and the camera DLL is byte for byte the installed one.
+
+| Item | Date | Result | How it was shown |
+| --- | --- | --- | --- |
+| N1. A covered window | 2026-12-24 | Pass | Another window lay over all of the test window: 30 frames in a row still showed it whole, and what it drew under the cover was in the picture after 31 ms. |
+| N2. A window that blocks capture | 2026-12-24 | **Was broken in one case, fixed** | Black when it blocks from the start, with either of the two ways that Windows has. When a window began to block in the middle of a call with the second way (`WDA_EXCLUDEFROMCAPTURE`), Windows sent no more frames, and its last picture stayed on air. DeskCam now asks Windows whether the window blocks: black after 31 to 63 ms, and the picture is back after 62 to 94 ms when it stops. |
+| N3. A second app | 2026-12-24 | Pass | A second program opened the camera while the first was reading it: Windows refused it with `0xC00D3704`, and the first went on without a wrong frame. When the first had closed it, the second got its picture. |
+| N4. Notifications | 2026-12-24 | **Accepted by Windows, not seen on screen because *Do not disturb* was on** | Windows told DeskCam that each one was shown: when the source closed, when the sender was lost and when it stopped, and none for a window that closed while Receive was on. *Do not disturb* was on, and then Windows hides them at once; by the owner's decision, that setting was left as it was. With it off, the same test reads the words from the screen; that part has not run yet. |
+| N5. The resolution after a restart | 2026-12-24 | Pass | Three starts: 1280x720 at first, 1920x1080 after it was chosen, and 1280x720 again. Read from the camera each time. |
+| N6. `--uninstall` | 2026-12-24 | Pass, with the test copy's own ids | `DeskCam.exe --test-copy --install`, then `--uninstall`: its class in the registry, its DLL and its folder in Program Files came and went; its settings stayed. The owner's class and DLL were the same before and after. It is the same code with another class and folder; the camera itself was not removed, as every DeskCam shares it. **A loaded DLL was not tried:** the test for it was taken out of `tests/e2e_tests.cpp` and never run, because it rewrites the PC's whole system list of files to delete at the next restart (`PendingFileRenameOperations`). Until someone tries it by hand, the rename is untested. |
+| N7. No Tailscale | 2026-12-24 | Pass, with a stand-in for Tailscale | The process listened on no port at all, and the menu said *Cannot receive now* and *Black: Tailscale is not running or not connected.* When the stand-in answered again, it listened 1.9 s later. In `bun run check`: the same for no answer and for "Stopped", asked again after 3.0 s each time, and a connected machine is closed when the address goes away. |
+| N13. The Windows build | 2026-12-24 | Recorded | Windows 11 Pro 26H2, build 26300.10251. The results in this section are from it. |
+
+Before this, the tests skipped the search for Tailscale's address. Now they go through it, and only the address they listen on is another: 127.0.0.1.
+
+**`silence_on_either_side`** failed now and then (2 of 12 runs here) because of the test, not the receiver. The receiver pings after 100 ms of its own silence, but looks at its clock only when something arrives or 250 ms have passed. The test answered every ping and then also waited 100 ms, so the two missed each other by one tick of Windows' clock (16 ms), and a ping came only every 200 ms: five in a second was the most there could be, not one of ten. Now the test speaks every 20 ms and waits for a second with five pings in it, for at most 15 s. It still asks for five pings in one second and a connection that outlives the limit, and now also that silence is not closed too early. 24 runs at the same time all passed.
+
+**`a_refused_or_unanswered_machine_sends_nothing`** in `e2e` failed in one of the first three whole runs, and in none of 6 runs by itself. By the code, the question's window is gone a moment before the menu knows the answer, and the test read the menu once, at that moment. That was not seen happening. The tests now give the menu up to 3 s.
+
+Not tested: other apps' windows under a cover (some stop drawing then), a real app that blocks capture, the real Tailscale switched off, `--uninstall` while the camera service holds the DLL, and any older Windows build.
 
 # The Mac receives: Try it results, 2026-12-24
 
@@ -273,3 +296,24 @@ Done with the test copy. The owner's running DeskCam kept its process throughout
 | Keyboard | Pass | Tab goes to the link and shows it, Esc closes. |
 
 Not tested: a contrast theme, a larger text size in Windows, moving the dialog between monitors of different scale, and a screen reader.
+
+# The shared code on Linux: Try it results, 2026-12-25
+
+L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/core` and its tests, in an Ubuntu 26.04 container on the Mac Studio (compiler 15.2, Bun 1.5.0).
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. `bun run linux:check` on the Mac passes, with every sample | Pass | On ARM: 17 tests of `core_tests`, 10 of `protocol_tests` and 104 others. The C++ reader and the one in TypeScript both read every sample. |
+| 2. `bun run check` on Windows passes as before | **Not shown** | This work was done on the Mac, without access to a Windows computer. |
+
+Also shown:
+
+- **The check can fail.** Before `identity.cpp` was changed, the build stopped at `sscanf_s`. With one letter added to the expected text of one sample, `linux:check` ended with an error.
+- **x86-64:** the same tests pass in a container for that processor, which the Mac imitates. `linux:check` itself uses the Mac's own kind, ARM.
+- **The Windows part of `src/core` and all of `core_tests`** compile and link with a Windows compiler on Linux, which is not the one that DeskCam is built with. They were not run.
+- **The Mac:** `bun run check` passes, 86 Swift and 104 other tests.
+- No container or image of these runs is left. Docker's build cache is, and makes the next run quick.
+
+The check for an address in Tailscale's range is now written without `sscanf_s`. It is a little stricter: a space or a plus sign before a number is refused. New cases in `protocol_tests` cover that.
+
+Not shown: anything on Windows, so also whether the camera DLL is still byte for byte the same after `src/core` got its own CMake target. If it is not, DeskCam asks for the setup once more. Also not shown: a real Linux computer, and another Linux than Ubuntu 26.04.

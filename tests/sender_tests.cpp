@@ -664,7 +664,7 @@ struct Other {
         if (approved) machines.Add({ "nPC", "7", "pc" });
         ReceiverOptions options;
         options.tailscale = [](const std::wstring& arguments, HANDLE) -> std::optional<std::string> {
-            if (arguments == L"status --json") return R"({"BackendState":"Running","Self":{"ID":"nOTHER","UserID":7}})";
+            if (arguments == L"status --json") return R"({"BackendState":"Running","Self":{"ID":"nOTHER","UserID":7,"TailscaleIPs":["100.64.0.2"]}})";
             return R"({"Node":{"StableID":"nPC","User":7,"Addresses":["127.0.0.1/32"],"ComputedName":"pc"},"UserProfile":{"ID":7}})";
         };
         options.loopback = true;

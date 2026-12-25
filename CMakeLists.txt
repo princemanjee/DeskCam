@@ -8,11 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 add_compile_options(/W4 /WX /permissive- /utf-8 /EHsc)
 add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00 NTDDI_VERSION=0x0A00000C)
 
-add_library(core STATIC src/core/geometry.cpp src/core/frame_channel.cpp
-  src/core/crop.cpp src/core/title_strip.cpp
-  src/core/json.cpp src/core/identity.cpp src/core/feed_protocol.cpp src/core/bit_rate.cpp)
-target_include_directories(core PUBLIC src)
-target_link_libraries(core PUBLIC advapi32)
+add_subdirectory(src/core)
 
 add_library(deskcam_source SHARED
   src/source/dll.cpp src/source/media_source.cpp src/source/media_stream.cpp src/source/exports.def)
@@ -41,7 +37,7 @@ target_link_libraries(DeskCam PRIVATE
   feed comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)
 
-add_executable(core_tests tests/core_tests.cpp)
+add_executable(core_tests tests/core_tests.cpp tests/core_windows_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
 target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${CMAKE_SOURCE_DIR}/docs/about.md\"")
 

@@ -73,7 +73,7 @@ On Windows (for the Mac, see [below](#mac)). Needs [Bun](https://bun.sh) and Vis
 | `bun run site:build` | Builds the product page from `site/` and the guides from `docs/guides/` into `build\site`, and checks their links. |
 | `bun run site:serve` | The same, then shows it at <http://localhost:4173/DeskCam/>. |
 | `bun run site:publish` | Lists what would go to the `gh-pages` branch and sends nothing. With `--yes` it pushes it. See [docs/pages.md](docs/pages.md). |
-| `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. |
+| `bun run e2e` | Builds, captures coloured test windows on every monitor, then drives a test copy of the app and reads its real camera. Needs the setup below. A DeskCam in use is not touched: the copy (`DeskCam.exe --test-copy`) has its own camera, *DeskCam test copy*, and its own settings. It also sets up and removes a class and a folder of the copy's own, for which Windows may ask for administrator rights. With *Do not disturb* on, it cannot look at notifications on the screen, and says so. A second run waits for the first. |
 
 ### Try receiving without a second machine
 
@@ -135,7 +135,7 @@ or H.264 from your other machine
   > shared memory  ------------------------------^
 ```
 
-- `src/core` - frame geometry, the shared memory between the two sides, the messages between machines
+- `src/core` - frame geometry, the shared memory between the two sides, the messages between machines. All but the shared memory and the search for a title bar also builds on [Linux](#linux).
 - `src/source` - the camera DLL
 - `src/app` - tray, picker, capture, receiver, sender, setup
 
@@ -187,3 +187,12 @@ Needs [Bun](https://bun.sh) and Apple's command line tools (`xcode-select --inst
 - `mac/Sources/DeskCamCore` - frame geometry, drawing and the 30 frames a second; who is on the other side (`Tailnet`), H.264 and the connection (`FeedSender`, `FeedLink`). `FrameSink` is where the preview and the sender plug in, and a camera could.
 - `mac/Sources/DeskCamApp` - menu, picker, capture, preview
 - `mac/Tests/TestReceiver` - the receiving side, for tests. It listens on this Mac only and is not part of the app.
+
+## Linux
+
+**There is no Linux app yet.** So far the code that it will share with the Windows app (`src/core`) builds and is tested there. The plan: [docs/linux-spec.md](docs/linux-spec.md).
+
+| Command | Where | What it does |
+| --- | --- | --- |
+| `bun run linux:check` | Mac | Runs `bun run check` for Linux in a container with a copy of this folder, then removes the container and its image. Needs [Docker](https://www.docker.com). The first run downloads Ubuntu 26.04 and a compiler; Docker keeps them in its build cache. |
+| `bun run check` | Linux | Builds the shared code and runs its tests, with every sample message. Needs [Bun](https://bun.sh), CMake, Ninja, Git and a C++20 compiler. |

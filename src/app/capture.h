@@ -44,8 +44,11 @@ private:
     bool TakeFrame();
     Rect Crop();
     void RefreshWhenSettled(bool fresh);
+    bool IsBlocked() const;
 
     const Gpu& gpu_;
+    bool blocked_ = false; // The window blocks capture now.
+    bool hidden_ = false;  // It does, or no frame has come since it did.
     uint64_t cutOffAt_ = 0; // When a resize cut off the newest frame; 0 if it is whole.
     uint64_t changedAt_ = 0; // When the window last changed shape; 0 once a later frame is here.
     bool refreshed_ = false; // A new session was started for that change.

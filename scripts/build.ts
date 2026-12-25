@@ -1,4 +1,5 @@
-// Builds DeskCam. On a Mac this is scripts/build-mac.ts; on Windows, with the Visual Studio C++ tools:
+// Builds DeskCam. On a Mac this is scripts/build-mac.ts, on Linux scripts/build-linux.ts;
+// on Windows, with the Visual Studio C++ tools:
 //   bun run build   build only
 //   bun run check   build, then the tests that need no setup and show nothing on screen
 //   bun run e2e     build, capture test windows, then drive a test copy of the app and its camera
@@ -9,6 +10,10 @@ import { join, resolve } from "node:path";
 
 if (process.platform === "darwin") {
   await import("./build-mac.ts");
+  process.exit(0);
+}
+if (process.platform === "linux") {
+  await import("./build-linux.ts");
   process.exit(0);
 }
 

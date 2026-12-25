@@ -1,7 +1,9 @@
 #include "core/identity.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cstdio>
+#include <system_error>
 #include <tuple>
 
 namespace deskcam {
@@ -67,10 +69,16 @@ Identity Identify(const std::string& address, const Json& status, const Json& wh
 
 bool IsTailscaleAddress(const std::string& ipv4)
 {
-    unsigned a, b, c, d;
-    char more;
-    if (sscanf_s(ipv4.c_str(), "%3u.%3u.%3u.%3u%c", &a, &b, &c, &d, &more, 1u) != 4) return false;
-    return a == 100 && b >= 64 && b < 128 && c < 256 && d < 256;
+    unsigned part[4];
+    const char* at = ipv4.data();
+    const char* const end = at + ipv4.size();
+    for (int i = 0; i < 4; ++i) {
+        if (i && (at == end || *at++ != '.')) return false;
+        const auto [next, error] = std::from_chars(at, end - at > 3 ? at + 3 : end, part[i]);
+        if (error != std::errc()) return false;
+        at = next;
+    }
+    return at == end && part[0] == 100 && part[1] >= 64 && part[1] < 128 && part[2] < 256 && part[3] < 256;
 }
 
 std::string OwnAddress(const Json& status)

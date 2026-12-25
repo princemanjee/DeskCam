@@ -1,0 +1,7 @@
+# Not copied into the container. What the Mac built must not be taken for a build of Linux.
+.git
+.fleet
+.claude
+build
+node_modules
+mac/.build

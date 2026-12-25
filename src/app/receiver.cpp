@@ -32,18 +32,6 @@ winrt::handle NewEvent(bool staysSet)
     return winrt::handle{ winrt::check_pointer(CreateEventW(nullptr, staysSet, FALSE, nullptr)) };
 }
 
-bool HasAddress(const std::string& ipv4)
-{
-    in_addr wanted{};
-    inet_pton(AF_INET, ipv4.c_str(), &wanted);
-    MIB_UNICASTIPADDRESS_TABLE* table = nullptr;
-    if (GetUnicastIpAddressTable(AF_INET, &table)) return true; // Not known; the identity check still guards.
-    const bool found = std::any_of(table->Table, table->Table + table->NumEntries,
-        [&](const MIB_UNICASTIPADDRESS_ROW& row) { return row.Address.Ipv4.sin_addr.s_addr == wanted.s_addr; });
-    FreeMibTable(table);
-    return found;
-}
-
 std::wstring WhyRefused(const std::string& refusal)
 {
     if (refusal == "tailscale-off") return L"Tailscale did not answer, so a connection was refused.";
@@ -67,6 +55,19 @@ std::wstring WhySenderClosed(uint16_t reason, const std::wstring& name)
     default: return name + L" ended the connection (reason " + std::to_wstring(reason) + L").";
     }
 }
+}
+
+// Whether this PC has that address now. Not known: true, and the identity check still guards.
+bool HasAddress(const std::string& ipv4)
+{
+    in_addr wanted{};
+    inet_pton(AF_INET, ipv4.c_str(), &wanted);
+    MIB_UNICASTIPADDRESS_TABLE* table = nullptr;
+    if (GetUnicastIpAddressTable(AF_INET, &table)) return true;
+    const bool found = std::any_of(table->Table, table->Table + table->NumEntries,
+        [&](const MIB_UNICASTIPADDRESS_ROW& row) { return row.Address.Ipv4.sin_addr.s_addr == wanted.s_addr; });
+    FreeMibTable(table);
+    return found;
 }
 
 std::vector<std::wstring> StatusLines(const ReceiverStatus& s)
@@ -217,18 +218,16 @@ void Receiver::Work(uint64_t now)
 void Receiver::Listen(uint64_t now)
 {
     if (listener_ != INVALID_SOCKET) {
-        if (now < lookAt_ || options_.loopback) return;
+        if (now < lookAt_) return;
         lookAt_ = now + kAddressEveryMs;
-        if (!HasAddress(ownAddress_)) StopListening(L"Tailscale is not running or not connected.");
+        if (!options_.hasAddress(ownAddress_)) StopListening(L"Tailscale is not running or not connected.");
         return;
     }
     if (!lookup_.valid()) {
         if (now < lookAt_) return;
         lookup_ = std::async(std::launch::async, [this] {
-            std::string address = "127.0.0.1";
-            if (!options_.loopback) {
-                address = OwnAddress(AskTailscale(options_.tailscale, L"status --json", cancel_.get()));
-            }
+            std::string address = OwnAddress(AskTailscale(options_.tailscale, L"status --json", cancel_.get()));
+            if (options_.loopback && !address.empty()) address = "127.0.0.1";
             SetEvent(wake_.get());
             return address;
         });

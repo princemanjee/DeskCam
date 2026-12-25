@@ -66,4 +66,10 @@ private:
 // Returns the reason of the receiver's CLOSE, 0 when it was stopped, -1 when the connection failed.
 int SendDrawing(const std::string& address, uint16_t port, const std::atomic<bool>& stop, const std::function<void(const std::string&)>& say);
 
+// While an event of this name exists, the stand-in for Tailscale answers as when Tailscale is not running.
+inline constexpr wchar_t kNoTailscaleEvent[] = L"Local\\DeskCam-test-no-tailscale";
+
+// How many TCP ports a process listens on, at any address.
+int ListeningPorts(DWORD process);
+
 }
