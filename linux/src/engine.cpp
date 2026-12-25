@@ -11,12 +11,13 @@ namespace deskcam {
 namespace {
 using Clock = std::chrono::steady_clock;
 constexpr std::chrono::milliseconds kIdle{ 100 }; // How soon a wish is seen while the camera waits for an app.
+constexpr std::chrono::milliseconds kLate{ 50 };  // When a received picture is shown again, if no other came.
 }
 
 Engine::Engine(OpenCamera open, Source source, Size size, std::function<void()> changed)
     : open_(std::move(open)), source_(std::move(source)), changed_(std::move(changed))
 {
-    wanted_.size = size;
+    wanted_.size = state_.size = size;
     thread_ = std::thread([this] { Run(); });
 }
 
@@ -63,13 +64,25 @@ void Engine::SetWindowShown(bool shown)
     Change([&] { wanted_.window = shown; });
 }
 
+void Engine::SetReceiving(bool receiving)
+{
+    Change([&] { wanted_.receiving = receiving, received_ = nullptr; });
+}
+
+void Engine::Show(std::shared_ptr<const Finished> received)
+{
+    Change([&] {
+        if (wanted_.receiving) received_ = std::move(received);
+    });
+}
+
 Engine::State Engine::Now() const
 {
     const std::lock_guard hold(lock_);
     return state_;
 }
 
-std::shared_ptr<const Engine::Finished> Engine::Preview() const
+std::shared_ptr<const Finished> Engine::Preview() const
 {
     const std::lock_guard hold(lock_);
     return preview_;
@@ -84,13 +97,15 @@ void Engine::Run()
     };
     bool read = false, resize = false;
     Wanted wanted;
+    std::shared_ptr<const Finished> newest; // Of those that were received.
 
     // What is held while somebody looks.
     struct Live {
         Composer composer;
         Size size;
         std::shared_ptr<const Image> image;
-        std::span<const uint8_t> finished; // Of the composer, made of the image.
+        std::shared_ptr<const Finished> received; // In place of the image.
+        std::span<const uint8_t> finished;        // The received one, or of the composer, made of the image.
         bool previewed = false;
     };
     std::optional<Live> live;
@@ -102,6 +117,7 @@ void Engine::Run()
             if (over_) return;
             resize |= !(wanted.size == wanted_.size);
             wanted = wanted_;
+            newest = received_;
         }
         if (!wanted.camera) camera = nullptr;
         if (wanted.camera && !camera) {
@@ -126,6 +142,7 @@ void Engine::Run()
         Change([&] {
             state_.read = read;
             state_.needed = needed;
+            state_.size = size;
             state_.waits = camera && !(size == wanted.size);
             if (!wanted.window) preview_ = nullptr;
         });
@@ -141,11 +158,14 @@ void Engine::Run()
             continue;
         }
 
-        const auto image = source_();
-        if (!live || !(live->size == size)) live.emplace(Live{ Composer(size), size, nullptr, {}, false });
-        if (live->finished.empty() || image != live->image) {
+        const auto image = wanted.receiving ? nullptr : source_();
+        const auto received = newest && newest->size == size ? newest : nullptr;
+        if (!live || !(live->size == size)) live.emplace(Live{ Composer(size), size, nullptr, nullptr, {}, false });
+        const bool other = received != live->received;
+        if (live->finished.empty() || image != live->image || other) {
             live->image = image;
-            live->finished = live->composer.Compose(image ? image->View() : Picture{});
+            live->received = received;
+            live->finished = received ? received->i420 : live->composer.Compose(image ? image->View() : Picture{});
             live->previewed = false;
         }
         if (camera && !camera->Write(live->finished)) {
@@ -156,12 +176,15 @@ void Engine::Run()
             live->previewed = false;
         } else if (!live->previewed) {
             live->previewed = true;
-            auto finished = std::make_shared<const Finished>(Finished{ { live->finished.begin(), live->finished.end() }, size });
+            auto finished = received ? received
+                : std::make_shared<const Finished>(Finished{ { live->finished.begin(), live->finished.end() }, size });
             const std::lock_guard hold(lock_);
             if (wanted_.window) preview_ = std::move(finished);
         }
+        // Received pictures come at the pace of the other machine, and each is shown at once.
+        const auto next = received && other ? Clock::now() + kLate : clock.Next(Clock::now());
         std::unique_lock hold(lock_);
-        news_.wait_until(hold, clock.Next(Clock::now()), [&] { return over_; });
+        news_.wait_until(hold, next, [&] { return over_ || received_ != newest; });
     }
 }
 

@@ -4,6 +4,7 @@
 #include "engine.h"
 #include "made_up_camera.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -57,6 +58,13 @@ struct Setup {
                    },
                    k720, [this] { ++told; } };
 };
+
+std::shared_ptr<const Finished> Received(Size size, uint8_t brightness)
+{
+    auto picture = std::make_shared<Finished>(Finished{ BlackI420(size), size });
+    std::memset(picture->i420.data(), brightness, size_t(size.width) * size.height);
+    return picture;
+}
 }
 
 TEST(an_app_gets_30_pictures_a_second_of_the_source)
@@ -242,6 +250,81 @@ TEST(the_end_leaves_black_and_takes_the_camera_away)
     }
     CHECK(!camera.Open());
     CHECK_EQ(camera.Middle(), kBlack);
+}
+
+TEST(a_received_picture_takes_the_place_of_the_source_which_then_rests)
+{
+    Setup s;
+    s.ShowWhite();
+    s.Start();
+    s.engine.SetWindowShown(true);
+    s.camera.SetRead(true);
+    CHECK(Within(1s, [&] { return s.camera.Middle() == kWhite && s.engine.Preview(); }));
+    s.engine.SetReceiving(true);
+    CHECK(Within(1s, [&] { return s.camera.Middle() == kBlack && s.engine.Preview()->i420[0] == kBlack; })); // Until one comes.
+    const int asked = s.asked;
+
+    s.engine.Show(Received(k720, 99));
+    CHECK(Within(1s, [&] { return s.camera.Middle() == 99 && s.engine.Preview()->i420[0] == 99; }));
+    const int before = s.camera.Written();
+    CHECK(Within(1s, [&] { return s.camera.Written() > before + 5; })); // It stays, and the app gets it again and again.
+    CHECK_EQ(s.camera.Middle(), 99);
+    s.engine.Show(Received(k1080, 99)); // Not what the camera has now.
+    CHECK(Within(1s, [&] { return s.camera.Middle() == kBlack; }));
+    s.engine.Show(Received(k720, 99));
+    CHECK(Within(1s, [&] { return s.camera.Middle() == 99; }));
+    s.engine.Show(nullptr);
+    CHECK(Within(1s, [&] { return s.camera.Middle() == kBlack && s.engine.Preview()->i420[0] == kBlack; }));
+    CHECK_EQ(s.asked.load(), asked);
+
+    s.engine.Show(Received(k720, 99));
+    s.engine.SetReceiving(false);
+    CHECK(Within(1s, [&] { return s.camera.Middle() == kWhite; }));
+    s.engine.Show(Received(k720, 99)); // One that was on its way.
+    s.engine.SetReceiving(true);
+    CHECK(Within(1s, [&] { return s.camera.Middle() == kBlack; }));
+    std::this_thread::sleep_for(200ms);
+    CHECK_EQ(s.camera.Middle(), kBlack); // Never the picture of before.
+}
+
+TEST(received_pictures_are_shown_at_once_and_each_one_once)
+{
+    Setup s;
+    s.Start();
+    s.engine.SetReceiving(true);
+    s.camera.SetRead(true);
+    CHECK(Within(1s, [&] { return s.camera.Middle() == kBlack; }));
+    // Other programs can hold up any one picture, so this looks at the middle one of the waits.
+    std::vector<Clock::duration> waits;
+    const int before = s.camera.Written();
+    auto due = Clock::now();
+    for (int i = 0; i < 60; ++i, due += 33ms) {
+        std::this_thread::sleep_until(due);
+        const auto picture = Received(k720, uint8_t(20 + i));
+        const auto shown = Clock::now();
+        s.engine.Show(picture);
+        CHECK(Within(1s, [&] { return s.camera.Middle() == 20 + i; }));
+        waits.push_back(Clock::now() - shown);
+    }
+    const int written = s.camera.Written() - before;
+    std::sort(waits.begin(), waits.end());
+    std::printf("      shown after %.1f ms, %d written of 60\n", std::chrono::duration<double, std::milli>(waits[30]).count(), written);
+    CHECK(waits[30] < 10ms);
+    CHECK(written >= 60 && written <= 66);
+}
+
+TEST(it_says_in_which_size_the_picture_is_made)
+{
+    Setup s;
+    CHECK(s.engine.Now().size == k720);
+    s.Start();
+    s.engine.SetSize(k1080);
+    CHECK(Within(1s, [&] { return s.engine.Now().size == k1080; }));
+    s.camera.SetRead(true);
+    CHECK(Within(1s, [&] { return s.engine.Now().read; }));
+    s.engine.SetSize(k720);
+    CHECK(Within(1s, [&] { return s.engine.Now().waits; }));
+    CHECK(s.engine.Now().size == k1080);
 }
 
 int main(int argc, char** argv) { return check::RunAll(argc > 1 ? argv[1] : ""); }

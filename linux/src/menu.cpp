@@ -43,7 +43,7 @@ public:
     }
     QSize sizeHint() const override { return { 640, 360 }; }
 
-    void Show(std::shared_ptr<const Engine::Finished> finished)
+    void Show(std::shared_ptr<const Finished> finished)
     {
         if (finished == shown_) return;
         shown_ = std::move(finished);
@@ -71,7 +71,7 @@ protected:
     }
 
 private:
-    std::shared_ptr<const Engine::Finished> shown_;
+    std::shared_ptr<const Finished> shown_;
     QImage image_;
 };
 }

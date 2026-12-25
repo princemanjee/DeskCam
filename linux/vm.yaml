@@ -29,7 +29,7 @@ provision:
       # The signed module is for x86-64 only. On ARM it is compiled here, for the kernel that runs.
       apt-get install -y --no-install-recommends \
         at-spi2-core cmake dbus-user-session g++ gir1.2-atspi-2.0 gir1.2-gtk-4.0 gjs gnome-shell \
-        gnome-shell-ubuntu-extensions libglib2.0-bin libpipewire-0.3-dev libyuv-dev ninja-build pipewire pkg-config \
+        gnome-shell-ubuntu-extensions libglib2.0-bin libopenh264-dev libpipewire-0.3-dev libyuv-dev ninja-build pipewire pkg-config \
         qt6-base-dev wireplumber xdg-desktop-portal-gnome "linux-headers-$(uname -r)" v4l2loopback-dkms
       modprobe v4l2loopback
       # On a desktop, the system lets the logged-in user open cameras. A login over SSH needs the group.
