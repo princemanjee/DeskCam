@@ -161,12 +161,16 @@ func answers(_ port: UInt16) -> Bool {
     if CommandLine.arguments.contains("--full-screen") {
         print("full screen")
         preview.standardWindowButton(.zoomButton)?.performClick(nil)
-        check(await until(5) { preview.styleMask.contains(.fullScreen) && preview.frame == preview.screen?.frame }, "the green button: \(preview.frame)")
+        check(await until(5) { preview.styleMask.contains(.fullScreen) && preview.frame.width == preview.screen?.frame.width }, "the green button: \(preview.frame) of \(preview.screen?.frame ?? .zero)") // the menu bar may stay, a setting of macOS
         await pause(1)
         from = receiver.received.frames
         await pause(1)
         check(receiver.received.frames - from > 25, "\(receiver.received.frames - from) pictures in a second")
-        if let at = CommandLine.arguments.firstIndex(of: "--pictures") { try await save(preview, CommandLine.arguments[at + 1] + "/full-screen.png") }
+        if let at = CommandLine.arguments.firstIndex(of: "--pictures") {
+            let all = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            let monitor = all.displays.first { $0.displayID == CGMainDisplayID() }!
+            try await save(SCContentFilter(display: monitor, excludingWindows: []), monitor.frame.size, CommandLine.arguments[at + 1] + "/full-screen.png")
+        }
         preview.toggleFullScreen(nil)
         check(await until(5) { !preview.styleMask.contains(.fullScreen) }, "and back")
         await pause(1)
@@ -213,7 +217,8 @@ func answers(_ port: UInt16) -> Bool {
     check(await until { third.lastPicture.map { isWhole(column($0)) } ?? false }, "the third machine gets this Mac's own window")
     check(app.iconDescription == "DeskCam, sending and receiving", "the icon says both")
     nonisolated(unsafe) var strangePictures = 0, ownPictures = 0
-    third.onPicture { isWhole(column($0)) ? (ownPictures += 1) : (strangePictures += 1) }
+    // Only the own window has blue in it, also in the middle of a change of its size.
+    third.onPicture { column($0).contains { $0.isBlue } ? (ownPictures += 1) : (strangePictures += 1) }
     // Something has to move, or nothing new is sent.
     for i in 0..<20 {
         still.setContentSize(NSSize(width: 400 + CGFloat(i % 2) * 40, height: 300 + CGFloat(i % 2) * 30))
@@ -276,9 +281,13 @@ func answers(_ port: UInt16) -> Bool {
 
 /// A picture of a window, for a person to look at.
 @MainActor func save(_ window: NSWindow, _ path: String) async throws {
+    try await save(try await filter(for: window), window.frame.size, path)
+}
+
+@MainActor func save(_ filter: SCContentFilter, _ size: CGSize, _ path: String) async throws {
     let configuration = SCStreamConfiguration()
-    (configuration.width, configuration.height) = (Int(window.frame.width), Int(window.frame.height))
-    let picture = try await SCScreenshotManager.captureImage(contentFilter: try await filter(for: window), configuration: configuration)
+    (configuration.width, configuration.height) = (Int(size.width), Int(size.height))
+    let picture = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
     try NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:])!.write(to: URL(filePath: path))
 }
 
