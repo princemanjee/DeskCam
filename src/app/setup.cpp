@@ -1,5 +1,6 @@
 #include "app/setup.h"
 
+#include "app/instance.h"
 #include "core/camera_ids.h"
 
 #include <shellapi.h>
@@ -17,7 +18,7 @@ namespace deskcam {
 namespace {
 constexpr wchar_t kDllName[] = L"deskcam_source.dll";
 
-std::wstring ClassKey() { return std::wstring(L"SOFTWARE\\Classes\\CLSID\\") + kSourceClsidText; }
+std::wstring ClassKey(const wchar_t* clsid) { return std::wstring(L"SOFTWARE\\Classes\\CLSID\\") + clsid; }
 
 fs::path ProgramPath()
 {
@@ -36,7 +37,7 @@ fs::path InstallFolder()
 {
     PWSTR folder = nullptr;
     fs::path result;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_ProgramFiles, 0, nullptr, &folder))) result = fs::path(folder) / L"DeskCam";
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_ProgramFiles, 0, nullptr, &folder))) result = fs::path(folder) / g_instance->setupFolder;
     CoTaskMemFree(folder);
     return result;
 }
@@ -80,7 +81,7 @@ bool IsInstalled()
 {
     wchar_t path[MAX_PATH];
     DWORD size = sizeof(path);
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, (ClassKey() + L"\\InprocServer32").c_str(), nullptr, RRF_RT_REG_SZ, nullptr, path, &size))
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, (ClassKey(kSourceClsidText) + L"\\InprocServer32").c_str(), nullptr, RRF_RT_REG_SZ, nullptr, path, &size))
         return false;
     return SameContent(path, ProgramPath().replace_filename(kDllName));
 }
@@ -97,15 +98,16 @@ HRESULT Install()
     HRESULT hr = MoveAway(target);
     if (SUCCEEDED(hr) && !CopyFileW(ProgramPath().replace_filename(kDllName).c_str(), target.c_str(), TRUE))
         hr = HRESULT_FROM_WIN32(GetLastError());
-    if (SUCCEEDED(hr)) hr = SetText(ClassKey(), nullptr, L"DeskCam camera source");
-    if (SUCCEEDED(hr)) hr = SetText(ClassKey() + L"\\InprocServer32", nullptr, target.wstring());
-    if (SUCCEEDED(hr)) hr = SetText(ClassKey() + L"\\InprocServer32", L"ThreadingModel", L"Both");
+    const std::wstring key = ClassKey(g_instance->setupClsid);
+    if (SUCCEEDED(hr)) hr = SetText(key, nullptr, L"DeskCam camera source");
+    if (SUCCEEDED(hr)) hr = SetText(key + L"\\InprocServer32", nullptr, target.wstring());
+    if (SUCCEEDED(hr)) hr = SetText(key + L"\\InprocServer32", L"ThreadingModel", L"Both");
     return hr;
 }
 
 HRESULT Uninstall()
 {
-    const LSTATUS status = RegDeleteTreeW(HKEY_LOCAL_MACHINE, ClassKey().c_str());
+    const LSTATUS status = RegDeleteTreeW(HKEY_LOCAL_MACHINE, ClassKey(g_instance->setupClsid).c_str());
     if (status && status != ERROR_FILE_NOT_FOUND) return HRESULT_FROM_WIN32(status);
     const fs::path folder = InstallFolder();
     if (!fs::exists(folder)) return S_OK;
