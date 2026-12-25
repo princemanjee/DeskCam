@@ -213,7 +213,7 @@ Not tested: a click with the mouse, and whether the dialog comes in front of oth
 
 # Windows sends: Try it results, 2026-12-24
 
-On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` (2026-12-25), `bun run check`: 104 C++ tests and 104 others pass; `bun run e2e` was not run after the merge. `bun run e2e`: 21 pass. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
+On Windows 11 build 26300. `bun run check`: 79 C++ tests and 99 others pass. After merging `main` again (2026-12-25, `e3d350d`), `bun run check`: 104 C++ tests and 104 others pass. `bun run e2e`: 10 capture tests and 19 others pass. Those first runs of `e2e` failed on another task's test copy, which held the test copy's tray; they were run again once it had exited. Before that merge, `bun run e2e` passed 21 on 2026-12-24. Two test copies of the app ran on one PC, each with its own camera, settings and port on 127.0.0.1, and a stand-in for Tailscale. The owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
@@ -328,7 +328,7 @@ L1 of [linux-spec.md](linux-spec.md). There is no Linux app yet: this is `src/co
 | Step | Result | How it was shown |
 | --- | --- | --- |
 | 1. `bun run linux:check` on the Mac passes, with every sample | Pass | On ARM: 17 tests of `core_tests`, 10 of `protocol_tests` and 104 others. The C++ reader and the one in TypeScript both read every sample. |
-| 2. `bun run check` on Windows passes as before | **Not shown** | This work was done on the Mac, without access to a Windows computer. |
+| 2. `bun run check` on Windows passes as before | Pass | Run afterwards, on Windows 11, on the branch (`878e7f7`): 32 tests of `core_tests`, 10 of `protocol_tests`, 26 of `receiver_tests`, 7 of `source_tests` and 104 others, none failed. |
 
 Also shown:
 
@@ -341,3 +341,38 @@ Also shown:
 The check for an address in Tailscale's range is now written without `sscanf_s`. It is a little stricter: a space or a plus sign before a number is refused. New cases in `protocol_tests` cover that.
 
 Not shown: anything on Windows, so also whether the camera DLL is still byte for byte the same after `src/core` got its own CMake target. If it is not, DeskCam asks for the setup once more. Also not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
+
+# The camera device on Linux: Try it results, 2026-12-25
+
+L3 of [linux-spec.md](linux-spec.md). There is no Linux app yet: a small test program held the camera. Done with `bun run linux:e2e` on the Mac Studio, in a virtual machine with Ubuntu 26.04 (kernel 7.0, ARM) and `v4l2loopback` 0.15.3, compiled there. The reader takes its pictures as a call app does.
+
+| Step | Result | How it was shown |
+| --- | --- | --- |
+| 1. A program reads 30 pictures a second from *DeskCam* | Pass | 30.0 a second over 5 s, in both sizes. Each picture was another than the one before, at most 44 ms apart. |
+| 2. Kill the writer | Pass | Black 1.00 to 1.06 s after the kill, in both sizes and in every run, and it stays black. No green picture in between. |
+| 3. Nobody reads | Pass | The kernel's own count of the bytes that the writer wrote did not move for 3 s, before and after an app read. While one read, it grew by 30 pictures a second. |
+
+Also shown there:
+
+- The camera is found by its name: as number 60, and as number 51 behind a device of another program. Without the module, and with only a device of another program, DeskCam says so.
+- Call apps see a camera only while DeskCam holds it. It says its size, BT.709 and 30 a second.
+- An app that starts to read has the live picture after 4 ms. A second app is refused. An app that is killed no longer counts as reading.
+- The size changes only while nobody reads. Quit leaves black at once.
+- After a crash, a new start goes on for an app that still reads, in the size that this app has.
+- **The test for the crash can fail:** with the prepared black picture taken out of the code, the picture after the kill was not black, and two tests failed.
+- An interrupted run deletes its virtual machine too.
+
+The picture itself is tested in the container (`bun run linux:check`), on ARM and, once, on x86-64, which the Mac imitates: red, green, blue, yellow, cyan, magenta, white, black and grey as BT.709 has them, bars and edges to the pixel, sizes down to one pixel. Where a large picture is made much smaller, a colour may be one level of 255 too dark. One picture takes 1.6 to 4 ms from sources up to 1920x1080, and up to 17 ms from 4096x2160, on one core of this Mac.
+
+Found by the tests, and now in the spec:
+
+- The library's scaler for whole pixels left out two columns of three when it made a 3840x2160 picture into 1280x720. Thin lines would have vanished.
+- Its function that splits the colours ended the program at some widths.
+
+`bun run check` passes on the Mac with `main` merged in: 111 Swift and 104 other tests.
+
+Not shown: a real Linux computer; the signed module, which is for x86-64 only; a call app or browser that reads the camera; the package that installs the module and its options (the virtual machine sets the same options itself); that the logged-in user of a desktop may open the camera, because here the user was put into the group `video`; a computer that sleeps; anything on Windows, where nothing of this is built.
+
+On Windows the camera DLL is byte for byte the same as before, so DeskCam does not ask for the setup again. `deskcam_source.dll`, each from an empty `build` folder, has SHA-256 `a6ad52ab8df04ceefd193189a78882665e088a05fb58eba2b318a4bb088175c2` on `main` before L1 (`3f172d4`), on the branch (`878e7f7`, built twice) and on `main` after the merge (`ae855a6`). `bun run check` passes on the merged `main` too, with 27 tests of `receiver_tests`: the one more is not from L1.
+
+Not shown: a real Linux computer, and another Linux than Ubuntu 26.04.
