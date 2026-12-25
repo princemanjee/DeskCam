@@ -311,7 +311,7 @@ To try it with a real camera: `bun run build`, open `build/DeskCam.app`, **Choos
 
 Windows 11 build 26300. **No real camera was opened.** This PC has some, but they are the owner's, and the Task says not to open them. The installed camera in the tests is one of the project's own: a virtual camera from the same DLL as DeskCam's, with another name. Windows lists it, opens it and refuses a second app as with any other. Everything ran with the test copy; the owner's running DeskCam was not touched. The camera DLL is byte for byte the installed one, so no new setup is needed.
 
-`bun run check`: 127 C++ tests and 104 others pass, 12 of the C++ ones about when a camera goes on and off and 11 about its format and name. `bun run e2e`: 10 capture tests and 24 others pass, 5 of them about cameras. After merging `main`, `check`, the capture tests and the 5 camera tests were run again.
+`bun run check`: 128 C++ tests and 106 others pass, 12 of the C++ ones about when a camera goes on and off and 11 about its format and name. `bun run e2e`: 10 capture tests and 24 others pass, 5 of them about cameras. All of it ran with `main` merged in.
 
 | Step | Result | How it was shown |
 | --- | --- | --- |
