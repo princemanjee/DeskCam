@@ -1005,6 +1005,7 @@ TEST(send_shows_the_picture_in_the_camera_of_the_other_computer)
     CHECK(t.Says(QStringLiteral("Showing a window")));
     CHECK(!t.Arrow());
     CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
+    CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
     CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), // Of the other one only.
              std::string("The picture ended: The camera shows black. test-sender stopped sending."));
 }
@@ -1029,6 +1030,7 @@ TEST(send_keeps_the_connection_when_another_source_is_picked)
     CHECK(t.OtherShows(16));
     CHECK(t.Says(kWindowGone + QLatin1Char('\n') + kSending));
     CHECK(t.OtherSays(kReceiving));
+    CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
     // Nothing ended in between, or the other one had said so.
     CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), "The source is gone: " + kWindowGone.toStdString());
 }
@@ -1229,11 +1231,10 @@ TEST(send_says_goodbye_before_the_computer_sleeps_and_comes_back)
     t.OtherItem(kReceive)->trigger(); // Its own watch would be told too, so it is asked for late.
     CHECK(Within(kBusy, [&] { return !login.Holds(); }));
     t.OtherItem(kReceive)->trigger();
-    CHECK(Within(kBusy, [&] { return login.Holds(); }));
+    CHECK(Within(kBusy, [&] { return login.Holds() && t.OtherSays(kWaiting); })); // Before that it does not listen.
     t.Send();
     CHECK(t.OtherShows(235));
-    const int asked = login.asked;
-    CHECK(asked >= 3);
+    CHECK(Within(kBusy, [&] { return login.asked >= 3; }));
     login.Sleep(true);
     CHECK(Within(kBusy, [&] { return t.Line().contains(QStringLiteral("Sending to test-receiver: This computer was asleep. Trying again...")); }));
     CHECK(t.Arrow()); // It is still on.
