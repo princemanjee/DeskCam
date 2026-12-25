@@ -526,10 +526,16 @@ std::vector<std::string> MenuLines(DWORD process)
     return lines;
 }
 
+// The menu gets the line at once or in a moment: a window or a picture may change just before the
+// receiver, which has a thread of its own, says why.
 bool MenuHas(DWORD process, const std::string& line)
 {
-    const auto lines = MenuLines(process);
-    if (std::find(lines.begin(), lines.end(), line) != lines.end()) return true;
+    std::vector<std::string> lines;
+    const auto has = [&] {
+        lines = MenuLines(process);
+        return std::find(lines.begin(), lines.end(), line) != lines.end();
+    };
+    if (WaitFor(has, 3000)) return true;
     for (const auto& l : lines) std::printf("      menu: %s\n", l.c_str());
     return false;
 }

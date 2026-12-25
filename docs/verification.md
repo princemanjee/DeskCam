@@ -230,4 +230,6 @@ Before this, the tests skipped the search for Tailscale's address. Now they go t
 
 **`silence_on_either_side`** failed now and then (2 of 12 runs here) because of the test, not the receiver. The receiver pings after 100 ms of its own silence, but looks at its clock only when something arrives or 250 ms have passed. The test answered every ping and then also waited 100 ms, so the two missed each other by one tick of Windows' clock (16 ms), and a ping came only every 200 ms: five in a second was the most there could be, not one of ten. Now the test speaks every 20 ms and waits for a second with five pings in it, for at most 15 s. It still asks for five pings in one second and a connection that outlives the limit, and now also that silence is not closed too early. 24 runs at the same time all passed.
 
+**`a_refused_or_unanswered_machine_sends_nothing`** in `e2e` failed in one of the first three whole runs, and in none of 6 runs by itself. By the code, the question's window is gone a moment before the menu knows the answer, and the test read the menu once, at that moment. That was not seen happening. The tests now give the menu up to 3 s.
+
 Not tested: other apps' windows under a cover (some stop drawing then), a real app that blocks capture, the real Tailscale switched off, `--uninstall` while the camera service holds the DLL, and any older Windows build.
