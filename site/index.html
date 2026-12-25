@@ -138,7 +138,11 @@
     <div class="panel glass">
       <p>The two connect over Tailscale, your own private network, with both computers signed in as you. DeskCam asks before it accepts a computer for the first time. One computer can send and receive at once.</p>
       <dl class="numbers">
-@NUMBERS@      <p>Sending and receiving are off every time DeskCam starts. You turn them on.</p>
+        <div><dt>new pictures a second on the other computer</dt><dd>27 to 29</dd></div>
+        <div><dt>from the window to the other computer</dt><dd>43 to 72 ms</dd></div>
+      </dl>
+      <p class="quiet">A busy window at 1280 x 720, one minute each way: between a PC and a Mac at home, and between two PCs over the internet. The delay is the median of each run.</p>
+      <p>Sending and receiving are off every time DeskCam starts. You turn them on.</p>
     </div>
     <div class="way glass"><img src="img/diagrams/mac-to-pc.svg" width="880" height="156" alt="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On the PC that receives: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."></div>
   </div>

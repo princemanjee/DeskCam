@@ -212,7 +212,12 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 - **The computer that receives sets the size** of the picture. The other one records for it only while the picture is used: while an app uses the PC's camera, or while the Mac's preview is open.
 - **The delay is short on a direct connection.** I sent a busy window at 1280 x 720 for a minute each way:
 
-@TABLE@
+  | From | To | New pictures a second | Delay, in the middle |
+  | --- | --- | --- | --- |
+  | PC | Mac, on the home network | 28 | 43 ms |
+  | Mac | PC, on the home network | 27 | 60 ms |
+  | PC | another PC, over the internet | 28 | 68 ms |
+  | That other PC | the first one, over the internet | 29 | 72 ms |
 
   Your network will differ.
 - **Direct or relayed:** the menu says which one you have. Relayed is slower.
@@ -255,6 +260,6 @@ I would rather tell you here than have you find out in a call:
 - **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
 - **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
 - **A camera as the source on the Mac:** a real camera, and macOS's real question for the permission. So far only made-up cameras in the tests.
-@UNTESTED@
+- **Between machines:** Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
 
 What was tested, and how, is in [verification.md](../verification.md). Every open point is in [unfinished.md](../unfinished.md).
