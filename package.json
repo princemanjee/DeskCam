@@ -7,6 +7,7 @@
     "check": "bun scripts/build.ts --test && bun test ./scripts/ ./tests/",
     "e2e": "bun scripts/build.ts --e2e",
     "linux:check": "bun scripts/linux-check.ts",
+    "linux:e2e": "bun scripts/linux-e2e.ts",
     "measure": "bun scripts/build.ts && bun scripts/measure.ts",
     "try:receive": "bun scripts/build.ts --try-receive",
     "try:send": "bun scripts/build.ts --try",

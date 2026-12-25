@@ -1,6 +1,6 @@
 # DeskCam for Linux, first version
 
-**There is no app yet.** Of the [breakdown](#breakdown), only L1 and L2 are built: the shared code and its tests, and Linux machines under **Send to** on Windows and the Mac. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
+**There is no app yet.** Of the [breakdown](#breakdown), L1, L2 and L3 are built: the shared code, Linux machines under **Send to** on Windows and the Mac, and the camera device with the picture for it. [Results](verification.md). The choices in short: [ADR 8](adr/0008-linux-app.md).
 
 DeskCam for Linux does what the Windows and Mac apps do together. It shows one window, one monitor or one installed camera as a webcam named **DeskCam**, and it sends to and receives from every other DeskCam of the same owner.
 
@@ -214,7 +214,7 @@ other machine  > OpenH264 > I420 ---------------------> loopback device, preview
 ```
 
 - **I420 everywhere.** The encoder takes it, the decoder gives it, and the device takes it as `YU12`. A received picture needs no conversion.
-- Scale with libyuv (`ARGBScale`, `kFilterBox`). Its public conversion from BGRA uses BT.601, so write the BT.709 one ourselves. With R, G and B from 0 to 1: `L = 0.2126 R + 0.7152 G + 0.0722 B`, `Y = 16 + 219 L`, `Cb = 128 + 224 (B - L) / 1.8556`, `Cr = 128 + 224 (R - L) / 1.5748`. Cb and Cr take the mean of 2x2 pixels.
+- Scale with libyuv, colour by colour (`ScalePlane`, `kFilterBox`). Not with `ARGBScale`: at a third of the size it takes one pixel of three, and thin lines vanish. And split the colours ourselves: `SplitARGBPlane` without a fourth plane ends the program at some widths, for example 77 (both tried, version 1922). Its public conversion from BGRA uses BT.601, so write the BT.709 one ourselves. With R, G and B from 0 to 1: `L = 0.2126 R + 0.7152 G + 0.0722 B`, `Y = 16 + 219 L`, `Cb = 128 + 224 (B - L) / 1.8556`, `Cr = 128 + 224 (R - L) / 1.5748`. Cb and Cr take the mean of 2x2 pixels.
 - `FitRect` gives the black bars.
 - Each way out has its own size: the device its own, the sender the one that CAMERA asks for.
 - **A source is on only while one way out needs it:** an app reads the camera, the window is shown and not minimised, or the other machine asks for pictures.
@@ -236,7 +236,7 @@ and `v4l2loopback` in `/usr/lib/modules-load.d/deskcam.conf`. The number 60 leav
 3. **The black picture for a crash:** set the control `timeout_image_io` to 1, open the device a second time, set the same format, take one output buffer with `VIDIOC_REQBUFS` and `mmap`, fill it with black, `VIDIOC_QBUF`, close. Then set the control `timeout` to 1000. Look the controls up by name. A plain `write()` is refused here, and without this step the picture turns green, because all zeros is green.
 4. **Who reads:** subscribe to event `V4L2_EVENT_PRIVATE_START + 0x08E00001` with `V4L2_EVENT_SUB_FL_SEND_INITIAL`. Its first 32 bits are 1 while an app reads, else 0. Wait with `poll` and `POLLPRI`. It also comes when the reading app is killed.
 5. While an app reads, write 30 pictures a second, also when nothing changed. Otherwise write nothing.
-6. **Another size:** only while nobody reads: close, open, set the format again. While an app reads, `VIDIOC_S_FMT` fails. Until then the old size stays, and CAMERA names it to the sender.
+6. **Another size:** only while nobody reads: close, open, set the format again. While an app reads, `VIDIOC_S_FMT` from the open device fails. After a new opening, as after a crash, it succeeds but gives back the old size, so read what it gives. Until then the old size stays, and CAMERA names it to the sender.
 7. **Stop camera** and Quit: write one black picture, then close.
 
 If no such device exists, say: *The DeskCam camera is not installed. Run* `sudo apt install linux-main-modules-v4l2loopback-$(uname -r)`, *then restart.* If the module is loaded with a camera of another name, say that another program uses it, and change nothing.
