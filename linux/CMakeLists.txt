@@ -52,6 +52,17 @@ target_link_libraries(pw_stream_tests PRIVATE made_up_desktop)
 add_executable(portal_tests tests/portal_tests.cpp)
 target_link_libraries(portal_tests PRIVATE made_up_desktop)
 
+# The windows and monitors of an X11 desktop.
+pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb xcb-composite xcb-randr xcb-shape xcb-shm xcb-xfixes)
+add_library(x11 STATIC src/x11_capture.cpp)
+set_target_properties(x11 PROPERTIES AUTOMOC ON)
+target_include_directories(x11 PUBLIC src)
+target_link_libraries(x11 PUBLIC core PkgConfig::XCB Qt6::Core)
+
+# These need an X server and a window manager, which tests/x11.sh starts for them.
+add_executable(x11_tests tests/x11_tests.cpp)
+target_link_libraries(x11_tests PRIVATE x11)
+
 add_library(camera STATIC src/composer.cpp src/loopback.cpp)
 target_include_directories(camera PUBLIC src)
 target_link_libraries(camera PUBLIC core ${YUV})
