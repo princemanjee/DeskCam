@@ -1,4 +1,4 @@
-// `bun run linux:e2e`, on the Mac: tests the Linux camera device, and a real window on a GNOME that nobody sees, in a
+// `bun run linux:e2e`, on the Mac: tests the Linux camera device, and DeskCam itself on a GNOME that nobody sees, in a
 // virtual machine with Ubuntu's own kernel, because a container has no camera devices and no desktop. It makes the
 // machine (linux/vm.yaml), copies this folder into it, builds and tests there, and deletes the machine, also after a
 // failure or Ctrl+C. No window opens on the Mac, and nothing in this folder changes. Only Lima's download of Ubuntu
@@ -58,13 +58,13 @@ try {
   await run(["limactl", "--log-level=warn", "start", "--tty=false", `--name=${machine}`, "linux/vm.yaml"]);
 
   step("Building in it");
-  const files = Bun.spawn(["tar", "--no-xattrs", "-cf", "-", "linux", "src/core", "tests", "docs/about.md"], {
+  const files = Bun.spawn(["tar", "--no-xattrs", "-cf", "-", "linux", "src/core", "src/app/deskcam.ico", "tests", "docs/about.md"], {
     cwd: root, stdout: "pipe", stderr: "inherit", env: { ...process.env, COPYFILE_DISABLE: "1" },
   });
   await run(inside("mkdir source && tar -xf - -C source"), files.stdout);
   if (await files.exited) throw new Error("the folder could not be copied");
   await run(inside("cmake -S source/linux -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null && "
-    + "cmake --build build --target loopback_tests camera_tool gnome_tests"));
+    + "cmake --build build --target loopback_tests camera_tool gnome_tests desktop_tests deskcam"));
 
   step("Finding the camera");
   await expectFound(undefined, "The DeskCam camera is not installed. Run "
@@ -82,6 +82,19 @@ try {
   // may not when that program runs with another group than itself.
   await run(inside("sudo chown \"$USER\" /dev/video60 && "
     + "source/linux/tests/gnome/session.sh build/gnome_tests source/linux/tests/gnome"));
+
+  const desktop = (way: string, tray = "") =>
+    run(inside(`source/linux/tests/gnome/session.sh ${tray} build/desktop_tests source/linux/tests/gnome build/deskcam ${way}`));
+  step("Using DeskCam by the tray");
+  await desktop("tray", "--tray");
+  step("Using DeskCam on a desktop without a tray");
+  await desktop("alone");
+  step("DeskCam beside its test copy, and without the camera module");
+  await run(inside("sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback devices=2 video_nr=50,51 exclusive_caps=1,1 "
+    + "card_label='DeskCam,DeskCam test copy' && sudo udevadm settle && sudo chown \"$USER\" /dev/video50 /dev/video51"));
+  await desktop("copies");
+  await run(inside("sudo modprobe -r v4l2loopback"));
+  await desktop("missing");
 } catch (error) {
   console.error(stopped ? "Stopped." : `${error instanceof Error ? error.message : error}`);
   code = 1;

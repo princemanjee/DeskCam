@@ -59,6 +59,8 @@ if (what === 'lines') {
         for (let i = 0; i < 6 && !focused(user.wait('push button menu', 'Menu')); i++)
             key(TAB);
         key(SPACE);
+        user.wait('push button menu', 'Menu', is(Atspi.StateType.PRESSED)); // The menu is open.
+        pause(150);
         goTo(kItems, names[0], 1);
         if (names.length > 1) {
             key(RIGHT); // Which also goes to the first one there.

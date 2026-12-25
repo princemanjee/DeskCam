@@ -1,7 +1,7 @@
 // DeskCam itself on a real GNOME: the program is started, used as a person uses it, and its camera is read as a call app
 // reads it. Runs in the virtual machine of `bun run linux:e2e`, inside of gnome/session.sh.
 //   desktop_tests <folder of app.js and the others> <deskcam> <way>
-// The way is what the user has: `tray` (the icon and its menu), `window` (a desktop without a tray, so only the window),
+// The way is what the user has: `tray` (the icon and its menu), `alone` (a desktop without a tray, so only the window),
 // `copies` (two cameras, for DeskCam and its test copy) or `missing` (no camera module).
 #include "../../tests/check.h"
 #include "call_app.h"
@@ -305,7 +305,7 @@ TEST(tray_stays_when_the_window_is_closed)
 }
 
 // Step 3, with all of the above.
-TEST(window_closing_it_quits_without_a_tray)
+TEST(alone_closing_the_window_quits)
 {
     Ready deskcam;
     User(QStringLiteral("app.js"), { QStringLiteral("close") });
@@ -314,7 +314,7 @@ TEST(window_closing_it_quits_without_a_tray)
     CHECK(!Listed());
 }
 
-TEST(window_its_button_opens_the_dialog)
+TEST(alone_the_button_opens_the_dialog)
 {
     TestWindow window({ 640, 360 });
     Ready deskcam;
@@ -369,6 +369,6 @@ int main(int argc, char** argv)
     tray = way == "tray";
     // A fourth word is a part of a name, to run some of them.
     if (argc > 4) return check::RunAll(argv[4]);
-    const int both = tray || way == "window" ? check::RunAll("both_") : 0;
+    const int both = tray || way == "alone" ? check::RunAll("both_") : 0;
     return check::RunAll(way + "_") | both;
 }
