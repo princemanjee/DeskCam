@@ -324,7 +324,7 @@ pre code { padding: 0; background: none; overflow-wrap: normal; }
   .prose > .cover { grid-template-columns: minmax(0, 1fr); }
   .prose .cover img { order: -1; aspect-ratio: 7 / 3; }
   .show .choice label { padding-inline: .35rem; font-size: .88rem; }
-  .compare :is(th, td) { padding: .7rem .75rem; }
+  .compare :is(th, td) { padding: .7rem .5rem; font-size: .94rem; }
   .button { flex: 1 1 auto; }
   .steps-stage .yellow { width: 60%; }
   .steps-stage .orange, .last-stage .orange, .compare-stage .orange { width: 55%; }
