@@ -14,7 +14,7 @@
 //   --keep            leaves the container, to look at what went wrong
 // A container has no camera devices and is in no Tailscale network: linux/tests/xfce/tailscale stands in for that one.
 // The containers and what was built are removed at the end, also after a failure or Ctrl+C.
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { compareClocks, report } from "./measure.ts";
@@ -198,14 +198,21 @@ try {
   const apt = "DEBIAN_FRONTEND=noninteractive apt-get install -y";
   await run(...inside("sh", "-ec", `apt-get update -qq; ${apt} /made/deskcam_*.deb > /log 2>&1 || { tail -n 30 /log; exit 1; }; `
     + `grep '^DeskCam: ' /log || true; dpkg-query --show deskcam; `
-    + `${apt} --no-install-recommends at-spi2-core dbus-bin gir1.2-atspi-2.0 gir1.2-gtk-4.0 gjs imagemagick iproute2 libglib2.0-bin socat xdotool > /log 2>&1 || { tail -n 30 /log; exit 1; }; `
+    + `${apt} --no-install-recommends at-spi2-core dbus-bin gir1.2-atspi-2.0 gir1.2-gtk-4.0 gjs imagemagick iproute2 libglib2.0-bin socat xdotool xfce4-notifyd > /log 2>&1 || { tail -n 30 /log; exit 1; }; `
     + `chmod 777 /pictures`));
 
   if (has("--measure")) {
     await measure(windows ? windowsHalf(windows, folder!, address!) : await macHalf());
   } else {
     step("Using it on Xfce");
-    await run(...onDesktop("/made/xfce_tests", "/tests/gnome"));
+    if (!x64) await run(...onDesktop("/made/xfce_tests", "/tests/gnome"));
+    else
+      // What plays x86-64 on this Mac stops the X server after about a minute ("Failed to create temporary file"), in
+      // whatever test that is. So each one gets a desktop of its own.
+      for (const [, test] of readFileSync(join(root, "linux/tests/xfce_tests.cpp"), "utf8").matchAll(/^TEST\((\w+)\)/gm)) {
+        await run(...inside("sh", "-c", "pkill -u fleet; sleep 1; rm -rf /tmp/run-fleet /tmp/.X0-lock /tmp/.X11-unix"));
+        await run(...onDesktop("/made/xfce_tests", "/tests/gnome", test!));
+      }
     step("Removing it");
     // Settings are there only once something was changed, and the last test changed nothing.
     await run(...inside("sh", "-ec", `settings=/home/fleet/.config/DeskCam/DeskCam.conf; [ -d "\${settings%/*}" ] || { echo "no $settings"; exit 1; }; echo '[General]' > "$settings"; `
