@@ -10,7 +10,7 @@ START
    protected your PC". If you trust the file: More info, Run anyway.
 3. The first time, DeskCam adds its camera to Windows. Press OK, then Yes.
    This needs administrator rights once.
-4. Pick a window or a monitor and press "Use this source".
+4. Pick a window, a monitor or a camera and press "Use this source".
 5. In your call app, choose the camera "DeskCam".
 
 DeskCam then stays beside the clock. Click its icon for the menu.

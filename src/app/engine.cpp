@@ -5,6 +5,7 @@
 #include "core/feed_protocol.h"
 #include "core/frame_channel.h"
 
+#include <utility>
 #include <vector>
 
 namespace deskcam {
@@ -57,7 +58,7 @@ void TickFeed(Live& live, Feed& feed)
 }
 }
 
-Engine::Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, Feed& feed, std::function<void()> sourceGone)
+Engine::Engine(std::wstring userSid, const std::atomic<bool>& hideTitleBar, Feed& feed, std::function<void(const Source&)> sourceGone)
     : userSid_(std::move(userSid)), hideTitleBar_(hideTitleBar), feed_(feed), sourceGone_(std::move(sourceGone)),
       thread_([this](std::stop_token stop) { Run(stop); })
 {
@@ -84,17 +85,16 @@ void Engine::Run(std::stop_token stop)
 
     while (!stop.stop_requested()) {
         Chosen chosen;
-        bool gone = false;
+        std::optional<Source> gone;
         {
             std::lock_guard hold(lock_);
             if (source_ && !Exists(*source_)) {
-                source_.reset();
+                gone = std::exchange(source_, std::nullopt);
                 ++version_;
-                gone = true;
             }
             chosen = { source_, version_ };
         }
-        if (gone) sourceGone_();
+        if (gone) sourceGone_(*gone);
 
         if (!live.writer) {
             live.writer = FrameWriter::Open(userSid_);

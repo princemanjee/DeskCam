@@ -36,6 +36,7 @@ target_link_libraries(feed PUBLIC core mfplat mfuuid wmcodecdspuuid strmiids ws2
 configure_file(src/app/version.h.in version.h @ONLY)
 add_executable(DeskCam WIN32
   src/app/main.cpp src/app/picker.cpp src/app/engine.cpp src/app/live_picture.cpp src/app/capture.cpp src/app/sources.cpp
+  src/app/camera.cpp src/app/cameras.cpp src/app/camera_capture.cpp
   src/app/title_bar.cpp src/app/virtual_camera.cpp src/app/setup.cpp src/app/question.cpp src/app/about.cpp
   src/app/app.rc src/app/app.manifest)
 target_include_directories(DeskCam PRIVATE ${CMAKE_BINARY_DIR})
@@ -45,12 +46,15 @@ foreach(target feed DeskCam)
   target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/d1trimfile:${source_dir}\\>")
 endforeach()
 target_link_libraries(DeskCam PRIVATE
-  feed comctl32 uxtheme mfplat mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
+  feed comctl32 uxtheme mfplat mf mfreadwrite mfsensorgroup mfuuid d3d11 dxgi dwmapi shell32 user32 gdi32 ole32 windowsapp)
 add_dependencies(DeskCam deskcam_source)
 
-add_executable(core_tests tests/core_tests.cpp tests/core_windows_tests.cpp)
+add_executable(core_tests tests/core_tests.cpp tests/camera_format_tests.cpp tests/core_windows_tests.cpp)
 target_link_libraries(core_tests PRIVATE core)
 target_compile_definitions(core_tests PRIVATE "DESKCAM_ABOUT=\"${CMAKE_SOURCE_DIR}/docs/about.md\"")
+
+add_executable(camera_tests tests/camera_tests.cpp src/app/camera.cpp)
+target_link_libraries(camera_tests PRIVATE core ole32 windowsapp)
 
 add_executable(protocol_tests tests/protocol_tests.cpp)
 target_link_libraries(protocol_tests PRIVATE core)
@@ -75,13 +79,13 @@ target_link_libraries(sender_tests PRIVATE sender)
 target_compile_definitions(sender_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 
 add_executable(capture_tests tests/capture_tests.cpp
-  src/app/capture.cpp src/app/sources.cpp src/app/title_bar.cpp src/app/app.manifest)
-target_link_libraries(capture_tests PRIVATE core d3d11 dxgi dwmapi user32 gdi32 ole32 windowsapp)
+  src/app/capture.cpp src/app/sources.cpp src/app/camera.cpp src/app/cameras.cpp src/app/title_bar.cpp src/app/app.manifest)
+target_link_libraries(capture_tests PRIVATE core mfplat mf mfreadwrite mfuuid d3d11 dxgi dwmapi user32 gdi32 ole32 windowsapp)
 target_include_directories(capture_tests PRIVATE tests)
 
 add_executable(e2e_tests tests/e2e_tests.cpp src/app/app.manifest)
 target_include_directories(e2e_tests PRIVATE ${CMAKE_BINARY_DIR})
-target_link_libraries(e2e_tests PRIVATE sender mfplat mf mfreadwrite mfuuid dwmapi user32 gdi32 ole32 windowsapp)
+target_link_libraries(e2e_tests PRIVATE sender mfplat mf mfreadwrite mfsensorgroup mfuuid dwmapi user32 gdi32 ole32 windowsapp)
 target_compile_definitions(e2e_tests PRIVATE "DESKCAM_SAMPLES=\"${CMAKE_SOURCE_DIR}/tests/protocol/samples\"")
 add_dependencies(e2e_tests DeskCam)
 

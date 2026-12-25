@@ -22,7 +22,7 @@ It has no sound, effects, overlays, scenes, recording or streaming, and it shows
 | | Windows 11 | Mac |
 | --- | --- | --- |
 | Pick a window or monitor | Yes | Yes |
-| Pick a camera of this computer | No | Yes |
+| Pick a camera of this computer | Yes | Yes |
 | Camera for call apps | Yes | **No** |
 | Hide title bar | Yes | Yes |
 | 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes |
@@ -37,22 +37,31 @@ DeskCam lives in the notification area beside the clock. Click its icon to open 
 
 The window *DeskCam - choose a source* opens when DeskCam starts, and whenever you choose **Choose source...**.
 
-- Monitors are listed first, then the open windows.
+- Monitors are listed first, then the open windows, then the cameras of this PC. DeskCam's own camera is left out.
 - The picture on the right is what the camera will show.
 - Press **Use this source**, double-click the line, or press Enter.
 
 You can switch during a call. The call keeps its camera and shows the new source.
 
+### Use a camera of this PC
+
+Choose a line that begins with **Camera:**. The first picture can take a few seconds.
+
+- **The camera is on only while its picture is needed:** while it is selected in the window for choosing a source, while an app uses DeskCam, or while a computer that you send to uses the picture. It goes off within 3 seconds after that.
+- The camera is shown whole, with black bars if it has another shape. It is not mirrored, so text that you hold up can be read. **Hide title bar** does nothing to it.
+- If you unplug it, the picture turns black and DeskCam tells you. Choose a source again, also after you plug it back in.
+- If it gives no picture, the menu says why, and DeskCam tries again every 2 seconds. Most cameras can be used by one app at a time, so choose **DeskCam** in the call app, not the camera itself.
+
 ### The menu
 
 ![A drawing of the menu on Windows. Its lines are in the table below. Resolution opens a choice of 1280 x 720 and 1920 x 1080. Send to opens a list of your other computers. Allowed machines opens a list to remove a machine from.](../../site/img/diagrams/menu-pc.svg)
 
-This is a drawing. The grey line at the top names your own window or monitor.
+This is a drawing. The grey line at the top names your own window, monitor or camera.
 
 | Item | What it does |
 | --- | --- |
-| The grey line at the top | What is chosen now |
-| **Choose source...** | Picks another window or monitor |
+| The grey line at the top | What is chosen now, or why its camera gives no picture |
+| **Choose source...** | Picks another window, monitor or camera |
 | **Stop camera** / **Start camera** | Takes the camera away from Windows, or brings it back with the same source |
 | **Resolution** | 1280 x 720 (the default) or 1920 x 1080 |
 | **Hide title bar** | Leaves the title bar out of the picture: [see below](#hide-title-bar) |
@@ -94,7 +103,7 @@ If something you need is cut off, turn **Hide title bar** off. The whole window 
 
 ### When it captures
 
-DeskCam captures your window or monitor only while an app is using the camera, while the window for choosing a source is open, or while a computer that you send to is using the picture.
+DeskCam captures your window or monitor, or has your camera on, only while an app is using the camera DeskCam, while the window for choosing a source is open, or while a computer that you send to is using the picture.
 
 ## On the Mac
 
@@ -234,6 +243,8 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
 | The call app does not list DeskCam | Open the DeskCam menu. If it says **Start camera**, the camera is off: choose it. Then reopen the camera menu of the call app, or restart the app. |
 | *Windows could not start the DeskCam camera* | Open **Settings > Privacy & security > Camera**. Camera access and **Let desktop apps access your camera** must be on. |
 | The picture is black | Restore the window if it is minimised. If it was closed, choose another source. Windows also lets an app block capture of its windows, as some do for protected video. |
+| *... gives no picture. Another app may be using it.* | Close the other app that uses this camera, or choose **DeskCam** in it. The picture comes back by itself. |
+| *Windows does not let DeskCam use the camera* | Open **Settings > Privacy & security > Camera** and turn on **Let desktop apps access your camera**. |
 | The call lost its camera after a change of resolution | Select DeskCam in the call app again. |
 | The call app cannot open the camera | Another app may be using it. Close that one and try again. |
 | DeskCam asks for the setup again | Its camera file has changed, normally after an update. Allow it. |
@@ -259,7 +270,7 @@ I would rather tell you here than have you find out in a call:
 - **Call apps:** the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.
 - **Windows:** a real monitor with a display scale other than 100 %, and two apps that open the camera at once.
 - **Mac:** a Retina monitor, more than one monitor, and any macOS other than 27.2.1.
-- **A camera as the source on the Mac:** a real camera, and macOS's real question for the permission. So far only made-up cameras in the tests.
+- **A camera as the source, on Windows and on the Mac:** a real camera, and what each system says when it does not allow it. So far only cameras made by the tests.
 - **Between machines:** Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.
 
 What was tested, and how, is in [verification.md](../verification.md). Every open point is in [unfinished.md](../unfinished.md).

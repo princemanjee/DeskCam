@@ -1,5 +1,6 @@
 #include "app/live_picture.h"
 
+#include "app/camera_capture.h"
 #include "app/feed.h"
 
 #include <cstring>
@@ -29,11 +30,12 @@ void LivePicture::Next(Size size, const Chosen& chosen, const std::atomic<bool>&
     if (!gpu_) gpu_ = std::make_unique<Gpu>();
     if (!renderer_ || renderer_->Frame() != size) {
         renderer_ = std::make_unique<Renderer>(*gpu_, size, DXGI_FORMAT_NV12);
+        if (capture_) capture_->For(size);
         draw = true;
     }
     if (version_ != chosen.version) {
         capture_ = nullptr;
-        if (chosen.source) capture_ = std::make_unique<Capture>(*gpu_, *chosen.source, hideTitleBar);
+        if (chosen.source) capture_ = StartCapture(*gpu_, *chosen.source, hideTitleBar, size);
         version_ = chosen.version;
         // Never leave the last source on air when the new one is minimised and draws nothing.
         blankAt_ = GetTickCount64() + (chosen.source ? kFirstFrameMs : 0);
