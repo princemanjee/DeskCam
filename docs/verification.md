@@ -594,7 +594,7 @@ Not shown:
 
 | Computer | Result | The copies beside it |
 | --- | --- | --- |
-| PC | 3 of 3 pass: 105 C++ and 106 other tests, 28 to 50 seconds each | 6 of 6 pass |
+| PC | 3 of 3 pass: 128 C++ and 106 other tests, 28 to 50 seconds each | 6 of 6 pass |
 | Mac Studio | 3 of 3 pass: 112 Swift and 106 other tests, 17 to 22 seconds each | 7 of 7 pass |
 
 What was wrong, each time in the test:
