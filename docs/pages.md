@@ -19,7 +19,7 @@ Publishing does not turn Pages on and does not change who can see the repository
 | `site/index.html` | The product page. The parts between `<!--head-->`, `<!--top-->` and `<!--foot-->` marks are also used for the guides. |
 | `site/style.css` | The design, and the colours of every mode |
 | `site/mode.js` | The mode switch |
-| `images` | The artwork as it was made, 2688 x 1512. `cameras.jpg` is not used yet: it is for the camera source. |
+| `images` | The artwork as it was made, 2688 x 1512 |
 | `site/img` | The small versions of the artwork; real frames of a test window from the Mac app, and its preview window. Never the desktop of anybody. |
 | `site/img/diagrams` | The diagrams, drawn by `scripts/diagrams.ts`. Change them there, not here. |
 | `site/fonts` | The fonts and their licences. All three have the SIL Open Font License. |

@@ -98,7 +98,7 @@ const macToPcNarrow = picture(320, 568,
 const decode: Node = { name: "Capture, or decode", about: "whichever it is" };
 const scale: Node = { name: "Scale", about: "black bars, NV12" };
 const codeWide = picture(880, 306,
-  stop(2, 48, 178, 58, { name: "Window or monitor", about: "on this PC" }),
+  stop(2, 48, 178, 58, { name: "Window, monitor", about: "or a camera of this PC" }),
   stop(2, 116, 178, 58, { name: "H.264 pictures", about: "from another computer" }),
   path("M186 77H204V145H186", "link", 2.25),
   arrow(204, 111, 224, 111),
@@ -118,7 +118,7 @@ const codeWide = picture(880, 306,
   arrow(294, 261, 250, 261),
   stop(84, 232, 160, 58, { name: "Call apps", about: "open the camera" }));
 const codeNarrow = picture(320, 720,
-  stop(2, 2, 152, 60, { name: "Window", about: "or a monitor" }),
+  stop(2, 2, 152, 60, { name: "Window, monitor", about: "or a camera" }),
   stop(166, 2, 152, 60, { name: "H.264 pictures", about: "from another computer" }),
   arrow(78, 68, 78, 90),
   arrow(242, 68, 242, 90),

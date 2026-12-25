@@ -18,9 +18,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <!--/head-->
 <title>DeskCam: put one window on camera</title>
-<meta name="description" content="DeskCam turns a window or a monitor into a webcam for your calls. Public beta for Windows 11, with a Mac app. Your computers can send their picture to each other.">
+<meta name="description" content="DeskCam turns a window, a monitor or a camera you already have into a webcam for your calls. Public beta for Windows 11, with a Mac app. Your computers can send their picture to each other.">
 <meta property="og:title" content="DeskCam: put one window on camera">
-<meta property="og:description" content="Turn a window or a monitor into a webcam for your calls. Public beta.">
+<meta property="og:description" content="Turn a window, a monitor or a camera you already have into a webcam for your calls. Public beta.">
 <meta property="og:url" content="https://cv.princerehman.com/DeskCam/">
 </head>
 <body>
@@ -102,7 +102,7 @@
   <div class="stage steps-stage">
     <span class="shape yellow"></span><span class="shape round orange"></span>
     <ol class="steps glass">
-      <li><img src="img/diagrams/step-pick.svg" width="280" height="150" alt=""><div><h3>Pick a window or a monitor</h3><p>DeskCam opens with a list of what is on your desktop and a live preview of your choice.</p></div></li>
+      <li><img src="img/diagrams/step-pick.svg" width="280" height="150" alt=""><div><h3>Pick what to show</h3><p>DeskCam opens with a list of your monitors, windows and cameras, and a live preview of your choice.</p></div></li>
       <li><img src="img/diagrams/step-choose.svg" width="280" height="150" alt=""><div><h3>Choose DeskCam as the camera</h3><p>It is in your call app's camera list. If it is not, reopen the list or restart the app.</p></div></li>
       <li><img src="img/diagrams/step-change.svg" width="280" height="150" alt=""><div><h3>Switch whenever you like</h3><p>Pick another window during the call. The picture changes and the camera stays connected.</p></div></li>
     </ol>
@@ -124,6 +124,25 @@
     <div class="panel slim glass"><h3>Idle until it is needed</h3><p>With no app using the camera, DeskCam measured 0.00 % of one processor core on the test PC.</p></div>
     <div class="panel slim glass"><h3>Two sizes</h3><p>1280 x 720 or 1920 x 1080, both at 30 frames a second.</p></div>
     <div class="panel slim glass"><h3>One administrator step</h3><p>Windows needs it once, to add the camera. After that, DeskCam runs as you.</p></div>
+  </div>
+</section>
+
+<section class="wrap" aria-labelledby="camera">
+  <div class="head">
+    <h2 id="camera">Your own camera is on the list too</h2>
+    <p class="quiet">Show your work, then yourself, then your work again. The cameras installed on your computer are sources like any window, one at a time.</p>
+  </div>
+  <div class="stage camera-stage">
+    <span class="shape yellow"></span><span class="shape round teal"></span>
+    <div class="cameras glass">
+      <img src="img/cameras.webp" width="1600" height="702" loading="lazy" alt="Artwork: three glass cameras. Light runs from one of them into a glowing window.">
+      <div class="facts">
+        <div><h3>The call stays connected</h3><p>On Windows, your call app stays on DeskCam while you change from a window to a camera and back.</p></div>
+        <div><h3>On only while it is needed</h3><p>The camera is on while you preview it, while an app uses DeskCam, or while your other computer shows it. Then it goes off.</p></div>
+        <div><h3>Whole, and not mirrored</h3><p>Text that you hold up can be read. A camera with another shape gets black bars.</p></div>
+      </div>
+      <p class="quiet">This is new. I have tested it with stand-in cameras, not with a real one yet. Check your picture before the call, and <a href="https://github.com/princemanjee/DeskCam/issues">tell me how yours does</a>.</p>
+    </div>
   </div>
 </section>
 
@@ -157,6 +176,7 @@
         <thead><tr><td></td><th scope="col">Windows 11</th><th scope="col">Mac</th></tr></thead>
         <tbody>
           <tr><th scope="row">Shows a window or a monitor</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Shows a camera you already have</th><td>Yes</td><td>Yes</td></tr>
           <tr><th scope="row">Hides the title bar</th><td>Yes</td><td>Yes</td></tr>
           <tr><th scope="row">Is a camera in your call app</th><td>Yes</td><td>No, it shows a preview</td></tr>
           <tr><th scope="row">Sends to your other computer</th><td>Yes, to a PC or a Mac</td><td>Yes, to a PC or a Mac</td></tr>

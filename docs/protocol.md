@@ -2,7 +2,7 @@
 
 One DeskCam sends its picture to another DeskCam of the same owner. This page is all that is needed to build either side. Any DeskCam may be either side, or both at once: Receive and Send are two switches. The picture that a machine sends is always that of its own source, never one that it received.
 
-- The **sender** has the window or monitor. It opens the connection.
+- The **sender** has the window, monitor or camera that is shown. It opens the connection.
 - The **receiver** has the camera (or a preview). It listens.
 
 ```
