@@ -401,7 +401,7 @@ The delay ends where the picture arrives: on the PC in the camera *DeskCam test 
 | --- | --- | --- |
 | 1. Each way that two real machines can show runs for a minute at about 30 pictures a second | Pass between the PC and the Mac and between the PCs, 27 to 30 a second | The table. Received pictures were looked at for Mac to Windows, Windows to Mac and PC to laptop: whole, sharp, without a title bar. |
 | 2. No page or guide says that a machine cannot send or receive | Pass | The product page and its table, the guides, README, `about.md`, both About dialogs and the menu drawings were corrected. `scripts/directions.test.ts` keeps it so. |
-| 3. `bun run check` | Pass | On the PC 105 C++ tests, on the Mac 111 Swift tests, and 106 others on both. |
+| 3. `bun run check` | Pass | On the PC 105 C++ tests, on the Mac 111 Swift tests, and 106 others on both. `bun run e2e` on the PC: 19 pass. On the Mac it was not run, as the app there changed only in the words of About. |
 
 **Both at once.** For a minute both computers sent their own window and showed the other one's, at 1280x720:
 
