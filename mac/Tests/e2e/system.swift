@@ -210,11 +210,11 @@ func nameToSystem() -> String? {
     // The panel comes when an app opens the picker while it is captured. DeskCam itself pauses first.
     SCContentSharingPicker.shared.isActive = true
     SCContentSharingPicker.shared.present()
-    guard await until(8, { stopSharingButton() != nil }), let button = stopSharingButton() else {
-        return check(false, "macOS shows its panel for this app")
-    }
+    _ = await until(8) { stopSharingButton() != nil }
+    await pause(0.7) // its opening animation; nobody presses faster
+    guard let button = stopSharingButton() else { return check(false, "macOS shows its panel for this app") }
     check(engine.state == .running, "macOS shows its panel; the window is still shown")
-    button.press()
+    check(button.press(), "Stop Sharing takes the press")
     check(await until { engine.state == .stopped }, "Stop Sharing pressed: DeskCam is stopped (\(engine.state))")
     await pause(0.3)
     from = seen.count

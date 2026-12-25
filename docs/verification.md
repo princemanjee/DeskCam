@@ -213,13 +213,13 @@ Not tested: a click with the mouse, and whether the dialog comes in front of oth
 
 # Promises on the Mac that had no proof: Try it results, 2026-12-24
 
-The Mac's part of N5, N9 and N12 in [unfinished.md](unfinished.md). Mac Studio, macOS 27.2.1, one 1920x1080 monitor, not Retina. `bun run e2e` now shows all of it, in a third part of about 25 seconds. The owner's DeskCam was running and kept its process: the test copy has its own name (`io.github.princemanjee.deskcam.e2e`) and settings, and is opened, pressed and quit by itself.
+The Mac's part of N5, N9 and N12 in [unfinished.md](unfinished.md). Mac Studio, macOS 27.2.1, one 1920x1080 monitor, not Retina. `bun run e2e` has a third part for them, of about 25 seconds. The owner's DeskCam was running and kept its process: the test copy has its own name (`io.github.princemanjee.deskcam.e2e`) and settings, and is opened, pressed and quit by itself.
 
 | Promise | Result | How it was shown |
 | --- | --- | --- |
 | N5: the resolution and Hide title bar are remembered | Pass | 2026-12-24, `e2e`: both changed in the menu of the test copy, Quit, no process left, opened again: the menu has the new choices. Changed back, the same. The picture of a second process with the same settings has 1080 rows with a title bar, then 720 without. |
 | N12: opening DeskCam twice opens the picker | Pass | 2026-12-24, `e2e`: the test copy is opened a second time as Finder does. Apple's picker comes, in the process that was running, and there is no second one. |
-| N12: *Stop Sharing* does the same as Stop | Pass | 2026-12-24, `e2e`: the real button in macOS's own panel is pressed. DeskCam is stopped, no more frames come, the menu is word for word that after *Stop*, and *Start* brings the same window back. The app ran inside the test program, which opens the panel by calling the picker during a capture. |
+| N12: *Stop Sharing* does the same as Stop | **Not reliably shown** | 2026-12-24, `e2e`: passed in 5 runs, then failed in the last 2: the button was pressed and DeskCam went on. The cause is not known. macOS was asking at that time whether the terminal may go on recording the screen, and the test pressed the button as soon as it was there. It now waits until the panel has opened, but has not been run since. In the runs that passed, the real button in macOS's own panel was pressed, DeskCam was stopped, no more frames came, the menu was word for word that after *Stop*, and *Start* brought the same window back. The app ran inside the test program, which opens the panel by calling the picker during a capture. |
 | N9: a full-screen window | Pass, after a fix | 2026-12-24, `e2e`: into full screen, chosen while in it, and back to a window. The content is whole, from its first row to its last, and no frame has a title bar. |
 | N9: a Retina monitor, a second monitor | **Not shown** | 2026-12-24: this Mac has neither. |
 
