@@ -47,7 +47,7 @@ uint64_t BitRate::LargestFrame() const
     return uint64_t(std::max(speed * kFrame, kLeastFrame));
 }
 
-// The rules of before, as they were: the sender for Windows.
+// The rules of before, as they were: for an encoder that keeps to the bit rate by itself.
 void BitRate::LookAsBefore(double seconds, uint64_t delivered, bool behind)
 {
     if (!behind) {

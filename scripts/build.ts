@@ -1,7 +1,8 @@
 // Builds DeskCam. On a Mac this is scripts/build-mac.ts, on Linux scripts/build-linux.ts;
 // on Windows, with the Visual Studio C++ tools:
 //   bun run build   build only
-//   bun run check   build, then the tests that need no setup and show nothing on screen
+//   bun run check   build, then the tests that need no setup and show nothing on screen; the last of them alone,
+//                   for a minute: the sender on a way that gets slow
 //   bun run slow    build, then only the test of the sender on a way that gets slow, with its table
 //   bun run e2e     build, capture test windows, then drive a test copy of the app and its camera
 //                   (needs DeskCam.exe --install once; a running DeskCam is left alone)
@@ -86,8 +87,9 @@ if (process.argv.includes("--test")) {
   }
   if (failed) process.exit(1);
 }
-if (process.argv.includes("--slow")) {
-  process.env.DESKCAM_SLOW_WAY = "1"; // Without it the test says that it was not run: it is not in `bun run check`.
+// The sender on a way that gets slow. After the other tests and never beside them: it measures time.
+if (process.argv.includes("--test") || process.argv.includes("--slow")) {
+  process.env.DESKCAM_SLOW_WAY = "1"; // Without it the test says that it was not run.
   run([join(out, "sender_tests.exe"), "on_a_way_that_gets_slow"]);
 }
 if (process.argv.includes("--e2e")) {

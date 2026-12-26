@@ -200,7 +200,7 @@ Both computers must be in the same private network, signed in as you: **Send to*
 While sending is on, the menu bar icon has an arrow, and the menu names the computer, says whether the traffic is direct or relayed (slower), and has **Stop sending**. Sending is off whenever DeskCam starts.
 
 - The other computer sets the size of the picture. The Mac records the screen only while the camera there is in use, or while the preview is open here.
-- Over a slow connection the picture gets coarser and less smooth, but not much later. When all of it changes at once, a Mac or a Linux computer sends the new picture coarse at first, and it gets sharp in a second or two. From Windows it may stand still for a moment instead, and when the network gets slow it can be more than a second late. The Mac app of 0.9.0-beta.1 can be late like that too: the correction came after it.
+- Over a slow connection the picture gets coarser and less smooth, but not much later. When all of it changes at once, the new picture is coarse at first, and it gets sharp in a second or two. The apps of 0.9.0-beta.1, which has none for Linux yet, may let it stand still for a moment instead, and can be more than a second late when the network gets slow: the correction came after that release.
 - When the connection is lost, the other computer keeps the last picture for about 6 seconds, then shows black. DeskCam tries again until you stop it, and the picture comes back by itself. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
 
 ### Receive from another computer

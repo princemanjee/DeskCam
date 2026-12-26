@@ -21,6 +21,9 @@ namespace deskcam {
 namespace {
 constexpr DWORD kAnswerMs = 500; // A GPU encoder takes a few milliseconds.
 constexpr uint32_t kSecond = 10'000'000; // In Media Foundation's unit.
+// A picture that is the same once more gets this fine. At 13, the finest step of one that moves, a pixel of small
+// text is 0.7 of 255 from what was drawn, with the encoder of a GPU and with the one of Windows; here it is 0.4.
+constexpr int kFinestStill = 8;
 
 VARIANT Number(uint32_t v)
 {
@@ -164,7 +167,7 @@ H264Encoder::H264Encoder(Size size, uint32_t bitRate, Kind kind) : size_(size), 
             try {
                 com_ptr<IMFTransform> transform;
                 check_hresult(activate->ActivateObject(IID_PPV_ARGS(transform.put())));
-                Open(std::move(transform));
+                Open(std::move(transform), true);
                 Try();
                 onGpu_ = true;
                 return;
@@ -175,19 +178,33 @@ H264Encoder::H264Encoder(Size size, uint32_t bitRate, Kind kind) : size_(size), 
             }
         }
     }
-    OpenSoftware();
+    if (kind != Kind::SoftwareAsBefore) {
+        try {
+            OpenSoftware(true);
+            return;
+        } catch (...) {
+            OutputDebugStringW((L"DeskCam: Windows does not say how coarse a picture is: " + std::wstring(winrt::to_message()) + L"\n").c_str());
+        }
+    }
+    OpenSoftware(false);
 }
 
 H264Encoder::~H264Encoder() { Shutdown(); }
 
-void H264Encoder::OpenSoftware()
+void H264Encoder::OpenSoftware(bool saysHowCoarse)
 {
     Shutdown();
     name_ = L"Windows";
-    Open(winrt::create_instance<IMFTransform>(CLSID_MSH264EncoderMFT, CLSCTX_INPROC_SERVER));
-    // So that it recovers from one hard picture in a third of a second. Those of GPUs do better without.
-    VARIANT buffer = Number(bitRate_ / 10 * 3);
-    codec_->SetValue(&CODECAPI_AVEncCommonBufferSize, &buffer);
+    // It looks for what moved only close by: text that scrolled 18 lines of pixels up, which is 3 pictures, it does
+    // not find again, and the frame costs what a whole new picture does. The encoder of the one GPU that was tried
+    // found it after 6 pictures.
+    searchesNear_ = true;
+    Open(winrt::create_instance<IMFTransform>(CLSID_MSH264EncoderMFT, CLSCTX_INPROC_SERVER), saysHowCoarse);
+    if (!saysHowCoarse) {
+        // So that it recovers from one hard picture in a third of a second.
+        VARIANT buffer = Number(bitRate_ / 10 * 3);
+        codec_->SetValue(&CODECAPI_AVEncCommonBufferSize, &buffer);
+    }
     Try();
 }
 
@@ -208,9 +225,11 @@ com_ptr<IMFMediaType> H264Encoder::Type(const GUID& subtype) const
     return t;
 }
 
-void H264Encoder::Open(com_ptr<IMFTransform> transform)
+void H264Encoder::Open(com_ptr<IMFTransform> transform, bool saysHowCoarse)
 {
     transform_ = std::move(transform);
+    if (saysHowCoarse) how_.emplace(bitRate_, searchesNear_, kFinestStill);
+    else how_.reset();
     com_ptr<IMFAttributes> options;
     if (SUCCEEDED(transform_->GetAttributes(options.put())) && MFGetAttributeUINT32(options.get(), MF_TRANSFORM_ASYNC, FALSE)) {
         check_hresult(options->SetUINT32(MF_TRANSFORM_ASYNC_UNLOCK, TRUE));
@@ -221,7 +240,9 @@ void H264Encoder::Open(com_ptr<IMFTransform> transform)
     codec_ = transform_.as<ICodecAPI>();
     const auto set = [&](const GUID& what, VARIANT value) { codec_->SetValue(&what, &value); };
     set(CODECAPI_AVLowLatencyMode, Yes()); // One frame in, one out.
-    set(CODECAPI_AVEncCommonRateControlMode, Number(eAVEncCommonRateControlMode_CBR));
+    // Quality: the encoder makes each picture as coarse as it is told, and does not look at the bit rate. This too
+    // only counts before the types are set.
+    set(CODECAPI_AVEncCommonRateControlMode, Number(saysHowCoarse ? eAVEncCommonRateControlMode_Quality : eAVEncCommonRateControlMode_CBR));
     set(CODECAPI_AVEncCommonMeanBitRate, Number(bitRate_));
     set(CODECAPI_AVEncMPVDefaultBPictureCount, Number(0));
     set(CODECAPI_AVEncMPVGOPSize, Number(kFramesPerSecond * 3600)); // Key frames only when asked for: TCP loses nothing.
@@ -249,19 +270,48 @@ void H264Encoder::Shutdown() noexcept
     parameters_.clear();
     firstTime_ = -1;
     startAt_ = 0;
+    lastAt_ = -1;
+    told_ = -1;
 }
 
-// Two pictures that are thrown away. They make it ready, and show that it gives each frame at once, by the rules
-// of the protocol, and a key frame when asked.
+// Pictures that are thrown away. Two make it ready, and show that it gives each frame at once, by the rules of the
+// protocol, and a key frame when asked. Two more show that it makes a picture as coarse as it is told: some encoders
+// take the number and do nothing with it.
 void H264Encoder::Try()
 {
+    if (how_) Tell(Coarseness::kFirst);
     const auto black = BlackNv12(size_);
-    for (const uint64_t time : { 0, 33'333 }) {
+    uint64_t time = 0;
+    for (int i = 0; i < 2; ++i, time += 33'333) {
         bool key = true;
-        Encode(black, time, key);
+        Once(black, time, key);
+    }
+    if (how_) {
+        // Dots in the upper quarter, each another: there is no cheap way to encode them.
+        auto dots = black;
+        uint32_t dot = 1;
+        for (size_t i = 0; i < size_t(size_.width) * size_.height / 4; ++i) dots[i] = uint8_t((dot = dot * 1664525 + 1013904223) >> 24);
+        size_t bytes[2]{};
+        for (int i = 0; i < 2; ++i, time += 33'333) {
+            bool key = true;
+            Tell(i ? 26 : 46);
+            bytes[i] = Once(dots, time, key).size();
+        }
+        if (bytes[1] < bytes[0] * 2) winrt::throw_hresult(E_NOTIMPL);
+        how_.emplace(bitRate_, searchesNear_, kFinestStill);
     }
     firstTime_ = -1;
-    startAt_ = kSecond; // After those two.
+    startAt_ = kSecond; // After those.
+}
+
+void H264Encoder::Tell(int step)
+{
+    if (step == told_) return;
+    VARIANT value{};
+    value.vt = VT_UI8;
+    value.ullVal = uint64_t(step);
+    check_hresult(codec_->SetValue(&CODECAPI_AVEncVideoEncodeQP, &value));
+    told_ = step;
 }
 
 void H264Encoder::SetBitRate(uint32_t bits)
@@ -269,12 +319,30 @@ void H264Encoder::SetBitRate(uint32_t bits)
     const bool less = bits < bitRate_;
     if (bits == bitRate_) return;
     bitRate_ = bits;
-    if (less && !onGpu_) return OpenSoftware(); // It would take 4 seconds to get there. Opening takes 10 ms.
+    if (how_) return how_->SetBitRate(bits); // From the next picture on.
+    if (less && !onGpu_) return OpenSoftware(false); // It would take 4 seconds to get there. Opening takes 10 ms.
     VARIANT value = Number(bits);
     codec_->SetValue(&CODECAPI_AVEncCommonMeanBitRate, &value);
 }
 
-Bytes H264Encoder::Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key)
+Bytes H264Encoder::Encode(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key, size_t most, bool coarsest, bool same)
+{
+    if (!how_) return Once(nv12, microseconds, key);
+    how_->Next(microseconds, most, coarsest, same);
+    Tell(how_->Step());
+    Bytes data = Once(nv12, microseconds, key);
+    // Too large: the same picture again, coarser. The first try is never sent, but the encoder builds on it, so only
+    // a key frame is right now.
+    for (int tries = 0; how_->Again(data.size(), key, most, tries); ++tries) {
+        Tell(how_->Step());
+        key = true;
+        data = Once(nv12, microseconds, key);
+    }
+    how_->Made(data.size(), key);
+    return data;
+}
+
+Bytes H264Encoder::Once(const std::vector<uint8_t>& nv12, uint64_t microseconds, bool& key)
 {
     const bool wanted = key || firstTime_ < 0; // Whoever decodes it has seen nothing of this encoder yet.
     if (nv12.size() != Nv12Bytes(size_)) winrt::throw_hresult(E_INVALIDARG);
@@ -284,7 +352,9 @@ Bytes H264Encoder::Encode(const std::vector<uint8_t>& nv12, uint64_t microsecond
     }
     if (firstTime_ < 0) firstTime_ = int64_t(microseconds);
     const auto sample = SampleOf(nv12);
-    check_hresult(sample->SetSampleTime(startAt_ + (int64_t(microseconds) - firstTime_) * 10));
+    // Later than the one before, also when the same picture is encoded again.
+    lastAt_ = std::max(startAt_ + (int64_t(microseconds) - firstTime_) * 10, lastAt_ + 10);
+    check_hresult(sample->SetSampleTime(lastAt_));
     check_hresult(sample->SetSampleDuration(kSecond / kFramesPerSecond));
     if (events_) events_->WaitFor(METransformNeedInput);
     check_hresult(transform_->ProcessInput(0, sample.get(), 0));

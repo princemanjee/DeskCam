@@ -2,10 +2,12 @@
 // it carried meanwhile is its speed, and the picture gets well under that, because the encoder spends most of a
 // second on one frame when all of the picture changes. A link that keeps up again gets more, step by step: a slow
 // time of ten seconds must not leave the picture coarse for a minute.
-// There are two sets of rules. The sender for Linux chooses the new ones, which are also those of BitRate.swift on the
-// Mac: they give the bits back sooner, measure a link that is full before a picture is skipped, and say how large one
-// frame may be. The sender for Windows has the rules of before, unchanged, until it is tried with the new ones on a
-// Windows PC: with them its tests failed there.
+// There are two sets of rules. The senders for Linux and Windows choose the new ones, which are also those of
+// BitRate.swift on the Mac: they give the bits back sooner, measure a link that is full before a picture is skipped,
+// and say how large one frame may be. They need an encoder that is told how coarse each picture is (coarseness.h).
+// The rules of before are for one that keeps to the bit rate by itself and makes frames of any size: with the new
+// ones such an encoder was a second late on a slow link. The sender for Windows falls back to them if the encoder of
+// Windows cannot be told.
 #pragma once
 #include <cstdint>
 #include <limits>

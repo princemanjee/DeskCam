@@ -93,6 +93,8 @@ private:
         size_t written = 0;       // Of the first of them.
         uint64_t handedOver = 0;  // Bytes to the socket, in all.
         bool countsTwice = false; // Windows counts bytes again that it had to send again.
+        uint64_t ahead = 0;       // Bytes by which its count of what it sent is ahead of what it was given, at least.
+        uint64_t delivered = 0;   // Bytes that the other side had when the last picture was due.
         std::optional<Size> wanted; // The other side uses the picture, in this size.
         bool needsKey = true;
     };
@@ -152,7 +154,8 @@ private:
     int repeats_ = 0;
     Size lastSize_{ 1280, 720 };
     uint64_t lastTime_ = 0, dueAt_ = 0; // Microseconds
-    BitRate rate_;
+    BitRate rate_{ BitRate::Rules::BackSoon };
+    bool rulesOfBefore_ = false; // The encoder keeps to the bit rate by itself, so rate_ has the rules of before.
 
     mutable std::mutex lock_;
     SenderStatus status_;
