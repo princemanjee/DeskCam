@@ -240,6 +240,7 @@ tbody tr { border-top: 1px solid var(--rule); }
 .last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.6rem 3rem; padding: clamp(1.6rem, 4vw, 3.2rem); }
 .last .does { margin: 0; }
 .last p { margin-top: .8rem; max-width: 34rem; }
+.last p.does { margin-top: 0; max-width: none; }
 .last-stage .orange { width: 32%; right: -5%; top: -38%; }
 
 .foot { padding-block: 1.5rem 3rem; font-size: .98rem; }
@@ -280,7 +281,29 @@ code { font-family: var(--mono); font-size: .8em; padding: .16em .4em; border-ra
 pre { padding: 1.1rem 1.2rem; border-radius: .9rem; background: #0b1c21; color: #eef5f2; overflow-x: auto; line-height: 1.6; }
 pre code { padding: 0; background: none; overflow-wrap: normal; }
 .prose .scroll { max-width: 100%; border-radius: .9rem; background: var(--well); }
+.prose .scroll { container-type: inline-size; }
 .prose :is(th, td) { padding: .65rem 1rem; }
+.prose code { overflow-wrap: normal; }
+.prose td:first-child code { white-space: nowrap; }
+/* Too narrow for its columns: each row is a block, with the head of the column beside each value. */
+@container (max-width: 34rem) {
+  .prose :is(table, tbody, tr) { display: block; }
+  .prose thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .prose tr { padding: .8rem; }
+  .prose tbody tr:first-child { border-top: 0; }
+  .prose td { display: block; padding: .2rem 0; }
+  .prose td:first-child { font-weight: 650; }
+  .prose td:not(:first-child)::before { content: attr(data-head); display: block; color: var(--quiet); font-size: .88em; }
+}
+@container (max-width: 40rem) {
+  .prose .many :is(th, td) { padding-inline: .7rem; }
+}
+/* With a column for each system the values are short: they stand beside its name. */
+@container (max-width: 34rem) {
+  .prose .many td { padding-inline: 0; }
+  .prose .many td:not(:first-child) { display: flow-root; padding-left: 5.5rem; }
+  .prose .many td:not(:first-child)::before { float: left; width: 5.2rem; margin-left: -5.5rem; }
+}
 .onward { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
 
 @media (max-width: 68rem) {
@@ -324,7 +347,7 @@ pre code { padding: 0; background: none; overflow-wrap: normal; }
   .prose > .cover { grid-template-columns: minmax(0, 1fr); }
   .prose .cover img { order: -1; aspect-ratio: 7 / 3; }
   .show .choice label { padding-inline: .35rem; font-size: .88rem; }
-  .compare :is(th, td) { padding: .7rem .75rem; }
+  .compare :is(th, td) { padding: .7rem .5rem; font-size: .94rem; }
   .button { flex: 1 1 auto; }
   .steps-stage .yellow { width: 60%; }
   .steps-stage .orange, .last-stage .orange, .compare-stage .orange { width: 55%; }

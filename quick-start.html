@@ -55,6 +55,7 @@
 <ul>
 <li><a href="#on-windows-11">On Windows 11</a></li>
 <li><a href="#on-a-mac">On a Mac</a></li>
+<li><a href="#on-linux">On Linux</a></li>
 <li><a href="#where-to-go-from-here">Where to go from here</a></li>
 </ul>
 </nav>
@@ -64,11 +65,12 @@
 <p>DeskCam turns one window, one monitor or one camera you already have into a webcam. You pick it, and your call app sees a camera named <strong>DeskCam</strong>.</p></div>
 <img src="img/guide-quick-start.webp" alt="Artwork: a play symbol of frosted glass in front of an orange disc." width="1344" height="576" />
 </header>
-<p><strong>The camera works on Windows 11 only.</strong> The Mac app is not a camera: call apps on the Mac do not list it. It shows the picture in a preview. PCs and Macs can all <a href="user-guide.html#between-your-computers">send their picture to each other</a>. If you are on a Mac, go to <a href="#on-a-mac">On a Mac</a>.</p>
-<p>This is a beta. It has been seen working in one call app, in a browser and in the Camera app that comes with Windows.</p>
+<p><strong>It is a camera on Windows 11 and on Linux.</strong> I have never run it on a real Linux computer: go to <a href="#on-linux">On Linux</a>. The Mac app is not a camera: call apps on the Mac do not list it. It shows the picture in a preview: go to <a href="#on-a-mac">On a Mac</a>.</p>
+<p>Your computers can all <a href="user-guide.html#between-your-computers">send their picture to each other</a>.</p>
+<p>This is a beta. On Windows, the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. On Linux, it worked in test calls in two browsers and one call app, in a virtual machine.</p>
 <h2 id="on-windows-11">On Windows 11</h2>
 <ol>
-<li>Download the Windows zip from the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a>. Right-click it, choose <strong>Extract All...</strong>, and extract it to a folder you will keep. <code>DeskCam.exe</code> and <code>deskcam_source.dll</code> belong together.</li>
+<li>Download the <a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-windows-x64.zip">Windows zip</a>. Right-click it, choose <strong>Extract All...</strong>, and extract it to a folder you will keep. <code>DeskCam.exe</code> and <code>deskcam_source.dll</code> belong together.</li>
 <li>Start <code>DeskCam.exe</code>. If Windows shows <em>Windows protected your PC</em>, the <a href="install.html#the-warning-windows-shows">Install guide</a> explains why and what your options are.</li>
 <li>The first time only, DeskCam offers a one-time setup that adds its camera to Windows. Press <strong>OK</strong>, then <strong>Yes</strong> when Windows asks for administrator rights.</li>
 <li>The window <em>DeskCam - choose a source</em> opens. Click a monitor, a window or a camera in the list. Its picture appears on the right, as a call will get it.</li>
@@ -119,15 +121,24 @@
 <li><strong>Quit</strong> ends DeskCam, and the camera goes with it.</li>
 </ul>
 <h2 id="on-a-mac">On a Mac</h2>
-<p>You need macOS 15.2 or later and a Mac with Apple silicon.</p>
+<p>You need macOS 15.2 or later and a Mac with an M chip.</p>
 <ol>
-<li>Download the Mac zip from the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a>, open it, and drag <strong>DeskCam</strong> to your Applications folder.</li>
-<li>Open DeskCam. The first time, macOS stops it, because Apple has not notarised the app. The <a href="install.html#what-macos-says">Install guide</a> shows how to allow it.</li>
+<li>Download the <a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-mac-arm64.zip">Mac zip</a>, open it, and drag <strong>DeskCam</strong> to your Applications folder.</li>
+<li>Open DeskCam. The first time, macOS stops it, because the app is not notarised. The <a href="install.html#what-macos-says">Install guide</a> shows how to allow it.</li>
 <li>A camera icon appears in the menu bar. There is no icon in the Dock.</li>
 <li>Click the icon and choose <strong>Choose window or monitor...</strong>. Press <strong>Share This Window</strong> on a window, or <strong>Share Entire Screen</strong>. To show a camera of your Mac, open <strong>Choose camera</strong> and click it. The first time, macOS asks whether DeskCam may use the camera.</li>
 <li>The window <em>DeskCam Preview</em> shows the picture.</li>
 </ol>
-<p>To use that picture in a call, send it to a Windows PC of yours, where DeskCam is a camera: <a href="user-guide.html#between-your-computers">Between your computers</a>. A Mac can also show the picture that a PC or another Mac sends.</p>
+<p>To use that picture in a call, send it to a Windows PC or a Linux computer of yours, where DeskCam is a camera: <a href="user-guide.html#between-your-computers">Between your computers</a>. A Mac can also show the picture that another computer of yours sends.</p>
+<h2 id="on-linux">On Linux</h2>
+<p>You need Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce. On GNOME and Plasma it was tested on an ARM processor only.</p>
+<ol>
+<li>Download <a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb">the package</a>. In the folder with it, run <code>sudo apt install ./<wbr>DeskCam-0.9.0-beta.2-linux-x64.deb</code>. The <a href="install.html#linux">Install guide</a> says what that does.</li>
+<li>Start <strong>DeskCam</strong> from your list of apps. Its window opens, with a preview, and its icon appears in the tray.</li>
+<li>Press <strong>Choose window or monitor...</strong> and pick one. On GNOME and Plasma, the desktop shows its own dialog. On GNOME, press <strong>Share</strong> there; Plasma takes the one you click. On Xfce, DeskCam shows a list: press <strong>Use this source</strong>. To show a camera, open <strong>Menu &gt; Choose camera</strong>.</li>
+<li>In your call app, choose the camera <strong>DeskCam</strong>.</li>
+</ol>
+<p>You can close the window: DeskCam stays in the tray. <strong>Quit</strong> in its menu ends it.</p>
 <h2 id="where-to-go-from-here">Where to go from here</h2>
 <ul>
 <li><a href="install.html">Install</a>: the warnings, updating and removing DeskCam</li>

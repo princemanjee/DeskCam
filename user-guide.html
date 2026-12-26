@@ -56,6 +56,7 @@
 <li><a href="#what-deskcam-is">What DeskCam is</a></li>
 <li><a href="#on-windows">On Windows</a></li>
 <li><a href="#on-the-mac">On the Mac</a></li>
+<li><a href="#on-linux">On Linux</a></li>
 <li><a href="#between-your-computers">Between your computers</a></li>
 <li><a href="#when-something-is-wrong">When something is wrong</a></li>
 <li><a href="#what-has-not-been-tried-yet">What has not been tried yet</a></li>
@@ -70,20 +71,22 @@
 <h2 id="what-deskcam-is">What DeskCam is</h2>
 <p>DeskCam shows <strong>one window, one monitor or one camera</strong> of your computer as a webcam, so that a call app which only takes a camera can show your window.</p>
 <p>It has no sound, effects, overlays, scenes, recording or streaming, and it shows one source at a time. Choose your microphone in the call app, as you always do.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th></th><th>Windows 11</th><th>Mac</th></tr>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="many">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader"></th><th role="columnheader">Windows 11</th><th role="columnheader">Mac</th><th role="columnheader">Linux</th></tr>
 </thead>
-<tbody>
-<tr><td>Pick a window or monitor</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Pick a camera of this computer</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Camera for call apps</td><td>Yes</td><td><strong>No</strong></td></tr>
-<tr><td>Hide title bar</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>1280 x 720 or 1920 x 1080, 30 pictures a second</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Send to another computer of yours</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Receive from another computer of yours</td><td>Yes, as the camera</td><td>Yes, in the preview</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="">Pick a window or monitor</td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac">Yes</td><td role="cell" data-head="Linux">Yes</td></tr>
+<tr role="row"><td role="cell" data-head="">Pick a camera of this computer</td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac">Yes</td><td role="cell" data-head="Linux">Yes</td></tr>
+<tr role="row"><td role="cell" data-head="">Camera for call apps</td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac"><strong>No</strong></td><td role="cell" data-head="Linux">Yes</td></tr>
+<tr role="row"><td role="cell" data-head="">Hide title bar</td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac">Yes</td><td role="cell" data-head="Linux">On X11 only</td></tr>
+<tr role="row"><td role="cell" data-head="">1280 x 720 or 1920 x 1080, 30 pictures a second</td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac">Yes</td><td role="cell" data-head="Linux">Yes</td></tr>
+<tr role="row"><td role="cell" data-head="">Send to another computer of yours</td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac">Yes</td><td role="cell" data-head="Linux">Yes</td></tr>
+<tr role="row"><td role="cell" data-head="">Receive from another computer of yours</td><td role="cell" data-head="Windows 11">Yes, as the camera</td><td role="cell" data-head="Mac">Yes, in the preview</td><td role="cell" data-head="Linux">Yes, as the camera</td></tr>
+<tr role="row"><td role="cell" data-head=""><a href="install.html">Download</a></td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac">Yes</td><td role="cell" data-head="Linux">Yes, for Ubuntu 26.04</td></tr>
 </tbody>
 </table></div>
+<p><strong>The Linux app has never run on a real Linux computer.</strong> It was tried in virtual machines and containers: see <a href="#what-has-not-been-tried-yet">what has not been tried yet</a>.</p>
 <h2 id="on-windows">On Windows</h2>
 <p>DeskCam lives in the notification area beside the clock. Click its icon to open the menu. If the icon is not there, click the <strong>^</strong> arrow.</p>
 <h3 id="pick-a-source">Pick a source</h3>
@@ -154,21 +157,21 @@
 <text x="40" y="360" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
 </svg></span></p>
 <p>This is a drawing. The grey line at the top names your own window, monitor or camera.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th>Item</th><th>What it does</th></tr>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">Item</th><th role="columnheader">What it does</th></tr>
 </thead>
-<tbody>
-<tr><td>The grey line at the top</td><td>What is chosen now, or why its camera gives no picture</td></tr>
-<tr><td><strong>Choose source...</strong></td><td>Picks another window, monitor or camera</td></tr>
-<tr><td><strong>Stop camera</strong> / <strong>Start camera</strong></td><td>Takes the camera away from Windows, or brings it back with the same source</td></tr>
-<tr><td><strong>Resolution</strong></td><td>1280 x 720 (the default) or 1920 x 1080</td></tr>
-<tr><td><strong>Hide title bar</strong></td><td>Leaves the title bar out of the picture: <a href="#hide-title-bar">see below</a></td></tr>
-<tr><td><strong>Send to</strong></td><td>Sends the picture to another computer of yours: <a href="#between-your-computers">see below</a>. While it is on, <strong>Stop sending</strong> is here instead, and the icon is orange with an arrow.</td></tr>
-<tr><td><strong>Receive from my machines</strong></td><td>Shows the picture that another computer of yours sends, a PC or a Mac: <a href="#between-your-computers">see below</a></td></tr>
-<tr><td><strong>Allowed machines</strong></td><td>The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
-<tr><td><strong>About DeskCam</strong></td><td>Says what DeskCam is and which version you have, with a link to its page</td></tr>
-<tr><td><strong>Quit</strong></td><td>Ends DeskCam. The camera is gone.</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="Item">The grey line at the top</td><td role="cell" data-head="What it does">What is chosen now, or why its camera gives no picture</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Choose source...</strong></td><td role="cell" data-head="What it does">Picks another window, monitor or camera</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Stop camera</strong> / <strong>Start camera</strong></td><td role="cell" data-head="What it does">Takes the camera away from Windows, or brings it back with the same source</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Resolution</strong></td><td role="cell" data-head="What it does">1280 x 720 (the default) or 1920 x 1080</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Hide title bar</strong></td><td role="cell" data-head="What it does">Leaves the title bar out of the picture: <a href="#hide-title-bar">see below</a></td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Send to</strong></td><td role="cell" data-head="What it does">Sends the picture to another computer of yours: <a href="#between-your-computers">see below</a>. While it is on, <strong>Stop sending</strong> is here instead, and the icon is orange with an arrow.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Receive from my machines</strong></td><td role="cell" data-head="What it does">Shows the picture that another computer of yours sends: <a href="#between-your-computers">see below</a></td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Allowed machines</strong></td><td role="cell" data-head="What it does">The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>About DeskCam</strong></td><td role="cell" data-head="What it does">Says what DeskCam is and which version you have, with a link to its page</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Quit</strong></td><td role="cell" data-head="What it does">Ends DeskCam. The camera is gone.</td></tr>
 </tbody>
 </table></div>
 <p><strong>Change the resolution before a call, not during it.</strong> The camera is taken away and added again, so a running call has to select DeskCam once more.</p>
@@ -202,7 +205,7 @@
 <p><strong>This is not a camera.</strong> Call apps on the Mac do not list DeskCam. You use it to see the picture in a preview, to <a href="#between-your-computers">send it to your other computers</a>, and to <a href="#receive-on-the-mac">see what they send</a>.</p>
 <p>DeskCam is a camera icon in the menu bar. It has no icon in the Dock.</p>
 <h3 id="pick-a-source-on-the-mac">Pick a source on the Mac</h3>
-<p>Choose <strong>Choose window or monitor...</strong>. Apple's own picker opens. Press <strong>Share This Window</strong> on a window, or <strong>Share Entire Screen</strong>. The preview opens.</p>
+<p>Choose <strong>Choose window or monitor...</strong>. The picker of macOS opens. Press <strong>Share This Window</strong> on a window, or <strong>Share Entire Screen</strong>. The preview opens.</p>
 <p><img src="img/mac-preview.webp" alt="The real preview window of DeskCam on a Mac, showing a test window." width="960" height="568" loading="lazy" /></p>
 <p>If you cancel, DeskCam goes on with the source it had.</p>
 <h3 id="choose-a-camera-on-the-mac">Choose a camera on the Mac</h3>
@@ -278,23 +281,23 @@
 <text x="40" y="482" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit DeskCam</text>
 </svg></span></p>
 <p>This is a drawing. The grey line at the top says what DeskCam shows on your Mac.</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th>Item</th><th>What it does</th></tr>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">Item</th><th role="columnheader">What it does</th></tr>
 </thead>
-<tbody>
-<tr><td>The grey line at the top</td><td>What DeskCam shows now</td></tr>
-<tr><td><strong>Choose window or monitor...</strong></td><td>Picks another source</td></tr>
-<tr><td><strong>Choose camera</strong></td><td>Shows a camera of this Mac: <a href="#choose-a-camera-on-the-mac">see above</a></td></tr>
-<tr><td><strong>Show preview</strong></td><td>Opens the preview again after you closed it</td></tr>
-<tr><td><strong>Stop</strong> / <strong>Start</strong></td><td>Ends the recording, or starts it again with the same source</td></tr>
-<tr><td><strong>Send to</strong></td><td>Sends the picture to another computer of yours. While it is on, <strong>Stop sending</strong> is here instead.</td></tr>
-<tr><td><strong>Receive from my machines</strong></td><td>Shows the picture that another computer of yours sends: <a href="#receive-on-the-mac">see below</a></td></tr>
-<tr><td><strong>Allowed machines</strong></td><td>The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
-<tr><td><strong>Hide title bar</strong></td><td>Leaves the title bar out of the picture</td></tr>
-<tr><td><strong>1280 x 720</strong>, <strong>1920 x 1080</strong></td><td>The size of the picture. While you send, the other computer decides. While you receive, it is the size you ask for.</td></tr>
-<tr><td><strong>About DeskCam</strong></td><td>Opens a small window that says what DeskCam is and which version you have, with a link to its page</td></tr>
-<tr><td><strong>Quit DeskCam</strong></td><td>Ends DeskCam</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="Item">The grey line at the top</td><td role="cell" data-head="What it does">What DeskCam shows now</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Choose window or monitor...</strong></td><td role="cell" data-head="What it does">Picks another source</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Choose camera</strong></td><td role="cell" data-head="What it does">Shows a camera of this Mac: <a href="#choose-a-camera-on-the-mac">see above</a></td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Show preview</strong></td><td role="cell" data-head="What it does">Opens the preview again after you closed it</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Stop</strong> / <strong>Start</strong></td><td role="cell" data-head="What it does">Ends the recording, or starts it again with the same source</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Send to</strong></td><td role="cell" data-head="What it does">Sends the picture to another computer of yours. While it is on, <strong>Stop sending</strong> is here instead.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Receive from my machines</strong></td><td role="cell" data-head="What it does">Shows the picture that another computer of yours sends: <a href="#receive-on-the-mac">see below</a></td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Allowed machines</strong></td><td role="cell" data-head="What it does">The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Hide title bar</strong></td><td role="cell" data-head="What it does">Leaves the title bar out of the picture</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>1280 x 720</strong>, <strong>1920 x 1080</strong></td><td role="cell" data-head="What it does">The size of the picture. While you send, the other computer decides. While you receive, it is the size you ask for.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>About DeskCam</strong></td><td role="cell" data-head="What it does">Opens a small window that says what DeskCam is and which version you have, with a link to its page</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Quit DeskCam</strong></td><td role="cell" data-head="What it does">Ends DeskCam</td></tr>
 </tbody>
 </table></div>
 <h3 id="good-to-know-on-the-mac">Good to know on the Mac</h3>
@@ -305,7 +308,7 @@
 <li>Sheets and pop-ups that belong to the window are not in the picture.</li>
 </ul>
 <h3 id="receive-on-the-mac">Receive on the Mac</h3>
-<p>Both computers need <a href="https://tailscale.com/download">Tailscale</a>, signed in as the same user.</p>
+<p>Both computers must be in the same private network, signed in as the same user. <strong>Send to</strong> names the program for it when it is not running.</p>
 <ol>
 <li>Turn on <strong>Receive from my machines</strong>. The preview opens and says that it waits.</li>
 <li>On the other computer, choose this Mac under <strong>Send to</strong>.</li>
@@ -318,18 +321,135 @@
 <li>When the picture ends, the preview is black and says why.</li>
 <li>Receive is off every time DeskCam starts. <a href="#who-can-send-to-you">Who can send to you</a> is the same as on the PC.</li>
 </ul>
-<h2 id="between-your-computers">Between your computers</h2>
-<p>Every computer that runs DeskCam can send its picture to your others and show theirs: PC to PC, PC to Mac, Mac to PC and Mac to Mac. The steps are the same each way. Only the place where you see the picture differs:</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th>The computer that receives</th><th>Where the picture is</th></tr>
+<h2 id="on-linux">On Linux</h2>
+<p>DeskCam for Linux is a camera for call apps, as on Windows. It is for Ubuntu 26.04 with GNOME, KDE Plasma or Xfce. <a href="install.html#linux">How to install it</a>.</p>
+<p>Start <strong>DeskCam</strong> from your list of apps. A window opens with a line that says what is shown, a preview, and two buttons: <strong>Choose window or monitor...</strong> and <strong>Menu</strong>. The DeskCam icon in the tray has the same menu.</p>
+<ul>
+<li><strong>Closing the window leaves DeskCam in the tray.</strong> Start it again, or choose <strong>Show preview</strong>, and the window is back. On a desktop without a tray, closing the window ends DeskCam.</li>
+<li><strong>The camera DeskCam is there from the start,</strong> and black until you pick something.</li>
+</ul>
+<h3 id="pick-a-source-on-linux">Pick a source on Linux</h3>
+<p>Choose <strong>Choose window or monitor...</strong>. What opens depends on the desktop:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">Desktop</th><th role="columnheader">What opens</th></tr>
 </thead>
-<tbody>
-<tr><td>A Windows PC</td><td>In the camera <strong>DeskCam</strong>, so in your call app</td></tr>
-<tr><td>A Mac</td><td>In <a href="#receive-on-the-mac">the preview</a>. Call apps on the Mac do not list it.</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="Desktop">GNOME and KDE Plasma (Wayland)</td><td role="cell" data-head="What opens">The desktop's own dialog. On GNOME, pick a window or a monitor and press <strong>Share</strong>. On Plasma, click it. DeskCam does not learn which one it is, so the menu says <em>Showing a window</em> or <em>Showing a monitor</em>.</td></tr>
+<tr role="row"><td role="cell" data-head="Desktop">Xfce (X11)</td><td role="cell" data-head="What opens">DeskCam's own list with a preview, monitors first. Press <strong>Use this source</strong>.</td></tr>
 </tbody>
 </table></div>
-<p><span class="diagram" role="img" aria-label="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over Tailscale, encrypted. On the PC that receives: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."><svg class="roomy" style="--full:880px" aria-hidden="true" viewBox="0 0 880 156" width="880" height="156">
+<p>If you cancel, DeskCam goes on with the source it had. It does not remember the source after a restart.</p>
+<h3 id="choose-a-camera-on-linux">Choose a camera on Linux</h3>
+<p>Open <strong>Choose camera</strong> and click a camera. DeskCam's window opens and shows it.</p>
+<ul>
+<li><strong>The camera is on only while its picture is needed:</strong> while DeskCam's window is open and not minimised, while an app uses DeskCam, or while a computer that you send to uses the picture. It goes off about 2 seconds after that.</li>
+<li>The picture is not mirrored, and one with another shape is shown whole, with black bars.</li>
+<li>If you unplug it, or it gives no picture for 5 seconds, the picture turns black and the menu says so. Plugging it in again does not bring it back: choose it again.</li>
+</ul>
+<h3 id="the-linux-menu">The Linux menu</h3>
+<p><span class="diagram" role="img" aria-label="A drawing of the menu on Linux. Its lines are in the table below. Choose camera opens a list of the cameras of this computer. Resolution opens a choice of 1280 x 720 and 1920 x 1080. Send to opens a list of your other computers, with the offline ones in grey. Allowed machines opens a list to remove a machine from."><svg class="roomy" style="--full:594px" aria-hidden="true" viewBox="0 0 594 447" width="594" height="447">
+<rect x="2" y="2" width="296" height="443" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="40" y="33" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">Showing a window</text>
+<path d="M14 50H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="78" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose window or monitor...</text>
+<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose camera</text>
+<path d="M278 99l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
+<text x="40" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop camera</text>
+<text x="40" y="206" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Resolution</text>
+<path d="M278 195l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="238" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
+<path d="M17 233l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 255H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="283" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
+<path d="M278 272l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="315" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
+<text x="40" y="347" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
+<path d="M278 336l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 364H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="392" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
+<text x="40" y="424" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
+<rect x="330" y="47" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="78" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Built-in camera</text>
+<text x="368" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">My other camera</text>
+<path d="M304 104H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="330" y="151" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="182" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1280 x 720</text>
+<path d="M345 177l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="368" y="214" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">1920 x 1080</text>
+<path d="M304 200H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="330" y="242" width="262" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="273" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">my-pc</text>
+<text x="368" y="305" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">my-mac (offline)</text>
+<path d="M304 277H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+<rect x="330" y="330" width="262" height="52" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="368" y="361" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Remove my-pc</text>
+<path d="M304 341H324" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
+</svg><svg class="narrow" style="--full:300px" aria-hidden="true" viewBox="0 0 300 447" width="300" height="447">
+<rect x="2" y="2" width="296" height="443" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
+<text x="40" y="33" text-anchor="start" style="font:400 16px var(--text);fill:var(--quiet)">Showing a window</text>
+<path d="M14 50H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="78" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose window or monitor...</text>
+<text x="40" y="110" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Choose camera</text>
+<path d="M278 99l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="142" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Show preview</text>
+<text x="40" y="174" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Stop camera</text>
+<text x="40" y="206" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Resolution</text>
+<path d="M278 195l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="238" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Hide title bar</text>
+<path d="M17 233l4 5l8 -10" style="fill:none;stroke:var(--link);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 255H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="283" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Send to</text>
+<path d="M278 272l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="315" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Receive from my machines</text>
+<text x="40" y="347" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Allowed machines</text>
+<path d="M278 336l5 5l-5 5" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>
+<path d="M14 364H286" style="fill:none;stroke:var(--rule);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+<text x="40" y="392" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">About DeskCam</text>
+<text x="40" y="424" text-anchor="start" style="font:400 16px var(--text);fill:var(--ink)">Quit</text>
+</svg></span></p>
+<p>This is a drawing of the menu on X11.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">Item</th><th role="columnheader">What it does</th></tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="Item">The grey lines at the top</td><td role="cell" data-head="What it does">What is shown now, or why the picture is black</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Choose window or monitor...</strong></td><td role="cell" data-head="What it does">Picks another window or monitor</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Choose camera</strong></td><td role="cell" data-head="What it does">Shows a camera of this computer: <a href="#choose-a-camera-on-linux">see above</a></td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Show preview</strong></td><td role="cell" data-head="What it does">Opens the window of DeskCam</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Stop camera</strong> / <strong>Start camera</strong></td><td role="cell" data-head="What it does">Takes the camera away from call apps, or brings it back with the same source</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Resolution</strong></td><td role="cell" data-head="What it does">1280 x 720 (the default) or 1920 x 1080. While an app uses the camera, the change waits until it stops.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Hide title bar</strong></td><td role="cell" data-head="What it does">On X11: leaves the title bar out of the picture. On Wayland it is grey.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Send to</strong></td><td role="cell" data-head="What it does">Sends the picture to another computer of yours: <a href="#between-your-computers">see below</a>. While it is on, <strong>Stop sending</strong> is here instead, and the icon has an arrow.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Receive from my machines</strong></td><td role="cell" data-head="What it does">Shows the picture that another computer of yours sends, in the camera: <a href="#between-your-computers">see below</a></td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Allowed machines</strong></td><td role="cell" data-head="What it does">The machines you allowed to send. Choose one to remove it. The item is there once you have allowed one.</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>About DeskCam</strong></td><td role="cell" data-head="What it does">Says what DeskCam is and which version you have, with a link to its page</td></tr>
+<tr role="row"><td role="cell" data-head="Item"><strong>Quit</strong></td><td role="cell" data-head="What it does">Ends DeskCam. The camera is gone.</td></tr>
+</tbody>
+</table></div>
+<h3 id="good-to-know-on-linux">Good to know on Linux</h3>
+<ul>
+<li><strong>On Wayland the title bar stays in the picture.</strong> The desktop does not tell DeskCam where it ends. So GNOME and Plasma always show it.</li>
+<li><strong>On X11, an app that draws its own title bar keeps it,</strong> also with <strong>Hide title bar</strong> on. Ordinary windows are cut to their content exactly.</li>
+<li><strong>A minimised window keeps its last picture.</strong> A closed one turns black, and DeskCam asks for another source.</li>
+<li><strong>One app at a time can use the camera.</strong> The second one is refused.</li>
+<li>An app that takes its cameras from PipeWire, and not from the system directly, may not list DeskCam.</li>
+</ul>
+<h2 id="between-your-computers">Between your computers</h2>
+<p>Every computer that runs DeskCam can send its picture to your others and show theirs, whether it runs Windows, macOS or Linux. The steps are the same each way. Only the place where you see the picture differs:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">The computer that receives</th><th role="columnheader">Where the picture is</th></tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="The computer that receives">A Windows PC</td><td role="cell" data-head="Where the picture is">In the camera <strong>DeskCam</strong>, so in your call app</td></tr>
+<tr role="row"><td role="cell" data-head="The computer that receives">A Linux computer</td><td role="cell" data-head="Where the picture is">In the camera <strong>DeskCam</strong>, and in DeskCam's window</td></tr>
+<tr role="row"><td role="cell" data-head="The computer that receives">A Mac</td><td role="cell" data-head="Where the picture is">In <a href="#receive-on-the-mac">the preview</a>. Call apps on the Mac do not list it.</td></tr>
+</tbody>
+</table></div>
+<p><span class="diagram" role="img" aria-label="The way of the picture. On the computer that sends: your window, then DeskCam, which sends the picture. It goes over a private network, encrypted. On the computer that receives, here one with Windows or Linux: DeskCam receives it, the camera named DeskCam gets it, and your call app shows it."><svg class="roomy" style="--full:880px" aria-hidden="true" viewBox="0 0 880 156" width="880" height="156">
 <rect x="0" y="4" width="316" height="148" rx="18" style="fill:var(--well)"/>
 <text x="16" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The computer that sends</text>
 <rect x="14" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
@@ -339,11 +459,12 @@
 <text x="236" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
 <text x="236" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">sends the picture</text>
 <path d="M149 92L167 92M167 92L160.4 96.5M167 92L160.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="361" y="78" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">Tailscale</text>
+<text x="361" y="60" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">Private</text>
+<text x="361" y="78" text-anchor="middle" style="font:700 15px var(--text);fill:var(--ink)">network</text>
 <path d="M322 92L400 92M400 92L393.4 96.5M400 92L393.4 87.5" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <text x="361" y="114" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
 <rect x="406" y="4" width="474" height="148" rx="18" style="fill:var(--well)"/>
-<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The PC that receives</text>
+<text x="422" y="32" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The computer that receives</text>
 <rect x="420" y="50" width="132" height="84" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="486" y="88" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
 <text x="486" y="108" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
@@ -366,10 +487,10 @@
 <text x="160" y="178" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">sends the picture</text>
 <path d="M160 109L160 127M160 127L155.5 120.4M160 127L164.5 120.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
 <path d="M160 218L160 262M160 262L155.5 255.4M160 262L164.5 255.4" style="fill:none;stroke:var(--link);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"/>
-<text x="174" y="236" text-anchor="start" style="font:700 15px var(--text);fill:var(--ink)">Tailscale</text>
+<text x="174" y="236" text-anchor="start" style="font:700 15px var(--text);fill:var(--ink)">Private network</text>
 <text x="174" y="254" text-anchor="start" style="font:400 14px var(--text);fill:var(--quiet)">encrypted</text>
 <rect x="0" y="268" width="320" height="300" rx="18" style="fill:var(--well)"/>
-<text x="16" y="296" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The PC that receives</text>
+<text x="16" y="296" text-anchor="start" style="font:700 15px var(--display);fill:var(--ink)">The computer that receives</text>
 <rect x="30" y="310" width="260" height="64" rx="12" style="fill:var(--glass-solid);stroke:var(--rule);stroke-width:1.5"/>
 <text x="160" y="338" text-anchor="middle" style="font:700 16px var(--text);fill:var(--ink)">DeskCam</text>
 <text x="160" y="358" text-anchor="middle" style="font:400 14px var(--text);fill:var(--quiet)">receives it</text>
@@ -385,7 +506,7 @@
 <p>You need:</p>
 <ul>
 <li>DeskCam on both, <a href="install.html">installed</a> and started</li>
-<li><a href="https://tailscale.com/download">Tailscale</a> on both, signed in as the same user. It connects your own computers and encrypts what goes between them.</li>
+<li>The same private network on both, signed in as the same user. <strong>Send to</strong> names the program for it when it is not running. It connects your own computers and encrypts what goes between them.</li>
 </ul>
 <h3 id="do-it">Do it</h3>
 <ol>
@@ -393,17 +514,17 @@
 <li><strong>On the computer that sends,</strong> pick a window, a monitor or a camera.</li>
 <li><strong>On the computer that sends,</strong> open <strong>Send to</strong> in the DeskCam menu and choose the other one. A computer that is offline is grey.</li>
 <li><strong>On the computer that receives,</strong> the first time only, DeskCam asks whether the other one may send its picture. Press <strong>Allow</strong>.</li>
-<li><strong>If a PC receives,</strong> choose the camera <strong>DeskCam</strong> in the call app, as always. On a Mac, look at the preview.</li>
+<li><strong>If a PC or a Linux computer receives,</strong> choose the camera <strong>DeskCam</strong> in the call app, as always. On a Mac, look at the preview.</li>
 </ol>
-<p>To end it, choose <strong>Stop sending</strong> on the one, or turn off <strong>Receive from my machines</strong> on the other. A PC then goes back to the source you had chosen on it, if there was one.</p>
+<p>To end it, choose <strong>Stop sending</strong> on the one, or turn off <strong>Receive from my machines</strong> on the other. A PC or a Linux computer then goes back to the source you had chosen on it, if there was one.</p>
 <p>You can choose another source while you send. The connection stays.</p>
 <h3 id="both-at-once">Both at once</h3>
 <p>One computer can send and receive at the same time. It always sends its own source, never the picture that it receives, so no picture goes round in a loop.</p>
-<p>A PC's camera shows one thing at a time: choosing a source on the PC turns Receive off, unless that PC is sending.</p>
+<p>The camera shows one thing at a time: on a PC or a Linux computer, choosing a source turns Receive off, unless that computer is sending.</p>
 <h3 id="who-can-send-to-you">Who can send to you</h3>
 <ul>
 <li><strong>Both switches are off every time DeskCam starts.</strong> While Receive is off, nothing listens.</li>
-<li>DeskCam asks Tailscale who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.</li>
+<li>DeskCam asks the private network who is connecting. It is built to close a machine that is not yours without an answer, before you are asked anything.</li>
 <li>A new machine of yours needs your <strong>Allow</strong> once. If you refuse it, you are not asked again until you next turn Receive on.</li>
 <li>To take a machine off the list, open <strong>Allowed machines</strong> and choose it.</li>
 </ul>
@@ -411,28 +532,32 @@
 <h3 id="what-to-expect">What to expect</h3>
 <ul>
 <li>
-<p><strong>The computer that receives sets the size</strong> of the picture. The other one records for it only while the picture is used: while an app uses the PC's camera, or while the Mac's preview is open.</p>
+<p><strong>The computer that receives sets the size</strong> of the picture. The other one records for it only while the picture is used: while an app uses the camera DeskCam, or while the preview on a Mac or the window on Linux is open.</p>
 </li>
 <li>
 <p><strong>The delay is short on a direct connection.</strong> I sent a busy window at 1280 x 720 for a minute each way:</p>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th>From</th><th>To</th><th>New pictures a second</th><th>Delay, in the middle</th></tr>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="many">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">From</th><th role="columnheader">To</th><th role="columnheader">New pictures a second</th><th role="columnheader">Delay, in the middle</th></tr>
 </thead>
-<tbody>
-<tr><td>PC</td><td>Mac, on the home network</td><td>28</td><td>43 ms</td></tr>
-<tr><td>Mac</td><td>PC, on the home network</td><td>27</td><td>60 ms</td></tr>
-<tr><td>PC</td><td>another PC, over the internet</td><td>28</td><td>68 ms</td></tr>
-<tr><td>That other PC</td><td>the first one, over the internet</td><td>29</td><td>72 ms</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="From">PC</td><td role="cell" data-head="To">Mac, on the home network</td><td role="cell" data-head="New pictures a second">28</td><td role="cell" data-head="Delay, in the middle">43 ms</td></tr>
+<tr role="row"><td role="cell" data-head="From">Mac</td><td role="cell" data-head="To">PC, on the home network</td><td role="cell" data-head="New pictures a second">27</td><td role="cell" data-head="Delay, in the middle">60 ms</td></tr>
+<tr role="row"><td role="cell" data-head="From">PC</td><td role="cell" data-head="To">another PC, over the internet</td><td role="cell" data-head="New pictures a second">28</td><td role="cell" data-head="Delay, in the middle">68 ms</td></tr>
+<tr role="row"><td role="cell" data-head="From">That other PC</td><td role="cell" data-head="To">the first one, over the internet</td><td role="cell" data-head="New pictures a second">29</td><td role="cell" data-head="Delay, in the middle">72 ms</td></tr>
 </tbody>
 </table></div>
 <p>Your network will differ.</p>
+<p>Linux ran in a container on the Mac, not on a computer of its own, and in no private network. A minute each way at 1280 x 720 gave 29 to 30 new pictures a second and 30 to 59 ms with that Mac, and 27 to 29 a second and 65 to 68 ms with a Windows laptop over the internet. At 1920 x 1080, sending to that laptop fell up to 2 seconds behind once. The cause was the way in which the test passed the picture on.</p>
+</li>
+<li>
+<p><strong>Between a Mac and Linux, use 0.9.0-beta.2 or later on both.</strong> The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux.</p>
 </li>
 <li>
 <p><strong>Direct or relayed:</strong> the menu says which one you have. Relayed is slower.</p>
 </li>
 <li>
-<p><strong>On a slow connection</strong> the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, it may stand still for a moment.</p>
+<p><strong>On a slow connection</strong> the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, the new picture is coarse at first, and it gets sharp in a second or two. The apps of 0.9.0-beta.1, which had none for Linux, may let it stand still for a moment instead, and can be more than a second late when the network gets slow: the correction came after that release.</p>
 </li>
 <li>
 <p><strong>When the connection is lost,</strong> the last picture stays for about 6 seconds, then it is black. The computer that sends tries again until you stop it, and the picture comes back by itself.</p>
@@ -443,45 +568,62 @@
 </ul>
 <h2 id="when-something-is-wrong">When something is wrong</h2>
 <h3 id="on-the-pc">On the PC</h3>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th>What you see</th><th>What to do</th></tr>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">What you see</th><th role="columnheader">What to do</th></tr>
 </thead>
-<tbody>
-<tr><td>The call app does not list DeskCam</td><td>Open the DeskCam menu. If it says <strong>Start camera</strong>, the camera is off: choose it. Then reopen the camera menu of the call app, or restart the app.</td></tr>
-<tr><td><em>Windows could not start the DeskCam camera</em></td><td>Open <strong>Settings &gt; Privacy &amp; security &gt; Camera</strong>. Camera access and <strong>Let desktop apps access your camera</strong> must be on.</td></tr>
-<tr><td>The picture is black</td><td>Restore the window if it is minimised. If it was closed, choose another source. Windows also lets an app block capture of its windows, as some do for protected video.</td></tr>
-<tr><td><em>... gives no picture. Another app may be using it.</em></td><td>Close the other app that uses this camera, or choose <strong>DeskCam</strong> in it. The picture comes back by itself.</td></tr>
-<tr><td><em>Windows does not let DeskCam use the camera</em></td><td>Open <strong>Settings &gt; Privacy &amp; security &gt; Camera</strong> and turn on <strong>Let desktop apps access your camera</strong>.</td></tr>
-<tr><td>The call lost its camera after a change of resolution</td><td>Select DeskCam in the call app again.</td></tr>
-<tr><td>The call app cannot open the camera</td><td>Another app may be using it. Close that one and try again.</td></tr>
-<tr><td>DeskCam asks for the setup again</td><td>Its camera file has changed, normally after an update. Allow it.</td></tr>
-<tr><td>A strip of title bar stays, or content is missing at the top</td><td>Read the limits of <a href="#hide-title-bar">Hide title bar</a>, or turn it off.</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="What you see">The call app does not list DeskCam</td><td role="cell" data-head="What to do">Open the DeskCam menu. If it says <strong>Start camera</strong>, the camera is off: choose it. Then reopen the camera menu of the call app, or restart the app.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>Windows could not start the DeskCam camera</em></td><td role="cell" data-head="What to do">Open <strong>Settings &gt; Privacy &amp; security &gt; Camera</strong>. Camera access and <strong>Let desktop apps access your camera</strong> must be on.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">The picture is black</td><td role="cell" data-head="What to do">Restore the window if it is minimised. If it was closed, choose another source. Windows also lets an app block capture of its windows, as some do for protected video.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>... gives no picture. Another app may be using it.</em></td><td role="cell" data-head="What to do">Close the other app that uses this camera, or choose <strong>DeskCam</strong> in it. The picture comes back by itself.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>Windows does not let DeskCam use the camera</em></td><td role="cell" data-head="What to do">Open <strong>Settings &gt; Privacy &amp; security &gt; Camera</strong> and turn on <strong>Let desktop apps access your camera</strong>.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">The call lost its camera after a change of resolution</td><td role="cell" data-head="What to do">Select DeskCam in the call app again.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">The call app cannot open the camera</td><td role="cell" data-head="What to do">Another app may be using it. Close that one and try again.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">DeskCam asks for the setup again</td><td role="cell" data-head="What to do">Its camera file has changed, normally after an update. Allow it.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">A strip of title bar stays, or content is missing at the top</td><td role="cell" data-head="What to do">Read the limits of <a href="#hide-title-bar">Hide title bar</a>, or turn it off.</td></tr>
+</tbody>
+</table></div>
+<h3 id="on-linux-itself">On Linux itself</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">What you see</th><th role="columnheader">What to do</th></tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="What you see"><em>The DeskCam camera is not installed</em></td><td role="cell" data-head="What to do">Run the command that DeskCam names, and restart the computer.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>Another program uses the camera module of this computer</em></td><td role="cell" data-head="What to do">Another program has set up the module for a camera of its own. DeskCam changes nothing there. Remove that setup, or go without DeskCam's camera: the preview, sending and receiving still work.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">The call app does not list DeskCam</td><td role="cell" data-head="What to do">Open the DeskCam menu. If it says <strong>Start camera</strong>, choose it. Then reopen the camera menu of the call app, or restart the app.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">The call app cannot open the camera</td><td role="cell" data-head="What to do">Another app may be using it. Close that one and try again.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>The camera changes to ... when the app stops using it</em></td><td role="cell" data-head="What to do">Nothing is wrong. Stop the camera in the call app for a moment, and the new size is there.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>The camera gives no picture</em></td><td role="cell" data-head="What to do">Close the other app that uses this camera, and choose the camera again.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">Nothing happens after <strong>Share</strong></td><td role="cell" data-head="What to do">Wait. In two test runs on GNOME the desktop's own dialog got stuck, and the picture came more than a minute late. DeskCam cannot prevent it.</td></tr>
 </tbody>
 </table></div>
 <h3 id="between-two-computers">Between two computers</h3>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th>What you see</th><th>What to do</th></tr>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="few">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader">What you see</th><th role="columnheader">What to do</th></tr>
 </thead>
-<tbody>
-<tr><td><strong>Send to</strong> says <em>Tailscale is not running</em></td><td>Start Tailscale on this computer and sign in.</td></tr>
-<tr><td><strong>Send to</strong> says <em>No other computer of yours in Tailscale</em></td><td>Sign in to Tailscale on the other computer as the same user.</td></tr>
-<tr><td>The menu says <em>Cannot receive now</em></td><td>Read the line below it. Tailscale may not be running here, or another program uses the port, such as a second DeskCam.</td></tr>
-<tr><td>The menu says that the other computer refused, is off or does not have Receive on</td><td>Turn on <strong>Receive from my machines</strong> on the other computer and choose it under <strong>Send to</strong> again. If it is a PC and Receive is on already, Windows Firewall may be blocking DeskCam there: check whether you once declined when it asked.</td></tr>
-<tr><td><em>Waiting until ... allows this Mac</em> or <em>this PC</em></td><td>Press <strong>Allow</strong> on the other computer. The question waits for two minutes.</td></tr>
-<tr><td><em>Connected to ..., its camera is not in use</em></td><td>Nothing is wrong. Open the camera in an app on that PC, or the preview on that Mac.</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="What you see"><strong>Send to</strong> says that a program <em>is not running</em></td><td role="cell" data-head="What to do">That program is your private network. Install or start it on this computer, and sign in.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><strong>Send to</strong> says <em>No other computer of yours</em></td><td role="cell" data-head="What to do">Sign in to the private network on the other computer as the same user.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">The menu says <em>Cannot receive now</em></td><td role="cell" data-head="What to do">Read the line below it. The private network may not be running here, or another program uses the port, such as a second DeskCam.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see">The menu says that the other computer refused, is off or does not have Receive on</td><td role="cell" data-head="What to do">Turn on <strong>Receive from my machines</strong> on the other computer and choose it under <strong>Send to</strong> again. If it is a PC and Receive is on already, Windows Firewall may be blocking DeskCam there: check whether you once declined when it asked.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>Waiting until ... allows this Mac</em>, <em>this PC</em> or <em>this computer</em></td><td role="cell" data-head="What to do">Press <strong>Allow</strong> on the other computer. The question waits for two minutes.</td></tr>
+<tr role="row"><td role="cell" data-head="What you see"><em>Connected to ..., its camera is not in use</em></td><td role="cell" data-head="What to do">Nothing is wrong. Open the camera in an app there, or the preview on a Mac.</td></tr>
 </tbody>
 </table></div>
-<p>Still stuck? <a href="https://github.com/princemanjee/DeskCam/issues">Open an issue</a>. Tell me your version of Windows or macOS, what you did, and what the DeskCam menu says.</p>
+<p>Still stuck? <a href="https://github.com/princemanjee/DeskCam/issues">Open an issue</a>. Tell me your version of Windows, macOS or Linux, what you did, and what the DeskCam menu says.</p>
 <h2 id="what-has-not-been-tried-yet">What has not been tried yet</h2>
 <p>I would rather tell you here than have you find out in a call:</p>
 <ul>
-<li><strong>Call apps:</strong> the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.</li>
+<li><strong>Call apps on Windows:</strong> the camera has been seen working in one call app, in a browser and in the Camera app that comes with Windows. Other call apps have not been checked one by one.</li>
 <li><strong>Windows:</strong> a real monitor with a display scale other than 100 %, and two apps that open the camera at once.</li>
 <li><strong>Mac:</strong> a Retina monitor, more than one monitor, and any macOS other than 27.2.1.</li>
-<li><strong>A camera as the source, on Windows and on the Mac:</strong> a real camera, and what each system says when it does not allow it. So far only cameras made by the tests.</li>
-<li><strong>Between machines:</strong> Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another Tailscale user. The last one is tested only with made-up answers from Tailscale.</li>
+<li><strong>Linux:</strong> GNOME and Plasma on x86-64: both were tested on ARM only. A real Linux computer, its Secure Boot, an update of its kernel, real sleep, and what DeskCam costs in processor time. Also a call made by a person: the test calls in two browsers and a call app were made by a program, on an ARM processor. The package for x86-64 was a camera on a computer made of software and was used on an Xfce desktop, but never both at once.</li>
+<li><strong>Linux in a real private network.</strong> The network's answers were made up. Linux to Linux ran between two copies on one computer.</li>
+<li><strong>A camera as the source, on Windows, the Mac and Linux:</strong> a real camera, and what each system says when it does not allow it. So far only cameras made by the tests.</li>
+<li><strong>Between machines:</strong> Mac to Mac between two Macs, as I have only one: there it ran between two copies of DeskCam. Also a real relayed connection, a computer that really goes to sleep, and a machine of another user of the private network. The last one is tested only with made-up answers.</li>
 </ul>
 <p>What was tested, and how, is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/verification.md">verification.md</a>. Every open point is in <a href="https://github.com/princemanjee/DeskCam/blob/main/docs/unfinished.md">unfinished.md</a>.</p>
 <nav class="onward" aria-label="More guides">

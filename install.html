@@ -56,6 +56,7 @@
 <li><a href="#before-you-start">Before you start</a></li>
 <li><a href="#windows-11">Windows 11</a></li>
 <li><a href="#mac">Mac</a></li>
+<li><a href="#linux">Linux</a></li>
 <li><a href="#next">Next</a></li>
 </ul>
 </nav>
@@ -65,23 +66,24 @@
 <p>How to install, update and remove DeskCam, and what the security warnings mean.</p></div>
 <img src="img/guide-install.webp" alt="Artwork: an open box of frosted glass with a teal disc above it." width="1344" height="576" />
 </header>
-<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr><th></th><th>Windows 11</th><th>Mac</th></tr>
+<div class="scroll" tabindex="0" role="region" aria-label="Table"><table role="table" class="many">
+<thead role="rowgroup">
+<tr role="row"><th role="columnheader"></th><th role="columnheader">Windows 11</th><th role="columnheader">Mac</th><th role="columnheader">Linux</th></tr>
 </thead>
-<tbody>
-<tr><td>What you get</td><td>A camera named <strong>DeskCam</strong> for your call apps</td><td>The picture in a preview. <strong>It is not a camera.</strong></td></tr>
-<tr><td>Can show</td><td>A window, a monitor or a camera of this PC</td><td>A window, a monitor or a camera of this Mac</td></tr>
-<tr><td>Needs</td><td>Windows 11 on an x64 processor</td><td>macOS 15.2 or later, Apple silicon</td></tr>
-<tr><td>Sends to and receives from your other computers</td><td>Yes</td><td>Yes</td></tr>
-<tr><td>Administrator</td><td>Once, to add the camera</td><td>No</td></tr>
-<tr><td>Permissions</td><td>Camera access for desktop apps must be on</td><td>None for a window or a monitor: your pick is the permission. For a camera, macOS asks once.</td></tr>
+<tbody role="rowgroup">
+<tr role="row"><td role="cell" data-head="">What you get</td><td role="cell" data-head="Windows 11">A camera named <strong>DeskCam</strong> for your call apps</td><td role="cell" data-head="Mac">The picture in a preview. <strong>It is not a camera.</strong></td><td role="cell" data-head="Linux">A camera named <strong>DeskCam</strong> for your call apps</td></tr>
+<tr role="row"><td role="cell" data-head="">How you get it</td><td role="cell" data-head="Windows 11"><a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-windows-x64.zip">Download the zip</a></td><td role="cell" data-head="Mac"><a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-mac-arm64.zip">Download the zip</a></td><td role="cell" data-head="Linux"><a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb">Download the package</a></td></tr>
+<tr role="row"><td role="cell" data-head="">Can show</td><td role="cell" data-head="Windows 11">A window, a monitor or a camera of this PC</td><td role="cell" data-head="Mac">A window, a monitor or a camera of this Mac</td><td role="cell" data-head="Linux">A window, a monitor or a camera of this computer</td></tr>
+<tr role="row"><td role="cell" data-head="">Needs</td><td role="cell" data-head="Windows 11">Windows 11 on an x64 processor</td><td role="cell" data-head="Mac">macOS 15.2 or later, on a Mac with an M chip</td><td role="cell" data-head="Linux">Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce</td></tr>
+<tr role="row"><td role="cell" data-head="">Sends to and receives from your other computers</td><td role="cell" data-head="Windows 11">Yes</td><td role="cell" data-head="Mac">Yes</td><td role="cell" data-head="Linux">Yes</td></tr>
+<tr role="row"><td role="cell" data-head="">Administrator</td><td role="cell" data-head="Windows 11">Once, to add the camera</td><td role="cell" data-head="Mac">No</td><td role="cell" data-head="Linux">Once, to install the package</td></tr>
+<tr role="row"><td role="cell" data-head="">Permissions</td><td role="cell" data-head="Windows 11">Camera access for desktop apps must be on</td><td role="cell" data-head="Mac">None for a window or a monitor: your pick is the permission. For a camera, macOS asks once.</td><td role="cell" data-head="Linux">None</td></tr>
 </tbody>
 </table></div>
-<p>To <a href="user-guide.html#between-your-computers">send the picture from one computer to another</a>, both also need <a href="https://tailscale.com/download">Tailscale</a>, signed in as the same user. For the camera alone you do not need it.</p>
-<p>The Mac app has been tried on macOS 27.2.1 only.</p>
+<p>To <a href="user-guide.html#between-your-computers">send the picture from one computer to another</a>, both must also be in the same private network, signed in as the same user. The menu <strong>Send to</strong> names the program for it when it is not running. For the camera alone you do not need it.</p>
+<p>The Mac app has been tried on macOS 27.2.1 only. The Linux app has been tried in virtual machines and containers only, never on a real Linux computer.</p>
 <h2 id="before-you-start">Before you start</h2>
-<p>DeskCam has no signing certificate for Windows and is not notarised by Apple. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.</p>
+<p>DeskCam has no signing certificate for Windows and is not notarised for macOS. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file. The package for Linux is not signed either, and <code>apt</code> does not tell you so.</p>
 <p>You have two ways to be sure of what you run:</p>
 <ul>
 <li>
@@ -92,6 +94,9 @@
 <p>Mac, in Terminal:</p>
 <pre tabindex="0"><code class="language-sh">shasum -a 256 DeskCam.zip
 </code></pre>
+<p>Linux, in a terminal:</p>
+<pre tabindex="0"><code class="language-sh">sha256sum DeskCam-*.deb
+</code></pre>
 </li>
 <li>
 <p><strong>Build it yourself</strong> from the source: see the <a href="developer-guide.html#build">Developer Guide</a>.</p>
@@ -100,7 +105,7 @@
 <h2 id="windows-11">Windows 11</h2>
 <h3 id="install-1">Install</h3>
 <ol>
-<li>Download the Windows zip from the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a>.</li>
+<li>Download the <a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-windows-x64.zip">Windows zip</a>. Its checksum and other versions are on the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a>.</li>
 <li>Right-click it and choose <strong>Extract All...</strong>. Extract it to a folder you will keep. Do not start DeskCam from inside the zip.</li>
 <li>Keep <code>DeskCam.exe</code> and <code>deskcam_source.dll</code> together in that folder. DeskCam needs both.</li>
 <li>Start <code>DeskCam.exe</code>.</li>
@@ -123,8 +128,8 @@
 <p>Why it is needed: Windows loads a camera inside its own camera service, not inside DeskCam. That service has to find DeskCam's camera file, so the file is registered once for the whole computer.</p>
 <p>What it does:</p>
 <ul>
-<li>copies <code>deskcam_source.dll</code> to <code>C:\Program Files\DeskCam</code></li>
-<li>registers that file in the registry, under <code>HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID</code></li>
+<li>copies <code>deskcam_source.dll</code> to <code>C:\<wbr>Program Files\<wbr>DeskCam</code></li>
+<li>registers that file in the registry, under <code>HKEY_LOCAL_MACHINE\<wbr>SOFTWARE\<wbr>Classes\<wbr>CLSID</code></li>
 </ul>
 <p>From then on DeskCam runs without administrator rights. If you press <strong>Cancel</strong> instead of <strong>OK</strong>, DeskCam closes and nothing has changed.</p>
 <h3 id="update">Update</h3>
@@ -146,7 +151,7 @@
 <p>Press <strong>Yes</strong> when Windows asks for administrator rights. DeskCam shows no message when it is done.</p>
 </li>
 <li>
-<p>Check that <code>C:\Program Files\DeskCam</code> is gone. If the camera service was still using the file, Windows removes it at the next restart.</p>
+<p>Check that <code>C:\<wbr>Program Files\<wbr>DeskCam</code> is gone. If the camera service was still using the file, Windows removes it at the next restart.</p>
 </li>
 <li>
 <p>Delete the folder with <code>DeskCam.exe</code>.</p>
@@ -161,20 +166,20 @@
 <p><strong>DeskCam on the Mac is not a camera.</strong> Call apps on the Mac will not list it. It shows a window, a monitor or a camera in a preview, sends that picture to your other computers, and shows the picture that they send.</p>
 <h3 id="install-2">Install</h3>
 <ol>
-<li>Download the Mac zip from the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a> and open it.</li>
+<li>Download the <a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-mac-arm64.zip">Mac zip</a> and open it. Its checksum and other versions are on the <a href="https://github.com/princemanjee/DeskCam/releases">releases page</a>.</li>
 <li>Drag <strong>DeskCam</strong> to your Applications folder.</li>
 <li>Open it, and allow it as described below.</li>
 </ol>
 <h3 id="what-macos-says">What macOS says</h3>
-<p>macOS checks whether Apple has notarised an app that you downloaded. DeskCam is not notarised, so the first time macOS does not open it, and says that it cannot verify the app. If you trust the file:</p>
+<p>macOS checks whether an app that you downloaded was notarised, which means checked by the maker of macOS. DeskCam is not notarised, so the first time macOS does not open it, and says that it cannot verify the app. If you trust the file:</p>
 <ol>
 <li>Open DeskCam once and close the warning. Do not move the app to the Trash.</li>
 <li>Open <strong>System Settings &gt; Privacy &amp; Security</strong> and scroll down to <strong>Security</strong>.</li>
 <li>Click <strong>Open Anyway</strong> for DeskCam. The button is there for about an hour after you tried to open the app.</li>
 <li>Confirm, and enter your login password.</li>
 </ol>
-<p>macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. Apple describes the same steps in <a href="https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac">Open a Mac app from an unknown developer</a>.</p>
-<p>After that, macOS asks for no permission to show a window or monitor. You pick it in Apple's own picker, and that pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it, and it may ask once more after an update. While DeskCam records a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.</p>
+<p>macOS remembers this, and DeskCam opens normally from then on. Expect to do it again for a new version. The Mac User Guide describes the same steps under <em>Open a Mac app from an unknown developer</em>.</p>
+<p>After that, macOS asks for no permission to show a window or monitor. You pick it in macOS's own picker, and that pick is the permission. The first time you choose a camera, macOS asks whether DeskCam may use it, and it may ask once more after an update. While DeskCam records a window or monitor, macOS shows its purple sharing button in the menu bar and on the window.</p>
 <h3 id="update-1">Update</h3>
 <ol>
 <li>Choose <strong>Quit DeskCam</strong> in its menu.</li>
@@ -195,6 +200,49 @@
 <p>If it says that the domain was not found, there were no settings to remove.</p>
 </li>
 </ol>
+<h2 id="linux">Linux</h2>
+<p><strong>DeskCam has never run on a real Linux computer,</strong> only in virtual machines and containers. On GNOME and Plasma it was tested on an ARM processor only, not on x86-64. If you try it, <a href="https://github.com/princemanjee/DeskCam/issues">tell me how it went</a>.</p>
+<p>It is made for Ubuntu 26.04. Ubuntu 24.04 is too old: its camera module cannot do what DeskCam needs.</p>
+<h3 id="install-3">Install</h3>
+<p>Download <a href="https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb">the package</a>. Then, in the folder with the package:</p>
+<pre tabindex="0"><code class="language-sh">sudo apt install ./DeskCam-0.9.0-beta.2-linux-x64.deb
+</code></pre>
+<p>Both in a terminal:</p>
+<pre tabindex="0"><code class="language-sh">wget https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb
+sudo apt install ./DeskCam-0.9.0-beta.2-linux-x64.deb
+</code></pre>
+<p>What it does:</p>
+<ul>
+<li>installs DeskCam and the libraries it needs, all from Ubuntu</li>
+<li>installs the camera module <code>v4l2loopback</code> for your kernel. Ubuntu signs it, so Secure Boot can stay on.</li>
+<li>sets up one camera named <strong>DeskCam</strong>, now and at every start of the computer</li>
+</ul>
+<p>You do not have to restart, unless the last lines of the command say so: that is when the camera module came for a newer kernel than the one that runs. Then start <strong>DeskCam</strong> from your list of apps. It runs without administrator rights.</p>
+<p>If DeskCam says <em>The DeskCam camera is not installed</em>, run the command that it names, and restart.</p>
+<h3 id="uninstall-2">Uninstall</h3>
+<ol>
+<li>
+<p>Choose <strong>Quit</strong> in the DeskCam menu.</p>
+</li>
+<li>
+<p>Run:</p>
+<pre tabindex="0"><code class="language-sh">sudo apt remove deskcam
+</code></pre>
+</li>
+<li>
+<p>Your settings and the list of allowed machines stay. To remove those too:</p>
+<pre tabindex="0"><code class="language-sh">rm -r ~/.config/DeskCam
+</code></pre>
+<p>If it says that there is no such folder, there were no settings to remove.</p>
+</li>
+</ol>
+<p>Updating from one version to the next has not been tried.</p>
+<h3 id="build-the-package-yourself">Build the package yourself</h3>
+<p>On a Mac with <a href="https://bun.sh">Bun</a> and a program that runs Linux containers, in a copy of the <a href="https://github.com/princemanjee/DeskCam">source</a>:</p>
+<pre tabindex="0"><code class="language-sh">bun run linux:package
+</code></pre>
+<p>The package is then in <code>build/<wbr>linux</code>, with a name such as <code>deskcam_0.9.0~beta.2_amd64.deb</code>. Copy it to the Ubuntu computer and install it there: <code>sudo apt install ./<wbr>deskcam_*_amd64.deb</code>.</p>
+<p>You can also build it on Ubuntu itself. Install <a href="https://bun.sh">Bun</a> and the packages in <a href="https://github.com/princemanjee/DeskCam/blob/main/linux/Dockerfile">this list</a>, and run <code>bun run check</code>. The package is then in <code>build</code>. I have done that on an ARM processor only.</p>
 <h2 id="next">Next</h2>
 <p>The <a href="quick-start.html">Quick Start</a> gets your first picture into a call. The <a href="user-guide.html">User Guide</a> covers the rest.</p>
 <nav class="onward" aria-label="More guides">
