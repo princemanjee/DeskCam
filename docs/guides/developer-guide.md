@@ -16,7 +16,8 @@ How to build DeskCam, test it, find your way in the code, and fork it.
 DeskCam is three apps in one repository, for Windows, the Mac and Linux. Each sends its picture to the others and receives theirs, by one [protocol](#the-feed-protocol), and all are tested against the same sample messages.
 
 - **Windows:** C++. It is a camera.
-- **Linux:** C++ with Qt. It is a camera too, and shares `src/core` with the Windows app.- **Mac:** Swift, and no code in common with the other two. It **is not a camera**: call apps do not list it, and it shows the picture it receives in a preview.
+- **Linux:** C++ with Qt. It is a camera too, and shares `src/core` with the Windows app.
+- **Mac:** Swift, and no code in common with the other two. It **is not a camera**: call apps do not list it, and it shows the picture it receives in a preview.
 
 ## Build
 
