@@ -89,20 +89,22 @@ import TestReceiver
 
     /// Soft colours with fine grain over them, as in a photo.
     static func cloth(_ width: Int, _ height: Int) -> CGImage {
-        draw(width, height) { context in
-            let pixels = context.data!.assumingMemoryBound(to: UInt8.self)
-            for y in 0..<height {
-                for x in 0..<width {
-                    let a = Double(x) / Double(width) * 2 * .pi, b = Double(y) / Double(height) * 2 * .pi
-                    let grain = Double.random(in: -14...14)
-                    for i in 0..<3 {
-                        let phase = Double(i) * 2.1
-                        let v = 128 + 60 * sin(3 * a + phase + 2 * sin(2 * b)) + 30 * sin(11 * a + 7 * b + phase) + grain
-                        pixels[y * context.bytesPerRow + x * 4 + i] = UInt8(min(max(v, 0), 255))
-                    }
+        // Its own bytes: on macOS 27 an image of a context into whose memory they were written is black.
+        var pixels = Data(count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let a = Double(x) / Double(width) * 2 * .pi, b = Double(y) / Double(height) * 2 * .pi
+                let grain = Double.random(in: -14...14)
+                for i in 0..<3 {
+                    let phase = Double(i) * 2.1
+                    let v = 128 + 60 * sin(3 * a + phase + 2 * sin(2 * b)) + 30 * sin(11 * a + 7 * b + phase) + grain
+                    pixels[(y * width + x) * 4 + i] = UInt8(min(max(v, 0), 255))
                 }
             }
         }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                       provider: CGDataProvider(data: pixels as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
     }
 
     private static func draw(_ width: Int, _ height: Int, _ body: (CGContext) -> Void) -> CGImage {
