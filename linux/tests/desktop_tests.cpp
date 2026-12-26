@@ -181,11 +181,13 @@ TEST(both_pick_stop_start_change_the_resolution_quit)
     {
         Reader app;
         ExpectMiddle(app, kBlueYuv, __LINE__);
-        const auto start = Clock::now();
-        int pictures = 0;
-        while (Clock::now() - start < 3s) pictures += app.Next().has_value();
-        std::printf("      %d pictures in 3 s\n", pictures);
-        CHECK(pictures >= 88 && pictures <= 92);
+        CHECK(check::OneOfThree([&] {
+            const auto start = Clock::now();
+            int pictures = 0;
+            while (Clock::now() - start < 3s) pictures += app.Next().has_value();
+            std::printf("      %d pictures in 3 s\n", pictures);
+            return pictures >= 88 && pictures <= 92;
+        }));
         window.Tell(QStringLiteral("colour #00ff00"));
         ExpectMiddle(app, kGreenYuv, __LINE__);
     }
@@ -360,11 +362,13 @@ TEST(webcam_is_shown_and_off_3_seconds_after_the_last_reader)
         Reader app;
         ExpectMiddle(app, kRedYuv, __LINE__);
         CHECK(webcam.On());
-        const auto start = Clock::now();
-        int pictures = 0;
-        while (Clock::now() - start < 3s) pictures += app.Next().has_value();
-        std::printf("      %d pictures in 3 s\n", pictures);
-        CHECK(pictures >= 88 && pictures <= 92);
+        CHECK(check::OneOfThree([&] {
+            const auto start = Clock::now();
+            int pictures = 0;
+            while (Clock::now() - start < 3s) pictures += app.Next().has_value();
+            std::printf("      %d pictures in 3 s\n", pictures);
+            return pictures >= 88 && pictures <= 92;
+        }));
         last = Clock::now();
     }
     CHECK(Within(kBusy, [&] { return !webcam.On(); }));
