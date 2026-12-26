@@ -300,7 +300,7 @@ if CommandLine.arguments.contains("--measure-receive") {
     }
     app.run()
 }
-guard CGPreflightScreenCaptureAccess() else {
+guard CommandLine.arguments.contains("--as-camera") || CGPreflightScreenCaptureAccess() else {
     print("This terminal needs Screen Recording in System Settings > Privacy & Security.")
     exit(2)
 }

@@ -26,18 +26,37 @@ inline int64_t WallClock()
     return (int64_t(t.dwHighDateTime) << 32 | t.dwLowDateTime) / 10 - 11'644'473'600'000'000;
 }
 
-class BusyWindow {
+// What the window shows, also without a window: tests/unseen.cpp.
+class BusyPicture {
 public:
-    static constexpr wchar_t kTitle[] = L"DeskCam test, busy";
-
-    // Behind the other windows, at the bottom right of the main monitor. Never takes the focus. All of it has to be on
-    // the monitor, because Windows draws nothing outside.
-    BusyWindow(int width, bool calm) : width_(width), height_(width * 9 / 16), calm_(calm)
+    BusyPicture(int width, bool calm)
+        : calm_(calm), all_(width, width * 9 / 16), words_(width * 62 / 100, all_.height), cloth_(width - words_.width, all_.height)
     {
-        thread_ = std::jthread([this](std::stop_token stop) { Run(stop); });
-        while (!ready_) Sleep(10);
-        if (!window_) throw std::runtime_error("the busy window did not open");
+        DrawWords(words_);
+        DrawCloth(cloth_);
     }
+
+    // As it is now. It belongs to this object.
+    HDC Draw()
+    {
+        const int width = all_.width, height = all_.height;
+        const double time = calm_ ? 0 : double(GetTickCount64()) / 1000, now = time + std::floor(time / 5) * 1.7;
+        const int up = int(std::fmod(now * 180, height)), aside = int(std::fmod(now * 120, cloth_.width));
+        BitBlt(all_.dc, words_.width - aside, 0, cloth_.width, height, cloth_.dc, 0, 0, SRCCOPY);
+        BitBlt(all_.dc, words_.width - aside + cloth_.width, 0, cloth_.width, height, cloth_.dc, 0, 0, SRCCOPY);
+        BitBlt(all_.dc, 0, -up, words_.width, height, words_.dc, 0, 0, SRCCOPY); // The cloth reached over it.
+        BitBlt(all_.dc, 0, height - up, words_.width, height, words_.dc, 0, 0, SRCCOPY);
+        const int cell = width / kSquaresInARow;
+        const uint64_t code = SquaresOf(uint64_t(WallClock() / 1000));
+        for (int i = 0; i < kSquares; ++i) {
+            const RECT square{ i * cell, 0, (i + 1) * cell, cell };
+            FillRect(all_.dc, &square, static_cast<HBRUSH>(GetStockObject(code >> (kSquares - 1 - i) & 1 ? WHITE_BRUSH : BLACK_BRUSH)));
+        }
+        GdiFlush();
+        return all_.dc;
+    }
+    // Of the last Draw: BGRX, the top line first.
+    const uint32_t* Pixels() const { return all_.pixels; }
 
 private:
     struct Image {
@@ -65,69 +84,6 @@ private:
         uint32_t* pixels;
         int width, height;
     };
-
-    static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
-    {
-        if (m == WM_GETMINMAXINFO) { // It may be larger than the monitor.
-            reinterpret_cast<MINMAXINFO*>(lp)->ptMaxTrackSize = { 8000, 8000 };
-            return 0;
-        }
-        if (m == WM_ERASEBKGND) return 1;
-        return DefWindowProcW(w, m, wp, lp);
-    }
-
-    void Run(std::stop_token stop)
-    {
-        WNDCLASSW c{};
-        c.lpfnWndProc = Proc;
-        c.lpszClassName = L"DeskCamBusy";
-        c.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-        RegisterClassW(&c);
-        RECT box{ 0, 0, width_, height_ };
-        AdjustWindowRectEx(&box, WS_OVERLAPPEDWINDOW, FALSE, 0);
-        RECT desk;
-        SystemParametersInfoW(SPI_GETWORKAREA, 0, &desk, 0);
-        const int wide = box.right - box.left, high = box.bottom - box.top;
-        const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_APPWINDOW, c.lpszClassName, kTitle, WS_OVERLAPPEDWINDOW,
-            std::max<int>(desk.left, desk.right - wide), std::max<int>(desk.top, desk.bottom - high), wide, high,
-            nullptr, nullptr, nullptr, nullptr);
-        if (window) {
-            SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-            ShowWindow(window, SW_SHOWNOACTIVATE);
-        }
-        window_ = window;
-        const int left = width_ * 62 / 100;
-        Image all(width_, height_), words(left, height_), cloth(width_ - left, height_);
-        DrawWords(words);
-        DrawCloth(cloth);
-        ready_ = true;
-        while (window && !stop.stop_requested()) {
-            for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
-            Draw(window, all, words, cloth);
-            DwmFlush(); // The next picture of the monitor.
-        }
-        if (window) DestroyWindow(window);
-    }
-
-    void Draw(HWND window, Image& all, const Image& words, const Image& cloth) const
-    {
-        const double time = calm_ ? 0 : double(GetTickCount64()) / 1000, now = time + std::floor(time / 5) * 1.7;
-        const int up = int(std::fmod(now * 180, height_)), aside = int(std::fmod(now * 120, cloth.width));
-        BitBlt(all.dc, words.width - aside, 0, cloth.width, height_, cloth.dc, 0, 0, SRCCOPY);
-        BitBlt(all.dc, words.width - aside + cloth.width, 0, cloth.width, height_, cloth.dc, 0, 0, SRCCOPY);
-        BitBlt(all.dc, 0, -up, words.width, height_, words.dc, 0, 0, SRCCOPY); // The cloth reached over it.
-        BitBlt(all.dc, 0, height_ - up, words.width, height_, words.dc, 0, 0, SRCCOPY);
-        const int cell = width_ / kSquaresInARow;
-        const uint64_t code = SquaresOf(uint64_t(WallClock() / 1000));
-        for (int i = 0; i < kSquares; ++i) {
-            const RECT square{ i * cell, 0, (i + 1) * cell, cell };
-            FillRect(all.dc, &square, static_cast<HBRUSH>(GetStockObject(code >> (kSquares - 1 - i) & 1 ? WHITE_BRUSH : BLACK_BRUSH)));
-        }
-        const HDC dc = GetDC(window);
-        BitBlt(dc, 0, 0, width_, height_, all.dc, 0, 0, SRCCOPY);
-        ReleaseDC(window, dc);
-        GdiFlush();
-    }
 
     // Small coloured text, as in an editor.
     static void DrawWords(Image& image)
@@ -175,6 +131,67 @@ private:
                 }
                 image.pixels[size_t(y) * image.width + x] = pixel;
             }
+    }
+
+    const bool calm_;
+    Image all_, words_, cloth_;
+};
+
+class BusyWindow {
+public:
+    static constexpr wchar_t kTitle[] = L"DeskCam test, busy";
+
+    // Behind the other windows, at the bottom right of the main monitor. Never takes the focus. All of it has to be on
+    // the monitor, because Windows draws nothing outside.
+    BusyWindow(int width, bool calm) : width_(width), height_(width * 9 / 16), calm_(calm)
+    {
+        thread_ = std::jthread([this](std::stop_token stop) { Run(stop); });
+        while (!ready_) Sleep(10);
+        if (!window_) throw std::runtime_error("the busy window did not open");
+    }
+
+private:
+    static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
+    {
+        if (m == WM_GETMINMAXINFO) { // It may be larger than the monitor.
+            reinterpret_cast<MINMAXINFO*>(lp)->ptMaxTrackSize = { 8000, 8000 };
+            return 0;
+        }
+        if (m == WM_ERASEBKGND) return 1;
+        return DefWindowProcW(w, m, wp, lp);
+    }
+
+    void Run(std::stop_token stop)
+    {
+        WNDCLASSW c{};
+        c.lpfnWndProc = Proc;
+        c.lpszClassName = L"DeskCamBusy";
+        c.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        RegisterClassW(&c);
+        RECT box{ 0, 0, width_, height_ };
+        AdjustWindowRectEx(&box, WS_OVERLAPPEDWINDOW, FALSE, 0);
+        RECT desk;
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &desk, 0);
+        const int wide = box.right - box.left, high = box.bottom - box.top;
+        const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_APPWINDOW, c.lpszClassName, kTitle, WS_OVERLAPPEDWINDOW,
+            std::max<int>(desk.left, desk.right - wide), std::max<int>(desk.top, desk.bottom - high), wide, high,
+            nullptr, nullptr, nullptr, nullptr);
+        if (window) {
+            SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            ShowWindow(window, SW_SHOWNOACTIVATE);
+        }
+        window_ = window;
+        BusyPicture picture(width_, calm_);
+        ready_ = true;
+        while (window && !stop.stop_requested()) {
+            for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&m);
+            const HDC drawn = picture.Draw(), dc = GetDC(window);
+            BitBlt(dc, 0, 0, width_, height_, drawn, 0, 0, SRCCOPY);
+            ReleaseDC(window, dc);
+            GdiFlush();
+            DwmFlush(); // The next picture of the monitor.
+        }
+        if (window) DestroyWindow(window);
     }
 
     const int width_, height_;
