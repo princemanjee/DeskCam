@@ -59,7 +59,7 @@ import TestReceiver
     }
 
     /// 42 bits of milliseconds, the highest first, and 6 bits to check them: the sum of its groups of 6.
-    private static func squares(_ time: UInt64) -> CGImage? {
+    nonisolated static func squares(_ time: UInt64) -> CGImage? {
         let check = (0..<7).reduce(UInt64(0)) { $0 + (time >> (6 * UInt64($1)) & 63) } & 63
         let code = time << 6 | check
         let bytes = Data((0..<48).map { code >> (47 - UInt64($0)) & 1 == 1 ? 255 : 0 })
@@ -68,7 +68,7 @@ import TestReceiver
     }
 
     /// Small coloured text, as in an editor.
-    private static func words(_ width: Int, _ height: Int) -> CGImage {
+    static func words(_ width: Int, _ height: Int) -> CGImage {
         let some = ["let", "frame", "if", "return", "decoder", "=", "size.width", "+", "func", "0x47653", "queue", "{", "}", "await",
                     "// why", "\"text\"", "guard", "->", "picture", "[i]"]
         let colours: [NSColor] = [.white, .systemTeal, .systemPink, .systemYellow, .systemGreen, .lightGray]
@@ -88,21 +88,23 @@ import TestReceiver
     }
 
     /// Soft colours with fine grain over them, as in a photo.
-    private static func cloth(_ width: Int, _ height: Int) -> CGImage {
-        draw(width, height) { context in
-            let pixels = context.data!.assumingMemoryBound(to: UInt8.self)
-            for y in 0..<height {
-                for x in 0..<width {
-                    let a = Double(x) / Double(width) * 2 * .pi, b = Double(y) / Double(height) * 2 * .pi
-                    let grain = Double.random(in: -14...14)
-                    for i in 0..<3 {
-                        let phase = Double(i) * 2.1
-                        let v = 128 + 60 * sin(3 * a + phase + 2 * sin(2 * b)) + 30 * sin(11 * a + 7 * b + phase) + grain
-                        pixels[y * context.bytesPerRow + x * 4 + i] = UInt8(min(max(v, 0), 255))
-                    }
+    static func cloth(_ width: Int, _ height: Int) -> CGImage {
+        // Its own bytes: on macOS 27 an image of a context into whose memory they were written is black.
+        var pixels = Data(count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let a = Double(x) / Double(width) * 2 * .pi, b = Double(y) / Double(height) * 2 * .pi
+                let grain = Double.random(in: -14...14)
+                for i in 0..<3 {
+                    let phase = Double(i) * 2.1
+                    let v = 128 + 60 * sin(3 * a + phase + 2 * sin(2 * b)) + 30 * sin(11 * a + 7 * b + phase) + grain
+                    pixels[(y * width + x) * 4 + i] = UInt8(min(max(v, 0), 255))
                 }
             }
         }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                       provider: CGDataProvider(data: pixels as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
     }
 
     private static func draw(_ width: Int, _ height: Int, _ body: (CGContext) -> Void) -> CGImage {
@@ -111,6 +113,68 @@ import TestReceiver
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
         body(context)
         return context.makeImage()!
+    }
+}
+
+/// One made-up camera that gives the same picture as the busy window. macOS records no screen for it, so it also works in
+/// a program that was started over ssh.
+final class BusyCamera: Cameras, CameraDevice, @unchecked Sendable {
+    static let camera = Camera(id: "busy", name: "Busy camera")
+
+    private let width: Int, height: Int
+    private let words: CGImage, cloth: CGImage
+    private let queue = DispatchQueue(label: "deskcam.test.busy")
+    private let lock = NSLock()
+    private var timer: DispatchSourceTimer?
+
+    @MainActor init(width: Int) {
+        self.width = width
+        height = width * 9 / 16
+        let left = Int((Double(width) * 0.62).rounded())
+        words = Busy.words(left, height)
+        cloth = Busy.cloth(width - left, height)
+    }
+
+    func list() async -> [Camera] { [Self.camera] }
+    var permission: CameraPermission { .allowed }
+    func ask() async -> Bool { true }
+    func device(_ camera: Camera) -> CameraDevice { self }
+
+    func start(_ size: FrameSize, onPicture: @escaping (CVPixelBuffer) -> Void, onEnded: @escaping (CameraProblem) -> Void) {
+        let t = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
+        t.schedule(deadline: .now(), repeating: 1.0 / 60, leeway: .nanoseconds(0))
+        t.setEventHandler { [weak self] in if let picture = self?.picture() { onPicture(picture) } }
+        lock.withLock {
+            timer?.cancel()
+            timer = t
+        }
+        t.resume()
+    }
+    func resize(_ size: FrameSize) {}
+    func stop() async { lock.withLock { timer?.cancel(); timer = nil } }
+
+    private func picture() -> CVPixelBuffer? {
+        var made: CVPixelBuffer?
+        CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary] as CFDictionary, &made)
+        guard let made else { return nil }
+        CVPixelBufferLockBaseAddress(made, [])
+        defer { CVPixelBufferUnlockBaseAddress(made, []) }
+        guard let context = CGContext(data: CVPixelBufferGetBaseAddress(made), width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: CVPixelBufferGetBytesPerRow(made), space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
+        context.interpolationQuality = .none
+        // As in `Busy.tick`: up, and aside.
+        let time = CACurrentMediaTime(), now = time + (time / 5).rounded(.down) * 1.7
+        let up = Int((now * 180).rounded()) % height, aside = Int((now * 120).rounded()) % cloth.width
+        for i in 0..<2 {
+            context.draw(cloth, in: CGRect(x: words.width - aside + i * cloth.width, y: 0, width: cloth.width, height: height))
+        }
+        for i in 0..<2 { context.draw(words, in: CGRect(x: 0, y: up - i * height, width: words.width, height: height)) }
+        let cell = width / 80
+        if let squares = Busy.squares(UInt64(Date().timeIntervalSince1970 * 1000)) {
+            context.draw(squares, in: CGRect(x: 0, y: height - cell, width: cell * 48, height: cell))
+        }
+        return made
     }
 }
 
@@ -144,7 +208,8 @@ func processorSeconds() -> Double {
 /// `--measure <PC> [--seconds n] [--width points] [--sleep at,seconds]` and, for a detour that spoils the connection,
 /// `[--kbits n] [--wait ms] [--break at,seconds]`. `[--port n]` is for both ends. With `--receive` it receives at the
 /// same time, with the words of `--measure-receive`, and its lines go to standard output. `--here` sends to
-/// `--measure-receive --here` on this Mac, over 127.0.0.1 and with made-up answers from Tailscale.
+/// `--measure-receive --here` on this Mac, over 127.0.0.1 and with made-up answers from Tailscale. `--as-camera` sends the
+/// same picture from a made-up camera and not from a window, which needs no Screen Recording.
 @MainActor func runMeasure(_ words: [String]) async throws {
     func value(_ name: String) -> String? { words.firstIndex(of: name).flatMap { $0 + 1 < words.count ? words[$0 + 1] : nil } }
     let isHere = words.contains("--here")
@@ -174,26 +239,32 @@ func processorSeconds() -> Double {
     let detourPort = isHere ? port : detour?.port
     let sender = FeedSender(tailscale: tailscale, detour: detour.map { d in { d.load } }) { machine in detourPort.map { ("127.0.0.1", $0) } ?? (machine.address, port) }
 
+    let asCamera = words.contains("--as-camera")
     let other = Process()
-    other.executableURL = Bundle.main.executableURL
-    other.arguments = ["--busy-window", value("--width") ?? "1920", "\(Int(seconds) + 30)"]
-    try other.run()
-    defer { other.terminate() }
-    await pause(2)
-    let windows = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true).windows
-    guard let window = windows.first(where: { $0.owningApplication?.processID == other.processIdentifier }) else {
-        print("The busy window did not open.")
-        exit(1)
+    defer { if other.isRunning { other.terminate() } }
+    var window: SCWindow?
+    if !asCamera {
+        other.executableURL = Bundle.main.executableURL
+        other.arguments = ["--busy-window", value("--width") ?? "1920", "\(Int(seconds) + 30)"]
+        try other.run()
+        await pause(2)
+        window = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true).windows
+            .first { $0.owningApplication?.processID == other.processIdentifier }
+        guard window != nil else {
+            print("The busy window did not open.")
+            exit(1)
+        }
     }
     let settings = UserDefaults(suiteName: "deskcam-measure")!
     settings.removePersistentDomain(forName: "deskcam-measure")
     defer { settings.removePersistentDomain(forName: "deskcam-measure") }
-    let cameras = TestCameras()
+    let cameras: any Cameras = asCamera ? BusyCamera(width: Int(value("--width") ?? "") ?? 1920) : TestCameras()
     let app = AppDelegate(engine: Engine(settings: settings, cameras: cameras), tailscale: tailscale, sender: sender,
                           receiver: FeedReceiver(tailscale: tailscale, allowed: AllowedMachines(settings: settings),
                                                  place: { [tailscale] in await tailscale.ownAddress().map { ($0, port) } }), cameras: cameras)
     app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
-    app.engine.choose(SCContentFilter(desktopIndependentWindow: window))
+    if let window { app.engine.choose(SCContentFilter(desktopIndependentWindow: window)) }
+    else { app.engine.choose(BusyCamera.camera, isWanted: false) }
     sender.send(to: machine)
     let meter = words.contains("--receive") ? ReceiveMeter(app) : nil
     try await meter?.start(height: Int(value("--height") ?? "") ?? 720, allow: words.contains("--allow"), onScreen: false)

@@ -9,6 +9,9 @@
 //                     with --measure: a Windows PC in place of the Mac. A scheduled task starts the meter on its
 //                     desktop. The container is reached by port 47655 of this Mac's Tailscale address, so the PC takes
 //                     it for the Mac, and so does its question.
+//   --as-camera       with --measure: the Mac sends the same picture from a made-up camera and not from a window, which
+//                     needs no Screen Recording, so it also works over ssh
+//   --deb <file>      installs this package, such as the one of a release, and not the one that is made here
 //   --seconds n       in place of 60
 //   --pictures <folder>   pictures of both ends, to look at
 //   --keep            leaves the container, to look at what went wrong
@@ -27,7 +30,7 @@ const words = process.argv.slice(2);
 const has = (name: string) => words.includes(name);
 const value = (name: string) => (has(name) ? words[words.indexOf(name) + 1] : undefined);
 const x64 = has("--x64"), seconds = Number(value("--seconds") ?? 60), pictures = value("--pictures");
-const windows = value("--windows"), folder = value("--folder"), address = value("--address");
+const windows = value("--windows"), folder = value("--folder"), address = value("--address"), deb = value("--deb");
 if (windows && !(folder && address)) {
   console.error("--windows needs --folder and --address too");
   process.exit(1);
@@ -90,7 +93,7 @@ async function macHalf(): Promise<Half> {
     at: ["host.docker.internal", `${kMacPort}`],
     clock: undefined,
     receive: (height) => e2e(kMacPort, "--measure-receive", "--height", `${height}`, "--allow", "--seconds", `${seconds + 20}`, ...(pictures ? ["--pictures", seen] : [])),
-    send: (width) => e2e(kPort, "--measure", "--width", `${width}`, "--seconds", `${seconds + 5}`),
+    send: (width) => e2e(kPort, "--measure", "--width", `${width}`, "--seconds", `${seconds + 5}`, ...(has("--as-camera") ? ["--as-camera"] : [])),
     after: () => {},
   };
 }
@@ -188,9 +191,13 @@ try {
     "cmake -S linux -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null; "
       + "cmake --build build --target deskcam icon_files xfce_tests deskcam_meter > /log || { tail -n 40 /log; exit 1; }; "
       + "(cd build && cpack > /dev/null); cp build/deskcam_*.deb build/xfce_tests build/deskcam_meter /made/");
+  if (deb) {
+    for (const made of new Bun.Glob("deskcam_*.deb").scanSync(work)) rmSync(join(work, made));
+    cpSync(resolve(deb), join(work, "deskcam_given.deb"));
+  }
   cpSync(join(root, "linux/tests"), join(work, "tests"), { recursive: true });
 
-  step(`Installing it on ${image}`);
+  step(`Installing ${deb ?? "it"} on ${image}`);
   const published = !has("--measure") ? [] : ["--publish", `${windows ? ownAddress() : "127.0.0.1"}:${kPort}:47653`];
   // Its own start-up would also start what the image is made for. NET_ADMIN is for its two made-up addresses.
   await run("docker", "run", "--detach", "--init", ...platform, "--name", name, "--hostname", "deskcam-linux", "--cap-add", "NET_ADMIN", ...published,

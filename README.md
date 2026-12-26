@@ -7,14 +7,20 @@ On Windows, the owner has seen the camera working in a call app, but which one i
 There are three apps, and each can send its picture to the others and show theirs:
 
 - **Windows 11:** a camera. It is described first.
-- **[Linux](#linux)** (Ubuntu 26.04): a camera too. There is no download yet, and it has never run on a real Linux computer.
+- **[Linux](#linux)** (Ubuntu 26.04): a camera too. It has never run on a real Linux computer.
 - **[Mac](#mac):** shows the picture in a preview, but is not a camera yet.
 
 What they do and do not do: [docs/spec.md](docs/spec.md) and, for Linux, [docs/linux-spec.md](docs/linux-spec.md). Why it is built this way: [docs/adr](docs/adr).
 
 To rebuild it or fork from a certain feature: [docs/history.md](docs/history.md). Every Task and commit: [docs/breakdown.md](docs/breakdown.md). What is unfinished or untested: [docs/unfinished.md](docs/unfinished.md).
 
-To download it: the [releases page](https://github.com/princemanjee/DeskCam/releases), with the [Install guide](docs/guides/install.md). What the beta can and cannot do: [release notes](docs/releases/0.9.0-beta.1.md). Licence: [MIT](LICENSE).
+**Download 0.9.0-beta.2,** one file for each:
+
+| Windows 11, x64 | Mac with an M chip, macOS 15.2 or later | Linux: Ubuntu 26.04, x86-64 |
+| --- | --- | --- |
+| [DeskCam-0.9.0-beta.2-windows-x64.zip](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-windows-x64.zip) | [DeskCam-0.9.0-beta.2-mac-arm64.zip](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-mac-arm64.zip) | [DeskCam-0.9.0-beta.2-linux-x64.deb](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb) |
+
+How to install, check and remove it: [Install guide](docs/guides/install.md). What the beta can and cannot do: [release notes](docs/releases/0.9.0-beta.2.md). All versions: [releases page](https://github.com/princemanjee/DeskCam/releases). Licence: [MIT](LICENSE).
 
 ## Use on Windows
 
@@ -169,7 +175,7 @@ or H.264 from your other machine
 
 One DeskCam can send its picture to another DeskCam of the same owner, over a private network. Every way works between Windows, the Mac and Linux. The Windows app [sends](#send-to-another-computer-from-windows) and [receives](#receive-from-my-machines), and so do the Mac app ([send](#send-to-another-computer), [receive](#receive-from-another-computer)) and the [Linux app](#linux). One computer can do both at once. How the two talk, and who may connect, is written down in [docs/protocol.md](docs/protocol.md), with sample messages in `tests/protocol/samples` that all three apps are tested against.
 
-Linux was shown sending and receiving from a container and a virtual machine only, never as a member of a real private network. The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux: build the Mac app from the same source as the Linux one.
+Linux was shown sending and receiving from a container and a virtual machine only, never as a member of a real private network. The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux: use 0.9.0-beta.2 or later on both.
 
 ## Mac
 
@@ -200,7 +206,7 @@ Both computers must be in the same private network, signed in as you: **Send to*
 While sending is on, the menu bar icon has an arrow, and the menu names the computer, says whether the traffic is direct or relayed (slower), and has **Stop sending**. Sending is off whenever DeskCam starts.
 
 - The other computer sets the size of the picture. The Mac records the screen only while the camera there is in use, or while the preview is open here.
-- Over a slow connection the picture gets coarser and less smooth, but not much later. When all of it changes at once, the new picture is coarse at first, and it gets sharp in a second or two. The apps of 0.9.0-beta.1, which has none for Linux yet, may let it stand still for a moment instead, and can be more than a second late when the network gets slow: the correction came after that release.
+- Over a slow connection the picture gets coarser and less smooth, but not much later. When all of it changes at once, the new picture is coarse at first, and it gets sharp in a second or two. The apps of 0.9.0-beta.1, which had none for Linux, may let it stand still for a moment instead, and can be more than a second late when the network gets slow: the correction came after that release.
 - When the connection is lost, the other computer keeps the last picture for about 6 seconds, then shows black. DeskCam tries again until you stop it, and the picture comes back by itself. When the other computer refuses or is not there, DeskCam switches sending off, and the menu says why.
 
 ### Receive from another computer
@@ -233,10 +239,10 @@ Needs [Bun](https://bun.sh) and the command line tools of macOS (`xcode-select -
 
 DeskCam for Linux shows one window, one monitor or one installed camera as a webcam named **DeskCam**, as on Windows. It is for **Ubuntu 26.04** on an x86-64 processor, with GNOME or KDE Plasma (Wayland) or Xfce (X11).
 
-**There is no download yet, and it has never run on a real Linux computer or with a real camera.** It ran in virtual machines and containers on a Mac, where a picked window was seen in calls in two browsers and a call app. Everything that was not shown: [docs/unfinished.md](docs/unfinished.md).
+**It has never run on a real Linux computer or with a real camera.** It ran in virtual machines and containers on a Mac, where a picked window was seen in calls in two browsers and a call app. Everything that was not shown: [docs/unfinished.md](docs/unfinished.md).
 
-1. Make the package: `bun run linux:package` on a Mac that can run Linux containers. It is then in `build/linux`.
-2. On the Ubuntu computer, in the folder with the package: `sudo apt install ./deskcam_*_amd64.deb`. This also brings Ubuntu's signed camera module. Restart only if the command says so.
+1. Download [the package](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb). To make it yourself: `bun run linux:package` on a Mac that can run Linux containers. It is then in `build/linux`, with another name.
+2. In the folder with the package: `sudo apt install ./DeskCam-0.9.0-beta.2-linux-x64.deb`. This also brings Ubuntu's signed camera module. Restart only if the command says so.
 3. Start **DeskCam** from the list of apps. Its window opens, with a preview, **Choose window or monitor...** and **Menu**. The tray icon has the same menu.
 4. Pick a window, a monitor or a camera, and choose the camera **DeskCam** in the call app. Until you pick something, it is black.
 

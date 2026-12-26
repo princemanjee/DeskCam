@@ -29,9 +29,9 @@ It has no sound, effects, overlays, scenes, recording or streaming, and it shows
 | 1280 x 720 or 1920 x 1080, 30 pictures a second | Yes | Yes | Yes |
 | Send to another computer of yours | Yes | Yes | Yes |
 | Receive from another computer of yours | Yes, as the camera | Yes, in the preview | Yes, as the camera |
-| Download | Yes | Yes | **Not yet** |
+| [Download](install.md) | Yes | Yes | Yes, for Ubuntu 26.04 |
 
-**The Linux app has no download yet, and it has never run on a real Linux computer.** It was tried in virtual machines and containers: see [what has not been tried yet](#what-has-not-been-tried-yet).
+**The Linux app has never run on a real Linux computer.** It was tried in virtual machines and containers: see [what has not been tried yet](#what-has-not-been-tried-yet).
 
 ## On Windows
 
@@ -179,7 +179,7 @@ The preview shows the picture. Make it as large as you like, or press its green 
 
 ## On Linux
 
-DeskCam for Linux is a camera for call apps, as on Windows. It is for Ubuntu 26.04 with GNOME, KDE Plasma or Xfce. There is no download yet: [how to build and install it](install.md#linux).
+DeskCam for Linux is a camera for call apps, as on Windows. It is for Ubuntu 26.04 with GNOME, KDE Plasma or Xfce. [How to install it](install.md#linux).
 
 Start **DeskCam** from your list of apps. A window opens with a line that says what is shown, a preview, and two buttons: **Choose window or monitor...** and **Menu**. The DeskCam icon in the tray has the same menu.
 
@@ -293,9 +293,9 @@ DeskCam trusts the machine, not the person at it. Do not allow a computer that o
   Your network will differ.
 
   Linux ran in a container on the Mac, not on a computer of its own, and in no private network. A minute each way at 1280 x 720 gave 29 to 30 new pictures a second and 30 to 59 ms with that Mac, and 27 to 29 a second and 65 to 68 ms with a Windows laptop over the internet. At 1920 x 1080, sending to that laptop fell up to 2 seconds behind once. The cause was the way in which the test passed the picture on.
-- **Between a Mac and Linux, build both from the same source.** The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux.
+- **Between a Mac and Linux, use 0.9.0-beta.2 or later on both.** The Mac app of 0.9.0-beta.1 gives a smeared picture on Linux.
 - **Direct or relayed:** the menu says which one you have. Relayed is slower.
-- **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, the new picture is coarse at first, and it gets sharp in a second or two. The apps of 0.9.0-beta.1, which has none for Linux yet, may let it stand still for a moment instead, and can be more than a second late when the network gets slow: the correction came after that release.
+- **On a slow connection** the picture gets coarser and less smooth, but not much later. When everything in the window changes at once, the new picture is coarse at first, and it gets sharp in a second or two. The apps of 0.9.0-beta.1, which had none for Linux, may let it stand still for a moment instead, and can be more than a second late when the network gets slow: the correction came after that release.
 - **When the connection is lost,** the last picture stays for about 6 seconds, then it is black. The computer that sends tries again until you stop it, and the picture comes back by itself.
 - **If DeskCam stops sending by itself,** the menu says why: *Not sending: ...*
 

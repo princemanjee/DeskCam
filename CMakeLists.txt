@@ -94,6 +94,11 @@ add_executable(deskcam_meter tests/meter.cpp src/app/virtual_camera.cpp src/app/
 target_link_libraries(deskcam_meter PRIVATE core mfplat mf mfreadwrite mfuuid mfsensorgroup dwmapi user32 gdi32 ole32 windowsapp)
 add_dependencies(deskcam_meter DeskCam)
 
+# The same without a window, for a PC that somebody is using; not a test either.
+add_executable(deskcam_unseen tests/unseen.cpp)
+target_include_directories(deskcam_unseen PRIVATE tests)
+target_link_libraries(deskcam_unseen PRIVATE feed dwmapi user32 gdi32 advapi32)
+
 add_executable(source_tests tests/source_tests.cpp)
 target_link_libraries(source_tests PRIVATE core mfplat mf mfreadwrite mfuuid ole32 windowsapp)
 add_dependencies(source_tests deskcam_source)

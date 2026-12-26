@@ -15,7 +15,7 @@ It needs the same tools as `bun run build`. It takes the current commit, not the
 
 It publishes nothing, and a DeskCam that is running is left alone.
 
-The download for Linux is made on the Mac, in containers: `bun run release --linux`. It runs `bun run linux:check` and `bun run linux:package` in the clean checkout, and needs a program for Linux containers. No release has one yet, and no real Linux computer has run it. When one is added, change the pages that say that there is no download: `scripts/systems.test.ts` names them.
+The download for Linux is made on the Mac, in containers: `bun run release --linux`. It runs `bun run linux:check` and `bun run linux:package` in the clean checkout, and needs a program for Linux containers. No real Linux computer has run it.
 
 | | Windows | Mac | Linux |
 | --- | --- | --- | --- |
@@ -34,16 +34,17 @@ It is written once, as `version` in `package.json`. The About dialogs, the detai
 **Before**
 
 - [ ] Set the version in `package.json` and write its notes, with the known limits. Compare them with [unfinished.md](unfinished.md).
-- [ ] Update the name of the notes in the README.
-- [ ] Everything is merged into `main` and pushed. Both computers are on that same commit.
-- [ ] `bun run e2e` passes on both.
+- [ ] Everything is merged into `main` and pushed. The PC and the Mac, which also makes the file for Linux, are on that same commit.
+- [ ] `bun run e2e` passes on both, and `bun run linux:e2e` on the Mac.
 
 **Make and try**
 
-- [ ] `bun run release` on the PC and on the Mac, and `bun run release --linux` on the Mac if this release has Linux. All name the same commit at the end.
-- [ ] Copy the Mac's two files into `build/release` on the PC.
-- [ ] Both hashes match: `Get-FileHash` in PowerShell, or `shasum -a 256 -c NAME.zip.sha256`.
+- [ ] `bun run release` on the PC and on the Mac, and then for Linux `bun run release --linux` on the Mac. All three name the same commit at the end.
+- [ ] Copy the Mac's four files into `build/release` on the PC.
+- [ ] All hashes match: `Get-FileHash` in PowerShell, or `shasum -a 256 -c NAME.sha256`.
 - [ ] Unpack each zip in an empty folder and start what is in it. On Windows with `DeskCam.exe --test-copy`, beside the DeskCam you use.
+- [ ] Install the package, use it and remove it: `bun run linux:package --deb FILE --try as-downloaded` for its camera and `bun run linux:desktop --x64 --deb FILE` for its windows.
+- [ ] Send between all three. On a PC that somebody is using, `build\deskcam_unseen.exe` does it without a window; its first lines say how.
 
 **Publish,** only when the owner says so:
 
@@ -53,8 +54,9 @@ It is written once, as `version` in `package.json`. The About dialogs, the detai
   gh release create vVERSION --draft --prerelease --target COMMIT --title "DeskCam VERSION" --notes-file docs/releases/VERSION.md (Get-ChildItem build/release/DeskCam-VERSION-*).FullName
   ```
 
-- [ ] Look at the draft: four files, and the notes.
+- [ ] Look at the draft: six files, and the notes.
 - [ ] `gh release edit vVERSION --draft=false`
-- [ ] Download both zips from the page in a browser, compare the hashes and follow the [Install guide](guides/install.md) as a stranger would, with the warnings.
+- [ ] Only now, change the version in the download links and commands of the README, `site/index.html` and the guides, and publish [the page](pages.md). Before, the links would lead nowhere. `scripts/systems.test.ts` compares them with the files in the notes.
+- [ ] Download all three files from the page in a browser, compare the hashes and follow the [Install guide](guides/install.md) as a stranger would, with the warnings.
 
 **Take it back** when something is badly wrong: `gh release edit vVERSION --draft=true` hides it again. Then fix it under a new version. Never put another file under a version that people may already have.
