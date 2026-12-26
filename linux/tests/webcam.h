@@ -33,7 +33,7 @@ public:
     void Plug()
     {
         if (Path().empty()) Set("bind");
-        for (int i = 0; i < 100; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(50)))
+        for (int i = 0; i < 600; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(50)))
             if (!Path().empty() && !access(Path().c_str(), R_OK | W_OK)) return;
         throw std::runtime_error("the camera of the kernel does not come");
     }

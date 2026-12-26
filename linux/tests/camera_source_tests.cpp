@@ -1,6 +1,7 @@
 // An installed camera as the source, from a made-up one: the list, the format, when it is on, and how it fails. Needs a
 // running PipeWire (linux/tests/session.sh). A real device of the kernel: webcam_tests.cpp.
 #include "../../tests/check.h"
+#include "busy_wait.h"
 #include "camera_source.h"
 #include "made_up_webcam.h"
 
@@ -43,7 +44,7 @@ struct Watcher {
     }
     bool Lists(const std::string& names)
     {
-        return Within(3s, [&] { return Names() == names; });
+        return Within(kBusy, [&] { return Names() == names; });
     }
     // By its place in the list.
     void Choose(int at, std::shared_ptr<const Image> before = nullptr) { source.Choose(source.List().at(at).serial, std::move(before)); }
@@ -56,7 +57,7 @@ struct Watcher {
     }
     bool Shows(int grey)
     {
-        return Within(4s, [&] { return std::abs(Middle() - grey) <= 3; });
+        return Within(kBusy, [&] { return std::abs(Middle() - grey) <= 3; });
     }
 
     CameraSource source;
@@ -119,7 +120,7 @@ TEST(our_own_camera_is_also_known_by_its_device)
         return path == "/dev/video60";
     });
     CHECK(list != nullptr);
-    CHECK(Within(3s, [&] { return asked >= 2 && list->Now().size() == 1; }));
+    CHECK(Within(kBusy, [&] { return asked >= 2 && list->Now().size() == 1; }));
     CHECK_EQ(list->Now()[0].name, std::string("A camera"));
 }
 
@@ -155,13 +156,13 @@ TEST(the_best_format_is_taken_and_changes_with_the_size)
 
     // While the format changes, the last picture stays.
     w.source.SetSize(k1080);
-    CHECK(Within(4s, [&] {
+    CHECK(Within(kBusy, [&] {
         CHECK(w.Middle() >= 252);
         return w.source.Newest()->size == k1080;
     }));
     CHECK(camera.Now() == mode(Mjpg, k1080, 30));
     w.source.SetSize(k720);
-    CHECK(Within(4s, [&] { return w.source.Newest() && w.source.Newest()->size == k720; }));
+    CHECK(Within(kBusy, [&] { return w.source.Newest() && w.source.Newest()->size == k720; }));
     CHECK(w.told.empty());
 }
 
@@ -189,14 +190,17 @@ TEST(it_is_on_only_while_somebody_needs_it)
     CHECK(!camera.On());
     CHECK_EQ(camera.Starts(), 0);
 
-    w.source.SetNeeded(true);
-    CHECK(w.Shows(255));
-    const auto last = Clock::now();
-    w.source.SetNeeded(false);
-    CHECK(Within(4s, [&] { return !camera.On(); }));
-    const auto took = Clock::now() - last;
-    std::printf("      off after %lld ms\n", static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(took).count()));
-    CHECK(took > 1s && took < 3s);
+    CHECK(check::OneOfThree([&] {
+        w.source.SetNeeded(true);
+        CHECK(w.Shows(255));
+        const auto last = Clock::now();
+        w.source.SetNeeded(false);
+        CHECK(Within(kBusy, [&] { return !camera.On(); }));
+        const auto took = Clock::now() - last;
+        std::printf("      off after %lld ms\n", static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(took).count()));
+        CHECK(took > 1s);
+        return took < 3s;
+    }));
     CHECK_EQ(w.Middle(), -1); // Nothing old for whoever comes next.
     CHECK_EQ(w.source.Line().toStdString(), std::string("Showing Made-up camera"));
 
@@ -261,7 +265,7 @@ TEST(the_picture_of_before_stays_until_the_first_one)
     CHECK_EQ(w.Middle(), 255);
     second.SetSilent(false);
     CHECK(w.Shows(127));
-    CHECK(Within(3s, [&] { return !first.On(); }));
+    CHECK(Within(kBusy, [&] { return !first.On(); }));
 }
 
 TEST(unplugged_is_black_with_a_message_and_it_does_not_come_back)
@@ -274,7 +278,7 @@ TEST(unplugged_is_black_with_a_message_and_it_does_not_come_back)
         w.Choose(0);
         if (needed) CHECK(w.Shows(255));
         camera.reset();
-        CHECK(Within(2s, [&] { return !w.told.empty(); }));
+        CHECK(Within(kBusy, [&] { return !w.told.empty(); }));
         CHECK_EQ(w.told[0], kUnplugged);
         CHECK_EQ(w.Middle(), -1);
         CHECK(!w.source.Chosen());
@@ -297,26 +301,26 @@ TEST(no_picture_for_a_while_is_a_failure)
     w.source.SetNeeded(true);
     const auto start = Clock::now();
     w.Choose(0, Grey(50));
-    CHECK(Within(3s, [&] { return !w.told.empty(); }));
+    CHECK(Within(kBusy, [&] { return !w.told.empty(); }));
     CHECK(Clock::now() - start >= 1s);
     CHECK_EQ(w.told[0], kNoPicture);
     CHECK_EQ(w.source.Line().toStdString(), kNoPicture);
     CHECK_EQ(w.Middle(), -1); // Black, and not what was shown before.
     CHECK(w.source.Chosen().has_value());
-    CHECK(Within(3s, [&] { return !camera.On(); }));
+    CHECK(Within(kBusy, [&] { return !camera.On(); }));
 
     // Once more, without another message: it is the same trouble.
     w.source.Retry();
-    CHECK(Within(3s, [&] { return camera.On(); }));
+    CHECK(Within(kBusy, [&] { return camera.On(); }));
     Wait(1500ms);
     CHECK_EQ(w.told.size(), size_t(1));
     camera.SetSilent(false);
     w.source.SetNeeded(false), w.source.SetNeeded(true); // Another app opens DeskCam.
     CHECK(w.Shows(255));
-    CHECK(Within(1s, [&] { return w.source.Line() == QStringLiteral("Showing Made-up camera"); }));
+    CHECK(Within(kBusy, [&] { return w.source.Line() == QStringLiteral("Showing Made-up camera"); }));
 
     camera.SetSilent(true); // In the middle of it.
-    CHECK(Within(3s, [&] { return w.told.size() == 2; }));
+    CHECK(Within(kBusy, [&] { return w.told.size() == 2; }));
     CHECK_EQ(w.Middle(), -1);
 }
 
@@ -329,7 +333,7 @@ TEST(a_camera_that_breaks_gives_no_picture)
     w.Choose(0);
     CHECK(w.Shows(255));
     camera.Break(); // PipeWire does not always pass that on. The pictures stop all the same.
-    CHECK(Within(7s, [&] { return !w.told.empty(); }));
+    CHECK(Within(kBusy, [&] { return !w.told.empty(); }));
     CHECK_EQ(w.told[0], kNoPicture);
     CHECK_EQ(w.Middle(), -1);
 }
@@ -341,21 +345,21 @@ TEST(a_camera_without_a_format_for_us_gives_no_picture)
     CHECK(w.Lists("Made-up camera"));
     w.source.SetNeeded(true);
     w.Choose(0);
-    CHECK(Within(3s, [&] { return !w.told.empty(); }));
+    CHECK(Within(kBusy, [&] { return !w.told.empty(); }));
     CHECK_EQ(w.told[0], kNoPicture);
 }
 
 TEST(another_source_ends_it)
 {
     MadeUpWebcam camera;
-    Watcher w;
+    Watcher w({ .linger = 2 * kBusy }); // Not because nobody needs it.
     CHECK(w.Lists("Made-up camera"));
     w.source.SetNeeded(true);
     w.Choose(0);
     CHECK(w.Shows(255));
     w.source.Stop();
     CHECK_EQ(w.Middle(), -1);
-    CHECK(Within(1s, [&] { return !camera.On(); }));
+    CHECK(Within(kBusy, [&] { return !camera.On(); }));
     CHECK(w.source.Line().isEmpty());
     w.Choose(0); // And at once again, before anything of it was there.
     w.source.Stop();

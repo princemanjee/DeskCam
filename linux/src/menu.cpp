@@ -399,6 +399,7 @@ void App::Quit()
     receiving_->SwitchOff();
     engine_ = nullptr; // Black, and no camera.
     installed_.Stop();
+    source_.Stop(); // Nothing is shared any more.
     window_->hide();
     tray_->hide();
     emit quit();

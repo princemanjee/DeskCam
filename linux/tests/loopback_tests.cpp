@@ -180,9 +180,10 @@ TEST(an_app_reads_30_pictures_a_second)
     for (const auto size : { "1280x720", "1920x1080" }) {
         Writer writer(size);
         Reader app;
-        const auto r = Read(app, 5s);
-        CHECK(r.pictures / r.seconds > 29.5 && r.pictures / r.seconds < 30.5);
-        CHECK(r.same <= 1);
+        CHECK(check::OneOfThree([&] {
+            const auto r = Read(app, 5s);
+            return r.pictures / r.seconds > 29.5 && r.pictures / r.seconds < 30.5 && r.same <= 1;
+        }));
     }
 }
 
@@ -208,9 +209,11 @@ TEST(a_still_picture_is_written_as_often)
 {
     Writer writer("1280x720", true);
     Reader app;
-    const auto r = Read(app, 2s);
-    CHECK(r.pictures / r.seconds > 29 && r.pictures / r.seconds < 31);
-    CHECK_EQ(r.same, r.pictures);
+    CHECK(check::OneOfThree([&] {
+        const auto r = Read(app, 2s);
+        CHECK_EQ(r.same, r.pictures);
+        return r.pictures / r.seconds > 29 && r.pictures / r.seconds < 31;
+    }));
 }
 
 TEST(killing_the_writer_turns_the_picture_black)

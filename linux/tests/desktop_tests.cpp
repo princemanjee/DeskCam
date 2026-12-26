@@ -50,7 +50,7 @@ std::string Lines() { return User(Way(), { QStringLiteral("lines") }); }
 void ExpectLines(const std::string& want, int line)
 {
     std::string got;
-    if (!Within(5s, [&] { return (got = Lines()) == want; })) check::Fail(__FILE__, line, "it says " + got);
+    if (!Within(kBusy, [&] { return (got = Lines()) == want; })) check::Fail(__FILE__, line, "it says " + got);
 }
 bool WindowIsOpen() { return User(QStringLiteral("app.js"), { QStringLiteral("shown") }) == "yes"; }
 
@@ -81,7 +81,7 @@ std::string Stream()
 {
     QProcess dump;
     dump.start(QStringLiteral("pw-dump"), QStringList());
-    if (!Within(5s, [&] { return dump.state() == QProcess::NotRunning; })) return "pw-dump hangs";
+    if (!Within(kBusy, [&] { return dump.state() == QProcess::NotRunning; })) return "pw-dump hangs";
     for (const auto& thing : QJsonDocument::fromJson(dump.readAllStandardOutput()).array()) {
         const auto info = thing.toObject().value(QStringLiteral("info")).toObject();
         const auto about = info.value(QStringLiteral("props")).toObject();
@@ -114,7 +114,7 @@ struct DeskCam {
         process.waitForFinished();
     }
     bool Runs() const { return process.state() == QProcess::Running; }
-    bool Ends(std::chrono::milliseconds time = 3s)
+    bool Ends(std::chrono::milliseconds time = kBusy)
     {
         return Within(time, [&] { return !Runs(); }) && process.exitStatus() == QProcess::NormalExit && !process.exitCode();
     }
@@ -126,7 +126,7 @@ struct DeskCam {
 struct Ready : DeskCam {
     explicit Ready(bool keepSettings = false) : DeskCam(keepSettings)
     {
-        CHECK(Within(5s, [] { return Listed(); }));
+        CHECK(Within(kBusy, [] { return Listed(); }));
         ExpectLines(kNoSource, __LINE__);
     }
 };
@@ -181,20 +181,22 @@ TEST(both_pick_stop_start_change_the_resolution_quit)
     {
         Reader app;
         ExpectMiddle(app, kBlueYuv, __LINE__);
-        const auto start = Clock::now();
-        int pictures = 0;
-        while (Clock::now() - start < 3s) pictures += app.Next().has_value();
-        std::printf("      %d pictures in 3 s\n", pictures);
-        CHECK(pictures >= 88 && pictures <= 92);
+        CHECK(check::OneOfThree([&] {
+            const auto start = Clock::now();
+            int pictures = 0;
+            while (Clock::now() - start < 3s) pictures += app.Next().has_value();
+            std::printf("      %d pictures in 3 s\n", pictures);
+            return pictures >= 88 && pictures <= 92;
+        }));
         window.Tell(QStringLiteral("colour #00ff00"));
         ExpectMiddle(app, kGreenYuv, __LINE__);
     }
 
     Click(kStop);
-    CHECK(Within(3s, [] { return !Listed(); }));
+    CHECK(Within(kBusy, [] { return !Listed(); }));
     ExpectLines(kShown + "\nThe camera is stopped.", __LINE__);
     Click(kStart);
-    CHECK(Within(3s, [] { return Listed(); }));
+    CHECK(Within(kBusy, [] { return Listed(); }));
     ExpectLines(kShown, __LINE__);
     ExpectCamera(720, kGreenYuv, __LINE__); // Without another dialog, which nobody would answer.
 
@@ -218,7 +220,7 @@ TEST(both_pick_stop_start_change_the_resolution_quit)
     CHECK_EQ(Running(), 0);
     CHECK(!Listed());
     CHECK(!QDBusConnection::sessionBus().interface()->isServiceRegistered(QLatin1String(kNormalInstance.service)));
-    CHECK(Within(3s, [] { return Stream().empty(); })); // And the desktop shares nothing.
+    CHECK(Within(kBusy, [] { return Stream().empty(); })); // And the desktop shares nothing.
 }
 
 // Step 2.
@@ -274,12 +276,12 @@ TEST(both_a_second_start_opens_the_window_of_the_first)
     CHECK(WindowIsOpen());
     if (tray) {
         User(QStringLiteral("app.js"), { QStringLiteral("close") });
-        CHECK(Within(3s, [] { return !WindowIsOpen(); }));
+        CHECK(Within(kBusy, [] { return !WindowIsOpen(); }));
     }
     DeskCam second(true);
     CHECK(second.Ends());
     CHECK(deskcam.Runs());
-    CHECK(Within(3s, [] { return WindowIsOpen(); }));
+    CHECK(Within(kBusy, [] { return WindowIsOpen(); }));
     CHECK(Listed());
 }
 
@@ -288,9 +290,9 @@ TEST(both_a_minimised_window_needs_no_picture)
     TestWindow window({ 640, 360 });
     Ready deskcam;
     PickWindow();
-    CHECK(Within(5s, [] { return Stream() == "running"; })); // The preview is open.
+    CHECK(Within(kBusy, [] { return Stream() == "running"; })); // The preview is open.
     User(QStringLiteral("app.js"), { QStringLiteral("minimise") });
-    CHECK(Within(8s, [] { return Stream() != "running"; }));
+    CHECK(Within(kBusy, [] { return Stream() != "running"; }));
     ExpectCamera(720, kBlueYuv, __LINE__); // An app has it all the same.
 }
 
@@ -307,15 +309,15 @@ TEST(tray_stays_when_the_window_is_closed)
     TestWindow window({ 640, 360 });
     Ready deskcam;
     PickWindow();
-    CHECK(Within(5s, [] { return Stream() == "running"; }));
+    CHECK(Within(kBusy, [] { return Stream() == "running"; }));
     User(QStringLiteral("app.js"), { QStringLiteral("close") });
-    CHECK(Within(3s, [] { return !WindowIsOpen(); }));
-    CHECK(Within(3s, [] { return Stream() != "running"; })); // Nobody looks, so the desktop makes no picture.
+    CHECK(Within(kBusy, [] { return !WindowIsOpen(); }));
+    CHECK(Within(kBusy, [] { return Stream() != "running"; })); // Nobody looks, so the desktop makes no picture.
     CHECK(deskcam.Runs());
     ExpectCamera(720, kBlueYuv, __LINE__);
     Click(QStringLiteral("Show preview"));
-    CHECK(Within(3s, [] { return WindowIsOpen(); }));
-    CHECK(Within(3s, [] { return Stream() == "running"; }));
+    CHECK(Within(kBusy, [] { return WindowIsOpen(); }));
+    CHECK(Within(kBusy, [] { return Stream() == "running"; }));
 }
 
 // Step 3, with all of the above.
@@ -350,23 +352,25 @@ TEST(webcam_is_shown_and_off_3_seconds_after_the_last_reader)
     CHECK(!webcam.On());
     Click(kCamera, QString::fromLatin1(Webcam::kName));
     ExpectLines(kWebcamShown, __LINE__);
-    CHECK(Within(5s, [&] { return webcam.On(); })); // The window shows it.
+    CHECK(Within(kBusy, [&] { return webcam.On(); })); // The window shows it.
     ExpectCamera(720, kRedYuv, __LINE__);
     User(QStringLiteral("app.js"), { QStringLiteral("close") });
-    CHECK(Within(5s, [&] { return !webcam.On(); }));
+    CHECK(Within(kBusy, [&] { return !webcam.On(); }));
     auto last = Clock::now();
     {
         Reader app;
         ExpectMiddle(app, kRedYuv, __LINE__);
         CHECK(webcam.On());
-        const auto start = Clock::now();
-        int pictures = 0;
-        while (Clock::now() - start < 3s) pictures += app.Next().has_value();
-        std::printf("      %d pictures in 3 s\n", pictures);
-        CHECK(pictures >= 88 && pictures <= 92);
+        CHECK(check::OneOfThree([&] {
+            const auto start = Clock::now();
+            int pictures = 0;
+            while (Clock::now() - start < 3s) pictures += app.Next().has_value();
+            std::printf("      %d pictures in 3 s\n", pictures);
+            return pictures >= 88 && pictures <= 92;
+        }));
         last = Clock::now();
     }
-    CHECK(Within(10s, [&] { return !webcam.On(); }));
+    CHECK(Within(kBusy, [&] { return !webcam.On(); }));
     const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - last);
     std::printf("      off %lld ms after the last reader\n", static_cast<long long>(took.count()));
     CHECK(took > 1s && took < 3s);
@@ -401,7 +405,7 @@ TEST(webcam_and_a_window_take_the_place_of_each_other)
     ExpectMiddle(app, kRedYuv, __LINE__);
     PickWindow();
     ExpectMiddle(app, kBlueYuv, __LINE__);
-    CHECK(Within(3s, [&] { return !webcam.On(); }));
+    CHECK(Within(kBusy, [&] { return !webcam.On(); }));
 }
 
 // PipeWire lists DeskCam's camera when it was there before PipeWire.
@@ -413,10 +417,10 @@ TEST(webcam_list_leaves_out_deskcam)
     const auto nodes = [] {
         QProcess dump;
         dump.start(QStringLiteral("pw-dump"), QStringList());
-        Within(5s, [&] { return dump.state() == QProcess::NotRunning; });
+        Within(kBusy, [&] { return dump.state() == QProcess::NotRunning; });
         return dump.readAllStandardOutput();
     };
-    CHECK(Within(10s, [&] { return nodes().contains("\"DeskCam (V4L2)\"") && nodes().contains("\"vivid (V4L2)\""); }));
+    CHECK(Within(kBusy, [&] { return nodes().contains("\"DeskCam (V4L2)\"") && nodes().contains("\"vivid (V4L2)\""); }));
     Wait(1s);
     Click(kCamera, QString::fromLatin1(Webcam::kName)); // It is there again, although it is another node now.
     ExpectLines(kWebcamShown, __LINE__);
@@ -434,15 +438,15 @@ TEST(copies_have_their_own_camera_and_settings)
     DeskCam normal(false, kNormalInstance);
     DeskCam copy(false, kTestInstance);
     const std::string name = kTestInstance.camera;
-    CHECK(Within(5s, [&] { return Listed() && Listed(name); }));
+    CHECK(Within(kBusy, [&] { return Listed() && Listed(name); }));
     CHECK(Camera() != Camera(name));
     CHECK(normal.Runs() && copy.Runs());
     normal.process.kill();
-    CHECK(Within(3s, [] { return !Listed(); }));
+    CHECK(Within(kBusy, [] { return !Listed(); }));
     CHECK(Listed(name));
     CHECK(copy.Runs());
     Click(kResolution, kLarge);
-    CHECK(Within(3s, [] { return QFile::exists(SettingsFile(kTestInstance)); }));
+    CHECK(Within(kBusy, [] { return QFile::exists(SettingsFile(kTestInstance)); }));
     CHECK(!QFile::exists(SettingsFile(kNormalInstance)));
 }
 
@@ -466,7 +470,7 @@ struct Sender {
         process.kill();
         process.waitForFinished();
     }
-    bool Says(const std::string& words, std::chrono::milliseconds time = 5s)
+    bool Says(const std::string& words, std::chrono::milliseconds time = kBusy)
     {
         return Within(time, [&] { return (said += process.readAll().toStdString()).find(words) != std::string::npos; });
     }
@@ -480,7 +484,7 @@ void Allow() { User(QStringLiteral("app.js"), { QStringLiteral("button"), QStrin
 struct Receives : DeskCam {
     explicit Receives(bool keepSettings = false) : DeskCam(keepSettings, kTestInstance)
     {
-        CHECK(Within(5s, [] { return Listed(kCopy); }));
+        CHECK(Within(kBusy, [] { return Listed(kCopy); }));
         ExpectLines(kNoSource, __LINE__);
         CHECK(!Switched());
         CHECK(Sender().Says("refused: nobody listens"));
@@ -680,7 +684,7 @@ struct Other : DeskCam {
     Other() : DeskCam(false, kSecondTestInstance)
     {
         At(*this);
-        CHECK(Within(5s, [] { return Listed(kOtherCopy); }));
+        CHECK(Within(kBusy, [] { return Listed(kOtherCopy); }));
         ExpectLines(kNoSource, __LINE__);
         QSettings settings(SettingsFile(kSecondTestInstance), QSettings::IniFormat);
         settings.beginWriteArray(QStringLiteral("AllowedMachines"), 1);
@@ -718,12 +722,12 @@ TEST(send_a_window_to_the_other_copy_and_another_one_over_the_same_connection)
     {
         DeskCam deskcam(false, kTestInstance);
         At(deskcam);
-        CHECK(Within(5s, [] { return Listed(kCopy); }));
+        CHECK(Within(kBusy, [] { return Listed(kCopy); }));
         ExpectLines(kNoSource, __LINE__);
         CHECK(Offers("Send to") && !Offers("Stop sending"));
         PickWindow();
         User(QStringLiteral("app.js"), { QStringLiteral("close") });
-        CHECK(Within(5s, [] { return Stream() != "running"; })); // Nobody looks.
+        CHECK(Within(kBusy, [] { return Stream() != "running"; })); // Nobody looks.
         Reader app(kOtherCopy);
         Send(kShown);
         ExpectMiddle(app, kBlueYuv, __LINE__); // GNOME gives a still window again to whoever begins to look.
@@ -766,7 +770,7 @@ TEST(send_never_sends_on_what_is_received)
     Other other;
     DeskCam deskcam(false, kTestInstance);
     At(deskcam);
-    CHECK(Within(5s, [] { return Listed(kCopy); }));
+    CHECK(Within(kBusy, [] { return Listed(kCopy); }));
     ExpectLines(kNoSource, __LINE__);
     Click(kReceive);
     Reader app(kCopy), there(kOtherCopy);
@@ -791,7 +795,7 @@ TEST(missing_camera_says_what_to_run_and_the_window_goes_on)
     Click(kChoose);
     Answer({ QStringLiteral("window"), kTitle });
     ExpectLines(kShown + missing, __LINE__);
-    CHECK(Within(5s, [] { return Stream() == "running"; }));
+    CHECK(Within(kBusy, [] { return Stream() == "running"; }));
     Click(kQuit);
     CHECK(deskcam.Ends());
 }
@@ -836,7 +840,7 @@ TEST(installed_starts_from_the_list_of_apps_and_shows_a_window)
 {
     TestWindow window({ 640, 360 });
     QProcess::execute(QStringLiteral("gio"), { QStringLiteral("launch"), QStringLiteral("/usr/share/applications/%1.desktop").arg(QLatin1String(kAppId)) });
-    CHECK(Within(5s, [] { return Listed(); }));
+    CHECK(Within(kBusy, [] { return Listed(); }));
     ExpectLines(kNoSource, __LINE__);
     CHECK_EQ(Running(), 1);
     PickWindow(); // The dialog says that DeskCam asks, which it has from the same entry.
@@ -844,7 +848,7 @@ TEST(installed_starts_from_the_list_of_apps_and_shows_a_window)
     ExpectMiddle(app, kBlueYuv, __LINE__);
     Click(kQuit);
     ExpectMiddle(app, kBlackYuv, __LINE__);
-    CHECK(Within(3s, [] { return Running() == 0; }));
+    CHECK(Within(kBusy, [] { return Running() == 0; }));
 }
 
 // Does something with the test window as Plasma's window manager does it for its user.

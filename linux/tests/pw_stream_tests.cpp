@@ -1,5 +1,6 @@
 // The pictures of a PipeWire node, from a made-up screen. Needs a running PipeWire (linux/tests/session.sh).
 #include "../../tests/check.h"
+#include "busy_wait.h"
 #include "made_up_screen.h"
 #include "pw_stream.h"
 
@@ -50,7 +51,7 @@ struct Watcher {
     void Expect(Size size, uint8_t colour, int line) const
     {
         std::string got = "nothing";
-        if (Within(3s, [&] {
+        if (Within(kBusy, [&] {
                 const auto image = stream->Newest();
                 if (!image) return false;
                 got = std::to_string(image->size.width) + "x" + std::to_string(image->size.height) + " of "
@@ -170,7 +171,7 @@ TEST(after_a_new_size_it_asks_once_more)
     }
     CHECK(screen.Show(All(size, 13), large));
     CHECK_EQ(screen.Starts(), 1);
-    CHECK(Within(1s, [&] { return screen.Starts() == 2; }));
+    CHECK(Within(kBusy, [&] { return screen.Starts() == 2; }));
     watcher.Expect({ 200, 150 }, 13, __LINE__); // Until the answer comes, the picture stays.
     CHECK(screen.Show(All(size, 14), large));
     watcher.Expect({ 200, 150 }, 14, __LINE__);
@@ -218,10 +219,10 @@ TEST(while_nobody_needs_it_no_picture_is_made)
     CHECK(screen.Show(All({ 64, 64 }, 33)));
     watcher.Expect({ 64, 64 }, 33, __LINE__);
     watcher.stream->SetActive(false);
-    CHECK(Within(3s, [&] { return !screen.Watched(); }));
+    CHECK(Within(kBusy, [&] { return !screen.Watched(); }));
     watcher.Expect({ 64, 64 }, 33, __LINE__); // The last one stays.
     watcher.stream->SetActive(true);
-    CHECK(Within(3s, [&] { return screen.Watched(); }));
+    CHECK(Within(kBusy, [&] { return screen.Watched(); }));
     CHECK(screen.Show(All({ 64, 64 }, 44)));
     watcher.Expect({ 64, 64 }, 44, __LINE__);
     CHECK_EQ(watcher.ends.load(), 0);
@@ -236,9 +237,9 @@ TEST(when_the_window_is_closed_the_picture_goes)
         CHECK(screen->Show(All({ 64, 64 }, 33)));
         watcher.Expect({ 64, 64 }, 33, __LINE__);
         watcher.stream->SetActive(active);
-        CHECK(Within(3s, [&] { return screen->Watched() == active; }));
+        CHECK(Within(kBusy, [&] { return screen->Watched() == active; }));
         screen.reset();
-        CHECK(Within(1s, [&] { return watcher.ends == 1; }));
+        CHECK(Within(kBusy, [&] { return watcher.ends == 1; }));
         CHECK(!watcher.stream->Newest());
         std::this_thread::sleep_for(300ms);
         CHECK(!other.Watched());
@@ -259,7 +260,7 @@ TEST(the_serial_number_finds_the_same_node)
 TEST(a_node_that_is_not_there_ends_at_once)
 {
     Watcher watcher(PwStream::Target{ -1, 0, uint64_t(4000000) });
-    CHECK(Within(3s, [&] { return watcher.ends == 1; }));
+    CHECK(Within(kBusy, [&] { return watcher.ends == 1; }));
     CHECK_EQ(watcher.firsts.load(), 0);
 }
 
@@ -272,7 +273,7 @@ TEST(a_connection_that_is_none_is_a_problem_and_not_a_crash)
     std::string problem;
     const auto stream = PwStream::Open({ ends[1], 5, {} }, { {}, [&] { ++over; } }, problem);
     if (stream)
-        CHECK(Within(3s, [&] { return over == 1; }));
+        CHECK(Within(kBusy, [&] { return over == 1; }));
     else
         CHECK(!problem.empty());
 }

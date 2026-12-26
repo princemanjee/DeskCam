@@ -1,6 +1,6 @@
 // Runs scripts/pages.ts in a throwaway repository whose origin is a local bare repository.
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { diagrams } from "./diagrams.ts";
@@ -184,14 +184,17 @@ for (const [browser, backend] of Object.entries(browsers))
     cpSync(join(root, "site"), out, { recursive: true });
     expect(buildGuides(root, out)).toEqual([]);
     writeFileSync(join(out, "wrong.html"), `<div style="width:200px;overflow:auto"><table><tr><td><div style="width:300px">x</div></td></tr></table></div>
-      <main><p style="width:60px;overflow-wrap:anywhere"><code>deskcam_source.dll</code></p></main>`);
-    // On Windows the browser also asks for /favicon.ico, which the site does not have.
+      <main><p style="width:60px;overflow-wrap:anywhere"><code>deskcam_source.dll</code></p></main><img src="gone.webp">`);
+    const missing: string[] = [];
     const server = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
-      fetch: (r) => {
-        const file = join(out, new URL(r.url).pathname);
-        return existsSync(file) ? new Response(Bun.file(file)) : new Response("", { status: 404 });
+      fetch(request) {
+        const path = new URL(request.url).pathname, file = join(out, path);
+        if (existsSync(file) && statSync(file).isFile()) return new Response(Bun.file(file));
+        // Some browsers ask for this one by themselves. All else is named by a page.
+        if (path !== "/favicon.ico") missing.push(path);
+        return new Response("Not found", { status: 404 });
       },
     });
     /** The tables of a page, what of them sticks out of its box, its cell or the window, and which names are broken. */
@@ -229,9 +232,12 @@ for (const [browser, backend] of Object.entries(browsers))
       return JSON.parse(seen as string);
     };
     try {
+      expect((await fetch(`${server.url}favicon.ico`)).status).toBe(404);
+      expect(missing).toEqual([]);
       const wrong = (await look("wrong.html", 390)).out.join();
       expect(wrong).toContain("in a box of");
       expect(wrong).toContain("broken: deskcam_source.dll");
+      expect(missing.splice(0)).toContain("/gone.webp");
       const found: string[] = [];
       let tables = 0;
       for (const file of ["index.html", ...guides.map((g) => `${g.file}.html`)])
@@ -242,6 +248,7 @@ for (const [browser, backend] of Object.entries(browsers))
         }
       expect(tables).toBeGreaterThan(20);
       expect(found).toEqual([]);
+      expect(missing).toEqual([]);
     } finally {
       await server.stop(true);
     }

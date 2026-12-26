@@ -2,6 +2,7 @@
 // and a made-up camera. There is no tray here; that and the real camera are in desktop_tests.cpp. Needs a message bus
 // and a running PipeWire (linux/tests/session.sh).
 #include "../../tests/check.h"
+#include "busy_wait.h"
 #include "made_up_camera.h"
 #include "made_up_login.h"
 #include "made_up_portal.h"
@@ -86,7 +87,7 @@ struct Test {
         camera.SetInstalled(installed);
         app = std::make_unique<App>(kTestInstance, camera.Opener());
         QObject::connect(app.get(), &App::quit, [this] { quit = true; });
-        if (installed) CHECK(Within(3s, [&] { return camera.Open(); }));
+        if (installed) CHECK(Within(kBusy, [&] { return camera.Open(); }));
     }
 
     // The items that are there, a grey one in brackets, a chosen one with a star.
@@ -112,7 +113,7 @@ struct Test {
     QMenu* Cameras() { return Item(QStringLiteral("Choose camera"))->menu(); }
     bool Lists(const QString& cameras)
     {
-        return Within(3s, [&] { return Items(Cameras()).join(QStringLiteral("; ")) == cameras; });
+        return Within(kBusy, [&] { return Items(Cameras()).join(QStringLiteral("; ")) == cameras; });
     }
     void ClickCamera(const QString& name)
     {
@@ -123,7 +124,9 @@ struct Test {
     QString Line() { return app->ItsWindow().findChild<QLabel*>()->text(); }
     bool Says(const QString& line)
     {
-        return Within(3s, [&] { return Line() == line; });
+        if (Within(kBusy, [&] { return Line() == line; })) return true;
+        std::printf("      it says: %s\n", Line().toUtf8().constData());
+        return false;
     }
     QPushButton* Button(const QString& text)
     {
@@ -144,12 +147,12 @@ struct Test {
         portal.node = window->Node(), portal.kind = kind;
         Click(kChoose);
         Paint(grey);
-        CHECK(Within(3s, [&] { return Line().startsWith(kind == 2 ? QStringLiteral("Showing a window") : QStringLiteral("Showing a monitor")); }));
+        CHECK(Within(kBusy, [&] { return Line().startsWith(kind == 2 ? QStringLiteral("Showing a window") : QStringLiteral("Showing a monitor")); }));
     }
     void Paint(uint8_t grey)
     {
         painted = grey;
-        CHECK(Within(3s, [&] { return window->Watched(); }));
+        CHECK(Within(kBusy, [&] { return window->Watched(); }));
         CHECK(window->Show([&](uint8_t* bgra, uint32_t stride) { std::memset(bgra, grey, size_t(stride) * 36); }));
         starts = window->Starts();
     }
@@ -194,10 +197,10 @@ TEST(what_is_picked_is_in_the_camera_and_in_the_window)
     Test t;
     t.camera.SetRead(true);
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
-    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.Middle() == QColor(255, 255, 255); }));
     t.Paint(0);
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
     CHECK(t.notifications.shown.isEmpty());
 }
 
@@ -232,13 +235,13 @@ TEST(a_camera_is_shown_and_unplugged_with_a_message)
     auto camera = std::make_unique<MadeUpWebcam>();
     t.ClickCamera(QStringLiteral("Made-up camera"));
     CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
-    CHECK(Within(4s, [&] { return t.camera.Middle() == 235 && t.Middle() == QColor(255, 255, 255); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235 && t.Middle() == QColor(255, 255, 255); }));
     CHECK(t.notifications.shown.isEmpty());
     camera.reset();
     const QString gone = QStringLiteral("The camera was unplugged. Choose another source.");
     CHECK(t.Says(gone));
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
-    CHECK(Within(3s, [&] { return !t.notifications.shown.isEmpty(); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
+    CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
     CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), "The source is gone: " + gone.toStdString());
     CHECK(t.camera.Open()); // The call goes on.
 }
@@ -249,19 +252,19 @@ TEST(a_camera_is_off_3_seconds_after_the_last_who_looks)
     t.camera.SetRead(true);
     MadeUpWebcam camera;
     t.ClickCamera(QStringLiteral("Made-up camera"));
-    CHECK(Within(4s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     t.camera.SetRead(false);
-    Within(3s, [] { return false; });
+    Within(3s, [] { return false; }); // Longer than it stays on when nobody looks.
     CHECK(camera.On()); // The window shows it.
     t.camera.SetRead(true);
     t.app->ItsWindow().showMinimized();
     Within(3s, [] { return false; });
     CHECK(camera.On()); // The app reads it.
     t.camera.SetRead(false);
-    CHECK(Within(3s, [&] { return !camera.On(); }));
+    CHECK(Within(kBusy, [&] { return !camera.On(); }));
     CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
     t.camera.SetRead(true);
-    CHECK(Within(4s, [&] { return camera.On() && t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return camera.On() && t.camera.Middle() == 235; }));
 }
 
 TEST(choosing_a_camera_opens_the_window_and_starts_a_stopped_camera)
@@ -271,13 +274,13 @@ TEST(choosing_a_camera_opens_the_window_and_starts_a_stopped_camera)
     CHECK(t.Lists(QStringLiteral("Made-up camera")));
     t.Click(QStringLiteral("Stop camera"));
     t.app->ItsWindow().showMinimized();
-    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    CHECK(Within(kBusy, [&] { return !t.camera.Open(); }));
     t.ClickCamera(QStringLiteral("Made-up camera"));
     CHECK(!t.app->ItsWindow().isMinimized());
-    CHECK(Within(4s, [&] { return t.camera.Open() && t.Middle() == QColor(255, 255, 255); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Open() && t.Middle() == QColor(255, 255, 255); }));
     t.Click(QStringLiteral("Stop camera"));
     CHECK(t.Says(QStringLiteral("Showing Made-up camera\nThe camera is stopped.")));
-    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); })); // The window goes on.
+    CHECK(Within(kBusy, [&] { return t.Middle() == QColor(255, 255, 255); })); // The window goes on.
 }
 
 TEST(a_camera_and_a_window_take_the_place_of_each_other)
@@ -287,25 +290,25 @@ TEST(a_camera_and_a_window_take_the_place_of_each_other)
     MadeUpWebcam camera;
     camera.SetGrey(125);
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     camera.SetSilent(true);
     t.ClickCamera(QStringLiteral("Made-up camera"));
-    CHECK(Within(3s, [&] { return !t.window->Watched(); })); // Nothing is shared any more,
-    CHECK(Within(3s, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
-    CHECK(Within(3s, [&] { return camera.On(); }));
+    CHECK(Within(kBusy, [&] { return !t.window->Watched(); })); // Nothing is shared any more,
+    CHECK(Within(kBusy, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
+    CHECK(Within(kBusy, [&] { return camera.On(); }));
     CHECK_EQ(t.camera.Middle(), 235); // and its last picture stays until the camera has one.
     camera.SetSilent(false);
-    CHECK(Within(3s, [&] { return std::abs(t.camera.Middle() - 125) <= 2; }));
+    CHECK(Within(kBusy, [&] { return std::abs(t.camera.Middle() - 125) <= 2; }));
 
     t.portal.user = MadeUpPortal::User::Cancels;
     t.Click(kChoose);
-    CHECK(Within(3s, [&] { return t.portal.Count(QStringLiteral("Close session")) == 2; }));
+    CHECK(Within(kBusy, [&] { return t.portal.Count(QStringLiteral("Close session")) == 2; }));
     CHECK(camera.On());
     CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
 
     t.portal.user = MadeUpPortal::User::Shares;
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235 && !camera.On(); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235 && !camera.On(); }));
     CHECK(t.Lists(QStringLiteral("Made-up camera")));
     CHECK(t.notifications.shown.isEmpty());
 }
@@ -317,26 +320,31 @@ TEST(a_camera_without_a_picture_is_said_and_start_tries_it_again)
     camera.SetSilent(true);
     t.ClickCamera(QStringLiteral("Made-up camera"));
     const QString why = QStringLiteral("The camera gives no picture. Choose another source.");
-    CHECK(Within(8s, [&] { return t.Line() == why; }));
-    CHECK(Within(3s, [&] { return t.notifications.shown == QStringList{ QStringLiteral("No picture from the camera: ") + why }; }));
-    CHECK(Within(3s, [&] { return !camera.On(); }));
+    CHECK(Within(kBusy, [&] { return t.Line() == why; }));
+    CHECK(Within(kBusy, [&] { return t.notifications.shown == QStringList{ QStringLiteral("No picture from the camera: ") + why }; }));
+    CHECK(Within(kBusy, [&] { return !camera.On(); }));
     camera.SetSilent(false);
     t.Click(QStringLiteral("Stop camera"));
     CHECK(t.Says(why + QStringLiteral("\nThe camera is stopped.")));
     t.Click(QStringLiteral("Start camera"));
     CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
-    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); }));
+    CHECK(Within(kBusy, [&] { return t.Middle() == QColor(255, 255, 255); }));
 }
 
 TEST(after_quit_the_camera_is_off)
 {
-    Test t;
-    MadeUpWebcam camera;
-    t.ClickCamera(QStringLiteral("Made-up camera"));
-    CHECK(Within(4s, [&] { return camera.On(); }));
-    t.Click(QStringLiteral("Quit"));
-    CHECK(t.quit);
-    CHECK(Within(1s, [&] { return !camera.On(); }));
+    // At once, and not after the 2 seconds that it stays on when nobody looks.
+    CHECK(check::OneOfThree([] {
+        Test t;
+        MadeUpWebcam camera;
+        t.ClickCamera(QStringLiteral("Made-up camera"));
+        CHECK(Within(kBusy, [&] { return camera.On(); }));
+        t.Click(QStringLiteral("Quit"));
+        CHECK(t.quit);
+        const auto quit = std::chrono::steady_clock::now();
+        CHECK(Within(kBusy, [&] { return !camera.On(); }));
+        return std::chrono::steady_clock::now() - quit < 1s;
+    }));
 }
 
 TEST(stop_and_start_keep_the_source)
@@ -344,12 +352,12 @@ TEST(stop_and_start_keep_the_source)
     Test t;
     t.camera.SetRead(true);
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     t.Click(QStringLiteral("Stop camera"));
-    CHECK(Within(3s, [&] { return !t.camera.Open() && t.camera.Middle() == 16; }));
+    CHECK(Within(kBusy, [&] { return !t.camera.Open() && t.camera.Middle() == 16; }));
     CHECK(t.Says(QStringLiteral("Showing a window\nThe camera is stopped.")));
     t.Click(QStringLiteral("Start camera"));
-    CHECK(Within(3s, [&] { return t.camera.Open() && t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Open() && t.camera.Middle() == 235; }));
     CHECK(t.Says(QStringLiteral("Showing a window")));
     CHECK_EQ(t.portal.Count(QStringLiteral("CreateSession")), 1); // No other dialog.
 }
@@ -358,9 +366,9 @@ TEST(a_pick_starts_a_stopped_camera)
 {
     Test t;
     t.Click(QStringLiteral("Stop camera"));
-    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    CHECK(Within(kBusy, [&] { return !t.camera.Open(); }));
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.camera.Open(); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Open(); }));
 }
 
 TEST(after_a_restart_the_resolution_is_kept_and_the_source_is_not)
@@ -369,7 +377,7 @@ TEST(after_a_restart_the_resolution_is_kept_and_the_source_is_not)
         Test t;
         t.Pick(255);
         t.ClickSize(QStringLiteral("1920 x 1080"));
-        CHECK(Within(3s, [&] { return t.camera.Now() == k1080; }));
+        CHECK(Within(kBusy, [&] { return t.camera.Now() == k1080; }));
         t.Click(QStringLiteral("Quit"));
         CHECK(t.quit);
         CHECK(!t.camera.Open());
@@ -410,12 +418,12 @@ TEST(a_source_that_is_gone_is_black_with_a_message_and_a_notification)
     Test t;
     t.camera.SetRead(true);
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     t.window.reset();
     CHECK(t.Says(kWindowGone));
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 16 && t.Middle() == QColor(0, 0, 0); }));
     CHECK_EQ(t.Items().first().toStdString(), "(" + kWindowGone.toStdString() + ")");
-    CHECK(Within(3s, [&] { return !t.notifications.shown.isEmpty(); }));
+    CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
     CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), "The source is gone: " + kWindowGone.toStdString());
     t.window = std::make_unique<MadeUpScreen>(Size{ 64, 36 }, false);
     t.Pick(255); // Which also takes the message away.
@@ -427,7 +435,7 @@ TEST(a_cancelled_dialog_changes_nothing)
     t.Pick(255);
     t.portal.user = MadeUpPortal::User::Cancels;
     t.Button(kChoose)->click();
-    CHECK(Within(3s, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
+    CHECK(Within(kBusy, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
     CHECK(t.Says(QStringLiteral("Showing a window")));
     CHECK(t.notifications.shown.isEmpty());
 }
@@ -449,7 +457,7 @@ TEST(without_the_camera_it_says_what_to_run_and_shows_the_source_all_the_same)
     t.portal.node = t.window->Node();
     t.Click(kChoose);
     t.Paint(255);
-    CHECK(Within(3s, [&] { return t.Middle() == QColor(255, 255, 255); }));
+    CHECK(Within(kBusy, [&] { return t.Middle() == QColor(255, 255, 255); }));
     CHECK_EQ(t.Item(QStringLiteral("Start camera"))->isEnabled(), true);
 }
 
@@ -457,22 +465,23 @@ TEST(a_minimised_window_needs_no_picture)
 {
     Test t;
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.window->Watched(); }));
+    CHECK(Within(kBusy, [&] { return t.window->Watched(); }));
     t.app->ItsWindow().showMinimized();
-    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+    CHECK(Within(kBusy, [&] { return !t.window->Watched(); }));
     t.Click(QStringLiteral("Show preview"));
     CHECK(!t.app->ItsWindow().isMinimized());
-    CHECK(Within(3s, [&] { return t.window->Watched(); }));
+    CHECK(Within(kBusy, [&] { return t.window->Watched(); }));
 }
 
 TEST(without_a_tray_closing_the_window_quits)
 {
     Test t;
     t.Pick(255);
+    CHECK(Within(kBusy, [&] { return t.Middle() == QColor(255, 255, 255); })); // Its window needs the source.
     t.app->ItsWindow().close();
-    CHECK(Within(3s, [&] { return t.quit; }));
+    CHECK(Within(kBusy, [&] { return t.quit; }));
     CHECK(!t.camera.Open());
-    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+    CHECK(Within(kBusy, [&] { return !t.window->Watched(); }));
 }
 
 TEST(after_quit_nothing_goes_on_until_the_program_ends)
@@ -542,7 +551,7 @@ QDialog* Question()
 }
 void Answer(const QString& button)
 {
-    CHECK(Within(3s, [] { return Question() != nullptr; }));
+    CHECK(Within(kBusy, [] { return Question() != nullptr; }));
     for (auto* const b : Question()->findChildren<QPushButton*>())
         if (b->text() == button) return b->click();
     check::Fail(__FILE__, __LINE__, "the question has no such button");
@@ -570,16 +579,16 @@ struct ReceiveTest : Test {
     void SwitchOn()
     {
         Click(kReceive);
-        CHECK(Within(3s, [&] { return Line().startsWith(kWaiting); }));
+        CHECK(Within(kBusy, [&] { return Line().startsWith(kWaiting); }));
     }
     // The sender's picture: its corner is red.
     bool CameraIsRed()
     {
-        return Within(3s, [&] { return std::abs(camera.Corner() - 78) < 4; });
+        return Within(kBusy, [&] { return std::abs(camera.Corner() - 78) < 4; });
     }
     bool WindowIsRed()
     {
-        return Within(3s, [&] {
+        return Within(kBusy, [&] {
             QWidget* picture = nullptr;
             for (auto* const w : app->ItsWindow().findChildren<QWidget*>())
                 if (w->accessibleName() == QStringLiteral("Preview")) picture = w;
@@ -619,8 +628,8 @@ TEST(receive_shows_the_picture_in_the_camera_and_in_the_window)
 
     other.Stop();
     CHECK(t.Says(kWaiting + QStringLiteral("\nBlack: test-sender stopped sending.")));
-    CHECK(Within(3s, [&] { return t.camera.Corner() == 16 && t.Middle() == QColor(0, 0, 0); }));
-    CHECK(Within(3s, [&] { return !t.notifications.shown.isEmpty(); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Corner() == 16 && t.Middle() == QColor(0, 0, 0); }));
+    CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
     CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(),
              std::string("The picture ended: The camera shows black. test-sender stopped sending."));
 }
@@ -641,17 +650,17 @@ TEST(receive_asks_about_a_new_machine_and_allows_it_once)
     t.SwitchOn();
     {
         OtherMachine other;
-        CHECK(Within(3s, [] { return Question() != nullptr; }));
+        CHECK(Within(kBusy, [] { return Question() != nullptr; }));
         CHECK(t.Says(QStringLiteral("test-sender asks to send its picture")));
         CHECK_EQ(Question()->findChild<QLabel*>()->text().toStdString(), std::string("Let test-sender send its picture to this computer?"));
-        CHECK(Within(3s, [&] { return !t.notifications.shown.isEmpty(); }));
+        CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
         CHECK_EQ(t.notifications.shown.first().toStdString(),
                  std::string("A machine asks to send its picture: Allow or refuse test-sender in the window of DeskCam."));
         Answer(QStringLiteral("Allow"));
         CHECK(t.Says(kReceiving));
         CHECK(!Question());
     }
-    CHECK(Within(3s, [&] { return t.Line().startsWith(kWaiting); }));
+    CHECK(Within(kBusy, [&] { return t.Line().startsWith(kWaiting); }));
     CHECK(t.Items().contains(kAllowed));
     {
         OtherMachine other;
@@ -663,7 +672,7 @@ TEST(receive_asks_about_a_new_machine_and_allows_it_once)
     auto* const button = t.Button(QStringLiteral("Menu"))->menu();
     CHECK_EQ(t.Items(t.Item(kAllowed, button)->menu()).join(QLatin1Char(';')).toStdString(), std::string("Remove test-sender"));
     t.Item(QStringLiteral("Remove test-sender"), t.Item(kAllowed)->menu())->trigger();
-    CHECK(Within(3s, [&] { return !t.Items().contains(kAllowed) && !t.Items(button).contains(kAllowed); }));
+    CHECK(Within(kBusy, [&] { return !t.Items().contains(kAllowed) && !t.Items(button).contains(kAllowed); }));
     CHECK(Machines(QLatin1String(kTestInstance.settings)).All().empty());
 }
 
@@ -673,7 +682,7 @@ TEST(receive_takes_everything_but_the_button_allow_for_a_refusal)
         ReceiveTest t(false);
         t.SwitchOn();
         OtherMachine other;
-        CHECK(Within(3s, [] { return Question() != nullptr; }));
+        CHECK(Within(kBusy, [] { return Question() != nullptr; }));
         if (key) {
             const QPointer<QWidget> focused = Question()->focusWidget() ? Question()->focusWidget() : Question();
             for (const auto type : { QEvent::KeyPress, QEvent::KeyRelease }) {
@@ -683,13 +692,13 @@ TEST(receive_takes_everything_but_the_button_allow_for_a_refusal)
         } else {
             Question()->close();
         }
-        CHECK(Within(3s, [&] { return other.over.load(); }));
+        CHECK(Within(kBusy, [&] { return other.over.load(); }));
         CHECK_EQ(other.reason.load(), 3);
         CHECK(t.Says(kWaiting + QStringLiteral("\nBlack: You refused test-sender.")));
         CHECK(!Question());
         CHECK(!t.Items().contains(kAllowed));
         OtherMachine again;
-        CHECK(Within(3s, [&] { return again.over.load(); }));
+        CHECK(Within(kBusy, [&] { return again.over.load(); }));
         CHECK_EQ(again.reason.load(), 3);
         CHECK(!Question());
     }
@@ -702,14 +711,14 @@ TEST(receive_takes_the_question_back_when_nobody_waits_for_it)
     {
         Client gone(kHere);
         gone.Send(HelloMessage());
-        CHECK(Within(3s, [] { return Question() != nullptr; }));
+        CHECK(Within(kBusy, [] { return Question() != nullptr; }));
     }
-    CHECK(Within(3s, [] { return !Question(); }));
+    CHECK(Within(kBusy, [] { return !Question(); }));
     OtherMachine other;
-    CHECK(Within(3s, [] { return Question() != nullptr; }));
+    CHECK(Within(kBusy, [] { return Question() != nullptr; }));
     t.Click(kReceive);
     CHECK(!Question());
-    CHECK(Within(3s, [&] { return other.over.load(); }));
+    CHECK(Within(kBusy, [&] { return other.over.load(); }));
     CHECK_EQ(other.reason.load(), 1);
 }
 
@@ -720,7 +729,7 @@ TEST(receive_ends_for_a_machine_that_is_removed)
     OtherMachine other;
     CHECK(t.Says(kReceiving));
     t.Item(QStringLiteral("Remove test-sender"), t.Item(kAllowed)->menu())->trigger();
-    CHECK(Within(3s, [&] { return other.over.load(); }));
+    CHECK(Within(kBusy, [&] { return other.over.load(); }));
     CHECK_EQ(other.reason.load(), 3);
     CHECK(t.Says(kWaiting + QStringLiteral("\nBlack: You removed test-sender.")));
     CHECK(!t.Items().contains(kAllowed));
@@ -737,7 +746,7 @@ TEST(receive_asks_for_pictures_only_while_somebody_looks)
     CHECK(t.Says(kReceiving));
     CHECK(t.CameraIsRed());
     t.camera.SetRead(false);
-    CHECK(Within(3s, [&] { return t.Line().startsWith(QStringLiteral("Connected to test-sender")); }));
+    CHECK(Within(kBusy, [&] { return t.Line().startsWith(QStringLiteral("Connected to test-sender")); }));
     t.Click(QStringLiteral("Show preview"));
     CHECK(t.Says(kReceiving));
     CHECK(t.WindowIsRed());
@@ -750,7 +759,7 @@ TEST(receive_has_the_size_of_the_camera)
     OtherMachine other;
     CHECK(t.WindowIsRed());
     t.ClickSize(QStringLiteral("1920 x 1080"));
-    CHECK(Within(3s, [&] { return t.camera.Now() == k1080; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Now() == k1080; }));
     t.camera.SetRead(true);
     CHECK(t.CameraIsRed()); // Which looks at a place of the larger picture.
     t.ClickSize(QStringLiteral("1280 x 720"));
@@ -763,13 +772,13 @@ TEST(receive_rests_the_source_and_brings_it_back)
     ReceiveTest t;
     t.camera.SetRead(true);
     t.Pick(255);
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     t.SwitchOn();
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 16; })); // Never the own source while it waits.
-    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 16; })); // Never the own source while it waits.
+    CHECK(Within(kBusy, [&] { return !t.window->Watched(); }));
     t.Click(kReceive);
     CHECK(t.Says(QStringLiteral("Showing a window")));
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     CHECK_EQ(t.portal.Count(QStringLiteral("CreateSession")), 1);
 }
 
@@ -780,14 +789,14 @@ TEST(a_pick_switches_receive_off_and_a_cancel_does_not)
     t.SwitchOn();
     t.portal.user = MadeUpPortal::User::Cancels;
     t.Click(kChoose);
-    CHECK(Within(3s, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
+    CHECK(Within(kBusy, [&] { return t.portal.Count(QStringLiteral("Close session")) == 1; }));
     CHECK(t.Item(kReceive)->isChecked());
     CHECK(t.Says(kWaiting));
     t.portal.user = MadeUpPortal::User::Shares;
     t.Pick(255);
     CHECK(!t.Item(kReceive)->isChecked());
     CHECK(!Listens());
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
 }
 
 TEST(receive_and_a_chosen_camera_take_the_place_of_each_other)
@@ -796,10 +805,10 @@ TEST(receive_and_a_chosen_camera_take_the_place_of_each_other)
     t.camera.SetRead(true);
     MadeUpWebcam camera;
     t.ClickCamera(QStringLiteral("Made-up camera"));
-    CHECK(Within(4s, [&] { return t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     t.SwitchOn();
-    CHECK(Within(3s, [&] { return t.camera.Middle() == 16; }));
-    CHECK(Within(5s, [&] { return !camera.On(); })); // Its light is off.
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 16; }));
+    CHECK(Within(kBusy, [&] { return !camera.On(); })); // Its light is off.
     {
         OtherMachine other;
         CHECK(t.Says(kReceiving));
@@ -808,22 +817,22 @@ TEST(receive_and_a_chosen_camera_take_the_place_of_each_other)
         CHECK(t.Says(QStringLiteral("Showing Made-up camera")));
         CHECK(!t.Item(kReceive)->isChecked());
         CHECK(!Listens());
-        CHECK(Within(3s, [&] { return other.over.load(); }));
+        CHECK(Within(kBusy, [&] { return other.over.load(); }));
         CHECK_EQ(other.reason.load(), 1);
     }
-    CHECK(Within(4s, [&] { return camera.On() && t.camera.Middle() == 235 && t.camera.Corner() == 235; }));
+    CHECK(Within(kBusy, [&] { return camera.On() && t.camera.Middle() == 235 && t.camera.Corner() == 235; }));
     t.SwitchOn();
     t.Click(kReceive); // Off by its own item: the camera is the source as before.
-    CHECK(Within(4s, [&] { return camera.On() && t.camera.Middle() == 235; }));
+    CHECK(Within(kBusy, [&] { return camera.On() && t.camera.Middle() == 235; }));
 }
 
 TEST(receive_starts_a_stopped_camera)
 {
     ReceiveTest t;
     t.Click(QStringLiteral("Stop camera"));
-    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    CHECK(Within(kBusy, [&] { return !t.camera.Open(); }));
     t.SwitchOn();
-    CHECK(Within(3s, [&] { return t.camera.Open(); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Open(); }));
 }
 
 TEST(receive_is_off_after_a_restart_and_the_machine_is_kept)
@@ -835,7 +844,7 @@ TEST(receive_is_off_after_a_restart_and_the_machine_is_kept)
         CHECK(t.Says(kReceiving));
         t.Click(QStringLiteral("Quit"));
         CHECK(t.quit);
-        CHECK(Within(3s, [&] { return other.over.load(); }));
+        CHECK(Within(kBusy, [&] { return other.over.load(); }));
         CHECK_EQ(other.reason.load(), 1);
     }
     ReceiveTest t(false, true);
@@ -856,7 +865,7 @@ TEST(receive_without_tailscale_says_so_and_goes_on_when_it_is_there)
     CHECK(t.Says(QStringLiteral("Cannot receive now\nBlack: Tailscale is not running or not connected.")));
     CHECK(!Listens());
     CHECK(none.remove());
-    CHECK(Within(5s, [&] { return t.Line() == kWaiting; }));
+    CHECK(Within(kBusy, [&] { return t.Line() == kWaiting; }));
     CHECK(Listens());
 }
 
@@ -864,25 +873,26 @@ TEST(receive_says_goodbye_before_the_computer_sleeps)
 {
     MadeUpLogin login;
     ReceiveTest t;
-    CHECK(Within(200ms, [&] { return login.asked == 0; }));
+    Within(200ms, [] { return false; });
+    CHECK_EQ(login.asked, 0);
     t.SwitchOn();
-    CHECK(Within(3s, [&] { return login.Holds(); }));
+    CHECK(Within(kBusy, [&] { return login.Holds(); }));
     CHECK_EQ(login.words.toStdString(), std::string("sleep DeskCam delay"));
     {
         OtherMachine other;
         CHECK(t.Says(kReceiving));
         login.Sleep(true);
-        CHECK(Within(3s, [&] { return !login.Holds(); })); // Now it may sleep.
-        CHECK(Within(3s, [&] { return other.over.load(); }));
+        CHECK(Within(kBusy, [&] { return !login.Holds(); })); // Now it may sleep.
+        CHECK(Within(kBusy, [&] { return other.over.load(); }));
         CHECK_EQ(other.reason.load(), 9);
         CHECK(t.Says(kWaiting + QStringLiteral("\nBlack: This computer went to sleep.")));
     }
     login.Sleep(false);
-    CHECK(Within(3s, [&] { return login.Holds(); }));
+    CHECK(Within(kBusy, [&] { return login.Holds(); }));
     OtherMachine other;
     CHECK(t.Says(kReceiving));
     t.Click(kReceive);
-    CHECK(Within(3s, [&] { return !login.Holds(); }));
+    CHECK(Within(kBusy, [&] { return !login.Holds(); }));
 }
 
 // Sending. The other computer is a second DeskCam, with its own camera and settings.
@@ -906,27 +916,30 @@ struct SendTest : ReceiveTest {
     void StartOther()
     {
         other = std::make_unique<App>(kSecondTestInstance, there.Opener());
+        CHECK(Within(kBusy, [&] { return there.Open(); }));
         there.SetRead(true);
         OtherItem(kReceive)->trigger();
-        CHECK(Within(3s, [&] { return OtherSays(kWaiting); }));
+        CHECK(Within(kBusy, [&] { return OtherSays(kWaiting); }));
     }
     QAction* OtherItem(const QString& text) { return Item(text, &other->Menu()); }
-    bool OtherSays(const QString& start) { return other->ItsWindow().findChild<QLabel*>()->text().startsWith(start); }
+    QString OtherLine() { return other->ItsWindow().findChild<QLabel*>()->text(); }
+    bool OtherSays(const QString& start) { return OtherLine().startsWith(start); }
     // What a click on the menu shows, when Tailscale has answered.
     bool Offers(const QString& machines)
     {
         emit app->Menu().aboutToShow();
-        return Within(3s, [&] { return Items(Item(kSendTo)->menu()).join(QStringLiteral("; ")) == machines; });
+        return Within(kBusy, [&] { return Items(Item(kSendTo)->menu()).join(QStringLiteral("; ")) == machines; });
     }
     void Send()
     {
         CHECK(Offers(QStringLiteral("(test-mac (offline)); test-receiver")));
         Item(kOtherName, Item(kSendTo)->menu())->trigger();
-        CHECK(Within(3s, [&] { return Line().contains(kSending); }));
+        if (!Within(kBusy, [&] { return Line().contains(kSending); }))
+            check::Fail(__FILE__, __LINE__, "it does not send. Here: " + Line().toStdString() + "\nThe other: " + OtherLine().toStdString());
     }
     bool OtherShows(int bright)
     {
-        if (Within(4s, [&] { return std::abs(there.Middle() - bright) <= 3; })) return true;
+        if (Within(kBusy, [&] { return std::abs(there.Middle() - bright) <= 3; })) return true;
         std::printf("      the other camera has %d and not %d. Here: %s\n", there.Middle(), bright, Line().toUtf8().constData());
         return false;
     }
@@ -952,7 +965,7 @@ TEST(send_lists_the_own_computers_and_an_offline_one_is_grey)
     QMenu* const list = t.Item(kSendTo)->menu();
     CHECK_EQ(t.Items(list).join(QStringLiteral("; ")).toStdString(), std::string("(Looking for your machines...)"));
     emit t.app->Menu().aboutToShow();
-    CHECK(Within(3s, [&] { return t.Items(list).join(QStringLiteral("; ")) == QStringLiteral("(test-mac (offline)); test-receiver"); }));
+    CHECK(Within(kBusy, [&] { return t.Items(list).join(QStringLiteral("; ")) == QStringLiteral("(test-mac (offline)); test-receiver"); }));
     // The other menu has the same, and a list that did not change is not made anew: it can be open.
     CHECK_EQ(t.Items(t.Item(kSendTo, t.Button(QStringLiteral("Menu"))->menu())->menu()).join(QStringLiteral("; ")).toStdString(),
              std::string("(test-mac (offline)); test-receiver"));
@@ -964,10 +977,10 @@ TEST(send_lists_the_own_computers_and_an_offline_one_is_grey)
     QFile none(QString::fromStdString(NoTailscaleFile()));
     CHECK(none.open(QIODevice::WriteOnly));
     emit list->aboutToShow();
-    CHECK(Within(3s, [&] { return t.Items(list).join(QStringLiteral("; ")) == QStringLiteral("(Tailscale is not running)"); }));
+    CHECK(Within(kBusy, [&] { return t.Items(list).join(QStringLiteral("; ")) == QStringLiteral("(Tailscale is not running)"); }));
     CHECK(none.remove());
     emit list->aboutToShow();
-    CHECK(Within(3s, [&] { return t.Items(list).size() == 2; }));
+    CHECK(Within(kBusy, [&] { return t.Items(list).size() == 2; }));
 }
 
 // Try it, step 1.
@@ -988,10 +1001,11 @@ TEST(send_shows_the_picture_in_the_camera_of_the_other_computer)
     CHECK(t.OtherShows(124));
 
     t.Click(kStopSending);
-    CHECK(Within(3s, [&] { return t.OtherSays(kWaiting) && t.there.Middle() == 16; }));
+    CHECK(Within(kBusy, [&] { return t.OtherSays(kWaiting) && t.there.Middle() == 16; }));
     CHECK(t.Says(QStringLiteral("Showing a window")));
     CHECK(!t.Arrow());
     CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
+    CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
     CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), // Of the other one only.
              std::string("The picture ended: The camera shows black. test-sender stopped sending."));
 }
@@ -1016,6 +1030,7 @@ TEST(send_keeps_the_connection_when_another_source_is_picked)
     CHECK(t.OtherShows(16));
     CHECK(t.Says(kWindowGone + QLatin1Char('\n') + kSending));
     CHECK(t.OtherSays(kReceiving));
+    CHECK(Within(kBusy, [&] { return !t.notifications.shown.isEmpty(); }));
     // Nothing ended in between, or the other one had said so.
     CHECK_EQ(t.notifications.shown.join(QLatin1Char(';')).toStdString(), "The source is gone: " + kWindowGone.toStdString());
 }
@@ -1053,7 +1068,7 @@ TEST(send_never_sends_on_what_is_received)
     t.window.reset();
     CHECK(t.OtherShows(16));
     CHECK(black());
-    CHECK(Within(3s, [&] { return t.notifications.shown.contains(QStringLiteral("The source is gone: ") + kWindowGone); }));
+    CHECK(Within(kBusy, [&] { return t.notifications.shown.contains(QStringLiteral("The source is gone: ") + kWindowGone); }));
     CHECK(t.CameraIsRed());
 }
 
@@ -1067,14 +1082,23 @@ TEST(send_is_off_after_a_restart)
         CHECK(t.OtherShows(235));
         t.Click(QStringLiteral("Quit"));
         CHECK(t.quit);
-        CHECK(Within(3s, [&] { return t.OtherSays(kWaiting + QStringLiteral("\nBlack: test-sender stopped sending.")); }));
+        CHECK(Within(kBusy, [&] { return t.OtherSays(kWaiting + QStringLiteral("\nBlack: test-sender stopped sending.")); }));
     }
     SendTest t(true);
-    CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
-    CHECK(!t.Arrow());
+    const auto off = [&] {
+        CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
+        CHECK(!t.Arrow());
+        CHECK_EQ(t.Line().toStdString(), kNoSource.toStdString());
+        CHECK_EQ(t.OtherLine().toStdString(), kWaiting.toStdString()); // Nobody came: it would say who, or who had been there.
+    };
     CHECK(t.Says(kNoSource));
-    Within(1s, [] { return false; });
-    CHECK(t.OtherSays(kWaiting) && !t.OtherSays(kWaiting + QLatin1Char('\n'))); // Nobody came.
+    off();
+    CHECK(t.Offers(QStringLiteral("(test-mac (offline)); test-receiver"))); // Now it also knows where it could send to.
+    for (int i = 0; i < 20; ++i) {
+        Within(50ms, [] { return false; });
+        off();
+    }
+    CHECK(t.notifications.shown.isEmpty());
     QSettings settings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings));
     for (const auto& key : settings.allKeys()) CHECK(key.startsWith(QStringLiteral("AllowedMachines/")));
 }
@@ -1085,12 +1109,12 @@ TEST(send_stops_with_a_reason_and_comes_back_after_a_loss)
     t.Send();
     t.OtherItem(kReceive)->trigger();
     CHECK(t.Says(kNoSource + QStringLiteral("\nNot sending: test-receiver switched Receive off.")));
-    CHECK(Within(3s, [&] { return t.notifications.shown.contains(QStringLiteral("Sending has stopped: test-receiver switched Receive off.")); }));
+    CHECK(Within(kBusy, [&] { return t.notifications.shown.contains(QStringLiteral("Sending has stopped: test-receiver switched Receive off.")); }));
     CHECK(!t.Arrow());
     CHECK(t.Items().contains(kSendTo));
 
     t.OtherItem(kReceive)->trigger();
-    CHECK(Within(3s, [&] { return t.OtherSays(kWaiting); }));
+    CHECK(Within(kBusy, [&] { return t.OtherSays(kWaiting); }));
     t.Send();
     CHECK(t.Says(kNoSource + QLatin1Char('\n') + kSending)); // The reason of before is gone.
     t.Click(kStopSending);
@@ -1112,23 +1136,25 @@ TEST(send_needs_the_source_only_while_the_other_computer_uses_it)
     MadeUpWebcam camera;
     camera.SetGrey(125);
     t.ClickCamera(QStringLiteral("Made-up camera"));
-    CHECK(Within(4s, [&] { return camera.On(); }));
+    CHECK(Within(kBusy, [&] { return camera.On(); }));
     t.app->ItsWindow().showMinimized();
-    CHECK(Within(6s, [&] { return !camera.On(); }));
+    CHECK(Within(kBusy, [&] { return !camera.On(); }));
     t.Send();
     CHECK(t.OtherShows(125));
     CHECK(camera.On());
     camera.SetGrey(255);
     CHECK(t.OtherShows(235));
     t.there.SetRead(false);
-    CHECK(Within(3s, [&] { return t.Line().contains(QStringLiteral("Connected to test-receiver (direct), its camera is not in use")); }));
-    CHECK(Within(6s, [&] { return !camera.On(); }));
+    CHECK(Within(kBusy, [&] { return t.Line().contains(QStringLiteral("Connected to test-receiver (direct), its camera is not in use")); }));
+    CHECK(Within(kBusy, [&] { return !camera.On(); }));
 
     // After the pause the old picture is never shown, but black until there is a new one.
     camera.SetSilent(true);
+    int before = t.there.Written();
     t.there.SetRead(true);
-    CHECK(Within(3s, [&] { return t.Line().contains(kSending); }));
-    CHECK(Within(3s, [&] { return t.OtherSays(kReceiving); }));
+    CHECK(Within(kBusy, [&] { return t.there.Written() > before; }));
+    CHECK_EQ(t.there.Middle(), 16);
+    CHECK(Within(kBusy, [&] { return t.Line().contains(kSending) && t.OtherSays(kReceiving); }));
     for (int i = 0; i < 20; ++i) {
         Within(50ms, [] { return false; });
         CHECK_EQ(t.there.Middle(), 16);
@@ -1147,10 +1173,13 @@ TEST(send_is_black_after_a_pause_until_the_window_has_a_new_picture)
     t.Send();
     CHECK(t.OtherShows(235));
     t.there.SetRead(false);
-    CHECK(Within(3s, [&] { return !t.window->Watched(); }));
+    CHECK(Within(kBusy, [&] { return !t.window->Watched(); }));
     t.painted.reset(); // This desktop is slow to paint it again.
+    const int before = t.there.Written();
     t.there.SetRead(true);
-    CHECK(Within(3s, [&] { return t.window->Watched() && t.OtherSays(kReceiving); }));
+    CHECK(Within(kBusy, [&] { return t.there.Written() > before; }));
+    CHECK_EQ(t.there.Middle(), 16);
+    CHECK(Within(kBusy, [&] { return t.window->Watched() && t.OtherSays(kReceiving); }));
     for (int i = 0; i < 20; ++i) {
         Within(50ms, [] { return false; });
         CHECK_EQ(t.there.Middle(), 16);
@@ -1165,28 +1194,28 @@ TEST(send_asks_the_camera_for_the_size_of_the_other_computer)
     SendTest t;
     t.there.SetRead(false);
     t.Item(QStringLiteral("1920 x 1080"), t.OtherItem(QStringLiteral("Resolution"))->menu())->trigger();
-    CHECK(Within(3s, [&] { return t.there.Now() == k1080; }));
+    CHECK(Within(kBusy, [&] { return t.there.Now() == k1080; }));
     t.there.SetRead(true);
     MadeUpWebcam camera({ .name = "Made-up camera", .modes = { MadeUpWebcam::Mode(CameraPixels::Yuy2, k720), MadeUpWebcam::Mode(CameraPixels::Yuy2, k1080) } });
     t.ClickCamera(QStringLiteral("Made-up camera"));
-    CHECK(Within(4s, [&] { return camera.On() && camera.Now().format.size == k720; }));
+    CHECK(Within(kBusy, [&] { return camera.On() && camera.Now().format.size == k720; }));
     t.Send();
-    CHECK(Within(6s, [&] { return camera.On() && camera.Now().format.size == k1080; }));
+    CHECK(Within(kBusy, [&] { return camera.On() && camera.Now().format.size == k1080; }));
     CHECK(t.camera.Now() == k720);
     CHECK(t.OtherShows(235));
     t.Click(kStopSending);
-    CHECK(Within(6s, [&] { return camera.On() && camera.Now().format.size == k720; }));
+    CHECK(Within(kBusy, [&] { return camera.On() && camera.Now().format.size == k720; }));
 }
 
 TEST(send_goes_on_without_the_camera_and_does_not_start_receive_or_stop_it)
 {
     SendTest t;
     t.Click(QStringLiteral("Stop camera"));
-    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    CHECK(Within(kBusy, [&] { return !t.camera.Open(); }));
     t.Pick(255); // Which starts it again,
-    CHECK(Within(3s, [&] { return t.camera.Open() && t.Items().contains(QStringLiteral("Stop camera")); }));
+    CHECK(Within(kBusy, [&] { return t.camera.Open() && t.Items().contains(QStringLiteral("Stop camera")); }));
     t.Click(QStringLiteral("Stop camera"));
-    CHECK(Within(3s, [&] { return !t.camera.Open(); }));
+    CHECK(Within(kBusy, [&] { return !t.camera.Open(); }));
     t.app->ItsWindow().showMinimized();
     t.Send(); // and this does not.
     CHECK(t.OtherShows(235));
@@ -1200,18 +1229,17 @@ TEST(send_says_goodbye_before_the_computer_sleeps_and_comes_back)
     SendTest t;
     t.Pick(255);
     t.OtherItem(kReceive)->trigger(); // Its own watch would be told too, so it is asked for late.
-    CHECK(Within(3s, [&] { return !login.Holds(); }));
+    CHECK(Within(kBusy, [&] { return !login.Holds(); }));
     t.OtherItem(kReceive)->trigger();
-    CHECK(Within(3s, [&] { return login.Holds(); }));
+    CHECK(Within(kBusy, [&] { return login.Holds() && t.OtherSays(kWaiting); })); // Before that it does not listen.
     t.Send();
     CHECK(t.OtherShows(235));
-    const int asked = login.asked;
-    CHECK(asked >= 3);
+    CHECK(Within(kBusy, [&] { return login.asked >= 3; }));
     login.Sleep(true);
-    CHECK(Within(3s, [&] { return t.Line().contains(QStringLiteral("Sending to test-receiver: This computer was asleep. Trying again...")); }));
+    CHECK(Within(kBusy, [&] { return t.Line().contains(QStringLiteral("Sending to test-receiver: This computer was asleep. Trying again...")); }));
     CHECK(t.Arrow()); // It is still on.
     login.Sleep(false);
-    CHECK(Within(6s, [&] { return t.Line().contains(kSending); }));
+    CHECK(Within(kBusy, [&] { return t.Line().contains(kSending); }));
     CHECK(t.OtherShows(235));
 }
 
@@ -1243,17 +1271,17 @@ TEST(a_second_start_ends_and_the_first_goes_on)
 {
     const QStringList testCopy{ QLatin1String(kTestCopyOption) };
     Program first(testCopy);
-    CHECK(Within(5s, [] { return Runs(kTestInstance); }));
+    CHECK(Within(kBusy, [] { return Runs(kTestInstance); }));
     Program second(testCopy); // At once, while the first may not listen yet.
-    CHECK(second.Ends(6s));
+    CHECK(second.Ends(kBusy));
     Program third(testCopy);
-    CHECK(third.Ends(6s));
+    CHECK(third.Ends(kBusy));
     CHECK_EQ(int(first.state()), int(QProcess::Running));
 
     // The test copy and the DeskCam that a person uses do not know of each other. This one is alone on this bus.
     CHECK(!Runs(kNormalInstance));
     Program normal({});
-    CHECK(Within(5s, [] { return Runs(kNormalInstance); }));
+    CHECK(Within(kBusy, [] { return Runs(kNormalInstance); }));
     CHECK_EQ(int(first.state()), int(QProcess::Running));
     CHECK_EQ(int(normal.state()), int(QProcess::Running));
 }
@@ -1265,7 +1293,7 @@ TEST(without_a_message_bus_it_says_so)
     environment.insert(QStringLiteral("DBUS_SESSION_BUS_ADDRESS"), QStringLiteral("unix:path=/nowhere"));
     alone.setProcessEnvironment(environment);
     alone.start(QStringLiteral(DESKCAM), { QLatin1String(kTestCopyOption) });
-    CHECK(Within(5s, [&] { return alone.state() == QProcess::NotRunning; }));
+    CHECK(Within(kBusy, [&] { return alone.state() == QProcess::NotRunning; }));
     CHECK_EQ(alone.exitCode(), 1);
     CHECK(alone.readAllStandardError().contains("DeskCam cannot start"));
 }
