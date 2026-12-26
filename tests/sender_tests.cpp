@@ -713,32 +713,40 @@ struct Beside {
     {
         thread = std::jthread([this](std::stop_token stop) {
             winrt::init_apartment();
-            try {
-                const winrt::handle timer(winrt::check_pointer(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS)));
-                H264Encoder encoder(k1080, 10'000'000, H264Encoder::Kind::Any);
-                constexpr uint64_t kEach = 1'000'000 / 30;
-                uint64_t due = Us();
-                for (uint64_t n = 0; !stop.stop_requested(); ++n) {
-                    if (const uint64_t now = Us(); now < due) {
-                        LARGE_INTEGER wait;
-                        wait.QuadPart = -int64_t((due - now) * 10);
-                        SetWaitableTimer(timer.get(), &wait, 0, nullptr, nullptr, FALSE);
-                        WaitForSingleObject(timer.get(), 100);
+            const winrt::handle timer(winrt::check_pointer(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS)));
+            constexpr uint64_t kEach = 1'000'000 / 30;
+            uint64_t due = Us(), n = 0;
+            // An encoder that fails is opened again, and again that of the GPU if it can be. The sender goes on with
+            // the encoder of Windows after such a failure, which may be faster on a PC whose graphics card is busy:
+            // this loop must not be faster than the sender for a reason that the sender does not have.
+            while (!stop.stop_requested()) {
+                try {
+                    H264Encoder encoder(k1080, 10'000'000, H264Encoder::Kind::Any);
+                    onGpu = encoder.OnGpu();
+                    for (; !stop.stop_requested(); ++n) {
+                        if (const uint64_t now = Us(); now < due) {
+                            LARGE_INTEGER wait;
+                            wait.QuadPart = -int64_t((due - now) * 10);
+                            SetWaitableTimer(timer.get(), &wait, 0, nullptr, nullptr, FALSE);
+                            WaitForSingleObject(timer.get(), 100);
+                        }
+                        const uint64_t now = Us();
+                        due = std::max(due + kEach, now - kEach); // Late ones are not made up for, as in the sender.
+                        bool key = false;
+                        encoder.Encode(Drawing(k1080, n), now, key);
+                        ++made;
                     }
-                    const uint64_t now = Us();
-                    due = std::max(due + kEach, now - kEach); // Late ones are not made up for, as in the sender.
-                    bool key = false;
-                    encoder.Encode(Drawing(k1080, n), now, key);
-                    ++made;
+                } catch (const winrt::hresult_error& e) {
+                    lastError = uint32_t(e.code());
+                    ++errors;
                 }
-            } catch (...) {
-                failed = true;
             }
             winrt::uninit_apartment();
         });
     }
-    std::atomic<int> made = 0;
-    std::atomic<bool> failed = false;
+    std::atomic<int> made = 0, errors = 0;
+    std::atomic<uint32_t> lastError = 0;
+    std::atomic<bool> onGpu = false;
     std::jthread thread; // Last: it uses the rest.
 };
 }
@@ -754,7 +762,7 @@ TEST(thirty_pictures_a_second)
     Pc pc(script.port, {}, OnGpu);
     Beside beside;
     CHECK(script.WaitForMoreThan(15));
-    CHECK(WaitFor([&] { return beside.made > 15 || beside.failed; }, kBusy));
+    CHECK(WaitFor([&] { return beside.made > 15; }, kBusy));
     CHECK(check::OneOfThree([&] {
         const auto from = script.Frames().size();
         const int madeBefore = beside.made;
@@ -764,7 +772,8 @@ TEST(thirty_pictures_a_second)
         const double each = double(script.Frames().size() - from) / seconds;
         const double can = std::min(30.0, double(beside.made - madeBefore) / seconds);
         std::printf("      %.1f pictures a second at 1920x1080, where this PC can %.1f now\n", each, can);
-        return !beside.failed && each > can * 28 / 30 && each < 31;
+        if (beside.errors) std::printf("      the encoder beside it failed %d times, last with 0x%08X; on the GPU: %d\n", beside.errors.load(), beside.lastError.load(), int(beside.onGpu.load()));
+        return each > can * 28 / 30 && each < 31;
     }));
 }
 
