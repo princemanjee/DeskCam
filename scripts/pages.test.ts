@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statS
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { diagrams } from "./diagrams.ts";
-import { buildGuides, checkLinks, guides, inlineDiagrams, sizeOf } from "./guides.ts";
+import { buildGuides, checkLinks, googleTag, guides, inlineDiagrams, sizeOf } from "./guides.ts";
 
 // Each test starts dozens of git processes. On a busy PC that can pass the usual 5 seconds.
 setDefaultTimeout(30_000);
@@ -149,12 +149,15 @@ test("the committed diagrams are the ones that scripts/diagrams.ts draws", () =>
   for (const [name, svg] of Object.entries(diagrams)) expect(readFileSync(at(name), "utf8")).toBe(svg);
 });
 
-test("the real site: every link inside it works, and nothing comes from elsewhere", () => {
+test("the real site: every link inside it works, and only the Google tag comes from elsewhere, on every page", () => {
   const root = resolve(import.meta.dir, "..");
   const out = join(dir, "real");
   cpSync(join(root, "site"), out, { recursive: true });
   expect(buildGuides(root, out)).toEqual([]);
   expect(checkLinks(out)).toEqual([]);
+  for (const name of ["index", ...guides.map((g) => g.file)]) {
+    expect(readFileSync(join(out, `${name}.html`), "utf8").split(`<script async src="${googleTag}"></script>`)).toHaveLength(2);
+  }
   // "On this page" is beside each guide, so the Markdown's own list of headings is not in the text again.
   for (const g of guides) expect(readFileSync(join(out, `${g.file}.html`), "utf8").split('<main class="prose glass" id="main">')[1]).not.toMatch(/<li>\s*(?:<p>)?<a href="#[^"]*">[^<]*<\/a>(?:<\/p>)?\s*<\/li>/);
   // The sizes written in the page are those of the files. A diagram has the size of its wide drawing.
@@ -191,6 +194,8 @@ for (const [browser, backend] of Object.entries(browsers))
       port: 0,
       fetch(request) {
         const path = new URL(request.url).pathname, file = join(out, path);
+        // Without the Google tag: a test is not a visitor.
+        if (path.endsWith(".html") && existsSync(file)) return new Response(readFileSync(file, "utf8").replace(googleTag, "data:,"), { headers: { "content-type": "text/html; charset=utf-8" } });
         if (existsSync(file) && statSync(file).isFile()) return new Response(Bun.file(file));
         // Some browsers ask for this one by themselves. All else is named by a page.
         if (path !== "/favicon.ico") missing.push(path);

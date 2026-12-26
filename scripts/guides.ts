@@ -5,6 +5,9 @@ import { basename, dirname, join, posix, relative } from "node:path";
 
 const source = "https://github.com/princemanjee/DeskCam";
 
+/** The Google tag that all of the owner's sites carry. The one thing the pages load from elsewhere. */
+export const googleTag = "https://www.googletagmanager.com/gtm.js?id=GTM-PP83SZB6";
+
 /** The guides, in the order a reader needs them. The top bar of site/index.html names the same four. */
 export const guides = [
   { file: "quick-start", name: "Quick Start" },
@@ -212,8 +215,8 @@ export function checkLinks(out: string): string[] {
   }
   const look = (from: string, link: string, loads: boolean) => {
     if (isOutside(link)) {
-      // Nothing is loaded from elsewhere: no trackers, outside scripts or fonts.
-      if (loads && !link.startsWith("data:")) problems.push(`${from} loads ${link} from outside the site`);
+      // Nothing but the Google tag is loaded from elsewhere: no other scripts, and no fonts.
+      if (loads && link !== googleTag && !link.startsWith("data:")) problems.push(`${from} loads ${link} from outside the site`);
       return;
     }
     if (link.startsWith("/")) return void problems.push(`${from}: ${link} would leave /DeskCam/`);

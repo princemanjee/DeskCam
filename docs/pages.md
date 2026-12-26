@@ -29,7 +29,7 @@ Publishing does not turn Pages on and does not change who can see the repository
 
 - What the page says stays within [verification.md](verification.md) and the files that it lists.
 - It names no other product, except what a reader must install or run. The same goes for the README and everything in `docs/`. `bun run check` looks for the names listed in `scripts/names.test.ts`.
-- Nothing is loaded from another site: no trackers, scripts or fonts. The build fails if something is.
+- One thing is loaded from another site: the tag that counts visits, on every page. No other scripts, and no fonts. The build fails if something else is.
 - Links inside the site are relative, because the site is under `/DeskCam/`. The build fails on a link that starts with `/`, leads nowhere, or names a heading that is not there.
 - In a guide, link to another guide or a file of the repository by its path, as for reading it in the repository. The build turns the first into a link to that page, and the second into a link to the file on `main`.
 - A guide's own row of links to the guides and its list of headings are left out of its page, which has both already.
