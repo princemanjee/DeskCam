@@ -1,5 +1,6 @@
 // DeskCam runs on Windows, the Mac and Linux. No page, guide or About dialog may say that it is only for the first two,
-// and each page that offers the Linux app also says where that app stops: no download, and never on a real computer.
+// each page that offers the Linux app also says that it never ran on a real computer, and every download link is a file
+// of one release.
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -48,11 +49,22 @@ test("every table with a column for Windows and one for the Mac has one for Linu
   expect(heads.filter((line) => !/Linux/.test(line))).toEqual([]);
 });
 
-test("a page that offers the Linux app says that it has no download and never ran on a real computer", () => {
+test("a page that offers the Linux app says that it never ran on a real computer", () => {
   const offers = ["README.md", "site/index.html", "docs/guides/quick-start.md", "docs/guides/install.md", "docs/guides/user-guide.md"];
-  const silent = offers.flatMap((page) => [
-    ...(/\bno download\b/i.test(text(page)) ? [] : [`${page}: no download`]),
-    ...(/\b(?:never|not)\b[^.]*\breal Linux computer\b/i.test(text(page)) ? [] : [`${page}: never on a real Linux computer`]),
-  ]);
-  expect(silent).toEqual([]);
+  expect(offers.filter((page) => !/\b(?:never|not)\b[^.]*\breal Linux computer\b/i.test(text(page)))).toEqual([]);
+});
+
+test("every download link is a file of the release that all of them name, and there is one for each system", () => {
+  const links = pages.flatMap((page) => [...text(page).matchAll(/\/DeskCam\/releases\/download\/v([^/]+)\/([^)"\s]+)/g)].map((m) => ({ page, version: m[1]!, file: m[2]! })));
+  const versions = [...new Set(links.map((l) => l.version))];
+  expect(versions).toHaveLength(1);
+  const files = [...text(`docs/releases/${versions[0]}.md`).matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]!);
+  expect(files).toHaveLength(3);
+  expect(links.filter((l) => !files.includes(l.file))).toEqual([]);
+  for (const page of ["README.md", "site/index.html", "docs/guides/quick-start.md", "docs/guides/install.md"])
+    expect({ page, files: [...new Set(links.filter((l) => l.page === page).map((l) => l.file))].sort() }).toEqual({ page, files: [...files].sort() });
+  // The commands name the same file, and the README the same notes.
+  const named = pages.flatMap((page) => text(page).match(/\bDeskCam-\d[\w.-]*\.(?:zip|deb)\b/g) ?? []);
+  expect(named.filter((name) => !files.includes(name))).toEqual([]);
+  expect(text("README.md")).toContain(`docs/releases/${versions[0]}.md`);
 });

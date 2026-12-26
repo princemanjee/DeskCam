@@ -9,7 +9,7 @@ How to install, update and remove DeskCam, and what the security warnings mean.
 | | Windows 11 | Mac | Linux |
 | --- | --- | --- | --- |
 | What you get | A camera named **DeskCam** for your call apps | The picture in a preview. **It is not a camera.** | A camera named **DeskCam** for your call apps |
-| How you get it | Download | Download | **No download yet.** You build the package. |
+| How you get it | [Download the zip](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-windows-x64.zip) | [Download the zip](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-mac-arm64.zip) | [Download the package](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb) |
 | Can show | A window, a monitor or a camera of this PC | A window, a monitor or a camera of this Mac | A window, a monitor or a camera of this computer |
 | Needs | Windows 11 on an x64 processor | macOS 15.2 or later, on a Mac with an M chip | Ubuntu 26.04 on an x86-64 processor, with GNOME, KDE Plasma or Xfce |
 | Sends to and receives from your other computers | Yes | Yes | Yes |
@@ -27,7 +27,7 @@ The Mac app has been tried on macOS 27.2.1 only. The Linux app has been tried in
 
 ## Before you start
 
-This is about the downloads, so not about Linux. DeskCam has no signing certificate for Windows and is not notarised for macOS. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file.
+DeskCam has no signing certificate for Windows and is not notarised for macOS. Windows and macOS therefore warn you, and they are right to: they cannot tell you who made the file. The package for Linux is not signed either, and `apt` does not tell you so.
 
 You have two ways to be sure of what you run:
 
@@ -45,13 +45,19 @@ You have two ways to be sure of what you run:
   shasum -a 256 DeskCam.zip
   ```
 
+  Linux, in a terminal:
+
+  ```sh
+  sha256sum DeskCam-*.deb
+  ```
+
 - **Build it yourself** from the source: see the [Developer Guide](developer-guide.md#build).
 
 ## Windows 11
 
 ### Install
 
-1. Download the Windows zip from the [releases page](https://github.com/princemanjee/DeskCam/releases).
+1. Download the [Windows zip](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-windows-x64.zip). Its checksum and other versions are on the [releases page](https://github.com/princemanjee/DeskCam/releases).
 2. Right-click it and choose **Extract All...**. Extract it to a folder you will keep. Do not start DeskCam from inside the zip.
 3. Keep `DeskCam.exe` and `deskcam_source.dll` together in that folder. DeskCam needs both.
 4. Start `DeskCam.exe`.
@@ -122,7 +128,7 @@ If it says that the path does not exist, there were no settings to remove.
 
 ### Install
 
-1. Download the Mac zip from the [releases page](https://github.com/princemanjee/DeskCam/releases) and open it.
+1. Download the [Mac zip](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-mac-arm64.zip) and open it. Its checksum and other versions are on the [releases page](https://github.com/princemanjee/DeskCam/releases).
 2. Drag **DeskCam** to your Applications folder.
 3. Open it, and allow it as described below.
 
@@ -158,28 +164,23 @@ After that, macOS asks for no permission to show a window or monitor. You pick i
 
 ## Linux
 
-**There is no download yet, and DeskCam has never run on a real Linux computer.** On GNOME and Plasma it was tested on an ARM processor only, not on x86-64. If you try it, [tell me how it went](https://github.com/princemanjee/DeskCam/issues).
+**DeskCam has never run on a real Linux computer,** only in virtual machines and containers. On GNOME and Plasma it was tested on an ARM processor only, not on x86-64. If you try it, [tell me how it went](https://github.com/princemanjee/DeskCam/issues).
 
 It is made for Ubuntu 26.04. Ubuntu 24.04 is too old: its camera module cannot do what DeskCam needs.
 
-### Build the package
-
-On a Mac with [Bun](https://bun.sh) and a program that runs Linux containers, in a copy of the [source](https://github.com/princemanjee/DeskCam):
-
-```sh
-bun run linux:package
-```
-
-The package is then in `build/linux`, with a name such as `deskcam_0.9.0~beta.1_amd64.deb`. Copy it to the Ubuntu computer.
-
-You can also build it on Ubuntu itself. Install [Bun](https://bun.sh) and the packages in [this list](../../linux/Dockerfile), and run `bun run check`. The package is then in `build`. I have done that on an ARM processor only.
-
 ### Install
 
-In the folder with the package:
+Download [the package](https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb). Then, in the folder with the package:
 
 ```sh
-sudo apt install ./deskcam_*_amd64.deb
+sudo apt install ./DeskCam-0.9.0-beta.2-linux-x64.deb
+```
+
+Both in a terminal:
+
+```sh
+wget https://github.com/princemanjee/DeskCam/releases/download/v0.9.0-beta.2/DeskCam-0.9.0-beta.2-linux-x64.deb
+sudo apt install ./DeskCam-0.9.0-beta.2-linux-x64.deb
 ```
 
 What it does:
@@ -210,6 +211,18 @@ If DeskCam says *The DeskCam camera is not installed*, run the command that it n
    If it says that there is no such folder, there were no settings to remove.
 
 Updating from one version to the next has not been tried.
+
+### Build the package yourself
+
+On a Mac with [Bun](https://bun.sh) and a program that runs Linux containers, in a copy of the [source](https://github.com/princemanjee/DeskCam):
+
+```sh
+bun run linux:package
+```
+
+The package is then in `build/linux`, with a name such as `deskcam_0.9.0~beta.2_amd64.deb`. Copy it to the Ubuntu computer and install it there: `sudo apt install ./deskcam_*_amd64.deb`.
+
+You can also build it on Ubuntu itself. Install [Bun](https://bun.sh) and the packages in [this list](../../linux/Dockerfile), and run `bun run check`. The package is then in `build`. I have done that on an ARM processor only.
 
 ## Next
 

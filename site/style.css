@@ -240,6 +240,7 @@ tbody tr { border-top: 1px solid var(--rule); }
 .last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.6rem 3rem; padding: clamp(1.6rem, 4vw, 3.2rem); }
 .last .does { margin: 0; }
 .last p { margin-top: .8rem; max-width: 34rem; }
+.last p.does { margin-top: 0; max-width: none; }
 .last-stage .orange { width: 32%; right: -5%; top: -38%; }
 
 .foot { padding-block: 1.5rem 3rem; font-size: .98rem; }
