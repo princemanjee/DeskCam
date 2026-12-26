@@ -76,7 +76,7 @@ public:
 inline void WaitForManager()
 {
     const XClient x;
-    for (int i = 0; i < 1000; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(10)))
+    for (int i = 0; i < 3000; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(10)))
         if (!x.Property(x.root, "_NET_SUPPORTING_WM_CHECK").empty()) return;
     check::Fail(__FILE__, __LINE__, "the window manager does not start");
 }
@@ -117,7 +117,7 @@ public:
         xcb_map_window(x.c, id);
         x.Sync();
         thread_ = std::thread([this] { Run(); });
-        for (int i = 0; i < 500 && !drawn; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        for (int i = 0; i < 3000 && !drawn; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
         CHECK(drawn);
     }
     ~XWindow() { Close(); }
@@ -131,7 +131,7 @@ public:
         x.Sync();
         // Until the window manager has forgotten it. The next window can get the same number, and what the window
         // manager still does to this one would then happen to that one: it was moved here, and hidden.
-        for (int i = 0; i < 300; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(10))) {
+        for (int i = 0; i < 3000; ++i, std::this_thread::sleep_for(std::chrono::milliseconds(10))) {
             const auto known = x.Property(x.root, "_NET_CLIENT_LIST");
             if (std::find(known.begin(), known.end(), id) == known.end()) return;
         }

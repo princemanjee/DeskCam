@@ -6,6 +6,7 @@
 #include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <vector>
 
 namespace deskcam {
@@ -41,8 +42,15 @@ public:
         };
     }
 
-    // An app starts or stops reading.
-    void SetRead(bool on) { Set([on](Kernel& k) { k.read = on; }); }
+    // An app starts or stops reading. None can before DeskCam has opened the camera for the first time: until then it has
+    // no size, and it would keep that for as long as the app reads.
+    void SetRead(bool on)
+    {
+        Set([on](Kernel& k) {
+            if (on && !k.opened) throw std::logic_error("the test reads the camera before DeskCam has opened it");
+            k.read = on;
+        });
+    }
     void SetGone() { Set([](Kernel& k) { k.gone = true; }); }
     void SetInstalled(bool on) { Set([on](Kernel& k) { k.installed = on; }); }
 

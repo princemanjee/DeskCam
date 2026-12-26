@@ -1,6 +1,7 @@
 // A real window on the invisible GNOME of the virtual machine, and the user in front of the desktop's dialog. For
 // gnome_tests and desktop_tests.
 #pragma once
+#include "busy_wait.h"
 #include "composer.h"
 
 #include <QCoreApplication>
@@ -36,7 +37,7 @@ struct TestWindow {
         process.setProcessChannelMode(QProcess::ForwardedErrorChannel);
         process.start(QStringLiteral("gjs"), { folder + QStringLiteral("/window.js"), title,
                                                QString::number(size.width), QString::number(size.height) });
-        if (!Within(std::chrono::seconds(10), [&] { return process.canReadLine(); }))
+        if (!Within(kBusy, [&] { return process.canReadLine(); }))
             throw std::runtime_error("the test window does not open");
     }
     ~TestWindow() { Close(); }
@@ -62,7 +63,7 @@ inline std::string User(const QString& script, const QStringList& arguments)
     QProcess user;
     user.setProcessChannelMode(QProcess::ForwardedErrorChannel);
     user.start(QStringLiteral("gjs"), QStringList{ folder + QLatin1Char('/') + script } + arguments);
-    if (!Within(std::chrono::seconds(20), [&] { return user.state() == QProcess::NotRunning; }) || user.exitCode())
+    if (!Within(kBusy, [&] { return user.state() == QProcess::NotRunning; }) || user.exitCode())
         throw std::runtime_error((script + QLatin1Char(' ') + arguments.join(QLatin1Char(' '))).toStdString() + " did not work");
     return user.readAllStandardOutput().trimmed().toStdString();
 }

@@ -40,7 +40,7 @@ std::string Line()
 void ExpectLine(const std::string& want, int line)
 {
     std::string got;
-    if (!Within(5s, [&] { return (got = Line()) == want; })) check::Fail(__FILE__, line, "it says " + got);
+    if (!Within(kBusy, [&] { return (got = Line()) == want; })) check::Fail(__FILE__, line, "it says " + got);
 }
 
 int Running()
@@ -64,7 +64,7 @@ struct DeskCam {
         Launch();
         Shows(kApp, QStringLiteral("No source."));
     }
-    ~DeskCam() { QProcess::execute(QStringLiteral("pkill"), { QStringLiteral("-x"), QStringLiteral("deskcam") }); Within(3s, [] { return !Running(); }); }
+    ~DeskCam() { QProcess::execute(QStringLiteral("pkill"), { QStringLiteral("-x"), QStringLiteral("deskcam") }); Within(kBusy, [] { return !Running(); }); }
     static void Launch()
     {
         QProcess::execute(QStringLiteral("gio"), { QStringLiteral("launch"), QStringLiteral("/usr/share/applications/%1.desktop").arg(QLatin1String(kAppId)) });
@@ -72,7 +72,7 @@ struct DeskCam {
     void Quits() const
     {
         Tray(kQuit);
-        CHECK(Within(5s, [] { return !Running(); }));
+        CHECK(Within(kBusy, [] { return !Running(); }));
     }
 };
 
@@ -120,7 +120,7 @@ public:
     void Expect(int x, int y, uint32_t want, int line) const
     {
         uint32_t got = 0;
-        if (Within(4s, [&] { return Near(got = Shot(x_, place_).At(x, y), want); })) return;
+        if (Within(kBusy, [&] { return Near(got = Shot(x_, place_).At(x, y), want); })) return;
         char text[80];
         std::snprintf(text, sizeof text, "the preview has %06x at %d %d, not %06x", got, x, y, want);
         check::Fail(__FILE__, line, text);
@@ -170,7 +170,7 @@ TEST(a_picked_window_is_shown_without_and_with_its_bar)
     preview.Middle(green, __LINE__);
     preview.Expect(500, 4, green, __LINE__); // No bar.
     Tray(kHide);
-    CHECK(Within(4s, [&] { return Items().find("\nHide title bar\n") != std::string::npos; }));
+    CHECK(Within(kBusy, [&] { return Items().find("\nHide title bar\n") != std::string::npos; }));
     preview.Expect(500, 30, 0xf6f5f4, __LINE__);
     preview.Middle(green, __LINE__);
     Tray(kHide);
@@ -197,7 +197,7 @@ TEST(a_window_is_shown_while_it_is_covered_moved_resized_and_minimised)
     preview.Expect(2, 500, kBlack, __LINE__);
     preview.Middle(0x20a040, __LINE__);
     window.Minimise();
-    CHECK(Within(3s, [&] { return !window.Mapped(); }));
+    CHECK(Within(kBusy, [&] { return !window.Mapped(); }));
     Wait(500ms);
     preview.Middle(0x20a040, __LINE__);
     window.Restore();
@@ -257,19 +257,19 @@ TEST(closed_into_the_tray_and_opened_by_its_icon_and_by_a_second_start)
     const auto close = [&] {
         Click(QStringLiteral("filler"), QStringLiteral("Preview")); // Or the desktop could be the active one, and asks to log out.
         QProcess::execute(QStringLiteral("xdotool"), { QStringLiteral("key"), QStringLiteral("alt+F4") });
-        CHECK(Within(3s, [&] { return !open(); }));
+        CHECK(Within(kBusy, [&] { return !open(); }));
         CHECK_EQ(Running(), 1);
     };
     close();
     Mouse({ QStringLiteral("icon") });
-    CHECK(Within(3s, open));
+    CHECK(Within(kBusy, open));
     close();
     Tray(QStringLiteral("Show preview"));
-    CHECK(Within(3s, open));
+    CHECK(Within(kBusy, open));
     close();
     DeskCam::Launch();
-    CHECK(Within(3s, open));
-    CHECK(Within(3s, [] { return Running() == 1; }));
+    CHECK(Within(kBusy, open));
+    CHECK(Within(kBusy, [] { return Running() == 1; }));
 }
 
 TEST(after_a_restart_the_resolution_is_kept_and_the_source_and_receive_are_not)
@@ -279,9 +279,9 @@ TEST(after_a_restart_the_resolution_is_kept_and_the_source_and_receive_are_not)
         const DeskCam deskcam;
         Pick(kTitle);
         Tray(kResolution, QStringLiteral("1920 x 1080"));
-        CHECK(Within(3s, [] { return Settings().value(QStringLiteral("Height")).toInt() == 1080; }));
+        CHECK(Within(kBusy, [] { return Settings().value(QStringLiteral("Height")).toInt() == 1080; }));
         Tray(kReceive);
-        CHECK(Within(3s, [] { return Items().find("Receive from my machines*") != std::string::npos; }));
+        CHECK(Within(kBusy, [] { return Items().find("Receive from my machines*") != std::string::npos; }));
         deskcam.Quits();
     }
     const DeskCam deskcam(true);

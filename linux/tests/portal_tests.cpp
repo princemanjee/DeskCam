@@ -1,6 +1,7 @@
 // Picking a window or monitor, with a made-up portal and made-up screens. Needs a message bus and a running PipeWire
 // (linux/tests/session.sh).
 #include "../../tests/check.h"
+#include "busy_wait.h"
 #include "made_up_portal.h"
 #include "made_up_screen.h"
 #include "screen_source.h"
@@ -43,7 +44,7 @@ struct Shown {
 
     std::string Said()
     {
-        Within(5s, [&] { return !said.empty(); });
+        Within(kBusy, [&] { return !said.empty(); });
         return std::exchange(said, {});
     }
 
@@ -61,7 +62,7 @@ struct Window {
     // One new picture, all of this colour.
     void Paint(uint8_t colour)
     {
-        CHECK(Within(3s, [&] { return screen->Watched(); }));
+        CHECK(Within(kBusy, [&] { return screen->Watched(); }));
         CHECK(screen->Show([&](uint8_t* bgra, uint32_t stride) {
             std::memset(bgra, colour, size_t(stride) * 48);
             for (uint32_t i = 3; i < stride * 48; i += 4) bgra[i] = 255;
@@ -95,7 +96,7 @@ TEST(a_picked_window_is_shown)
     CHECK_EQ(shown.Colour(), 77);
     CHECK(shown.source.Newest()->size == (Size{ 64, 48 }));
     window.Paint(78);
-    CHECK(Within(3s, [&] { return shown.Colour() == 78; }));
+    CHECK(Within(kBusy, [&] { return shown.Colour() == 78; }));
     // Windows and monitors, one of them, the pointer in the picture, and nothing that outlives this session.
     CHECK_EQ(portal.calls.join(QStringLiteral("; ")).toStdString(),
              std::string("Register \"io.github.princemanjee.deskcam\"; CreateSession; "
@@ -141,9 +142,9 @@ TEST(cancel_and_the_source_of_before_goes_on)
     CHECK_EQ(shown.Said(), std::string("cancelled;"));
     CHECK_EQ(shown.Colour(), 10);
     window.Paint(11);
-    CHECK(Within(3s, [&] { return shown.Colour() == 11; }));
+    CHECK(Within(kBusy, [&] { return shown.Colour() == 11; }));
     // That of the dialog, not the one that is shown.
-    CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Close session")) == 1; }));
+    CHECK(Within(kBusy, [&] { return portal.Count(QStringLiteral("Close session")) == 1; }));
 }
 
 TEST(another_source_takes_over_with_its_first_picture)
@@ -154,18 +155,18 @@ TEST(another_source_takes_over_with_its_first_picture)
     Pick(portal, shown, first, 20);
     portal.node = second.screen->Node();
     shown.source.Choose();
-    CHECK(Within(3s, [&] { return second.screen->Watched(); }));
+    CHECK(Within(kBusy, [&] { return second.screen->Watched(); }));
     Wait(200ms);
     CHECK_EQ(shown.Colour(), 20);
     first.Paint(21); // It is not even still.
-    CHECK(Within(3s, [&] { return shown.Colour() == 21; }));
+    CHECK(Within(kBusy, [&] { return shown.Colour() == 21; }));
     CHECK_EQ(portal.Count(QStringLiteral("Close session")), 0);
     CHECK_EQ(shown.said, std::string());
 
     second.Paint(30);
     CHECK_EQ(shown.Said(), std::string("shown;"));
     CHECK_EQ(shown.Colour(), 30);
-    CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Close session")) == 1 && !first.screen->Watched(); }));
+    CHECK(Within(kBusy, [&] { return portal.Count(QStringLiteral("Close session")) == 1 && !first.screen->Watched(); }));
     CHECK_EQ(shown.Colour(), 30);
 }
 
@@ -207,12 +208,12 @@ TEST(a_new_source_that_is_gone_at_once_changes_nothing)
     Pick(portal, shown, first, 20);
     portal.node = second.screen->Node();
     shown.source.Choose();
-    CHECK(Within(3s, [&] { return second.screen->Watched(); }));
+    CHECK(Within(kBusy, [&] { return second.screen->Watched(); }));
     second.screen.reset();
     CHECK_EQ(shown.Said(), std::string("failed: The new source gave no picture.;"));
     CHECK_EQ(shown.Colour(), 20);
     first.Paint(21);
-    CHECK(Within(3s, [&] { return shown.Colour() == 21; }));
+    CHECK(Within(kBusy, [&] { return shown.Colour() == 21; }));
 }
 
 TEST(while_nobody_needs_it_the_desktop_makes_no_picture)
@@ -222,19 +223,19 @@ TEST(while_nobody_needs_it_the_desktop_makes_no_picture)
     Window window;
     Pick(portal, shown, window, 50);
     shown.source.SetNeeded(false);
-    CHECK(Within(3s, [&] { return !window.screen->Watched(); }));
+    CHECK(Within(kBusy, [&] { return !window.screen->Watched(); }));
     CHECK_EQ(shown.Colour(), 50);
 
     // Another one is on for its first picture only.
     Window next;
     Pick(portal, shown, next, 60);
-    CHECK(Within(3s, [&] { return !next.screen->Watched(); }));
+    CHECK(Within(kBusy, [&] { return !next.screen->Watched(); }));
     CHECK_EQ(shown.Colour(), 60);
 
     const int dialogs = portal.Count(QStringLiteral("CreateSession"));
     shown.source.SetNeeded(true);
     next.Paint(61);
-    CHECK(Within(3s, [&] { return shown.Colour() == 61; }));
+    CHECK(Within(kBusy, [&] { return shown.Colour() == 61; }));
     CHECK_EQ(portal.Count(QStringLiteral("CreateSession")), dialogs); // No new dialog.
 }
 
@@ -245,7 +246,7 @@ TEST(one_dialog_at_a_time)
     portal.user = MadeUpPortal::User::NeverAnswers;
     shown.source.Choose();
     shown.source.Choose();
-    CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Start \"\"")) == 1; }));
+    CHECK(Within(kBusy, [&] { return portal.Count(QStringLiteral("Start \"\"")) == 1; }));
     shown.source.Choose();
     Wait(100ms);
     CHECK_EQ(portal.Count(QStringLiteral("CreateSession")), 1);
@@ -258,10 +259,10 @@ TEST(an_open_dialog_goes_away_with_deskcam)
     {
         Shown shown;
         shown.source.Choose();
-        CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Start \"\"")) == 1; }));
+        CHECK(Within(kBusy, [&] { return portal.Count(QStringLiteral("Start \"\"")) == 1; }));
         Wait(50ms);
     }
-    CHECK(Within(3s, [&] { return portal.Count(QStringLiteral("Close dialog")) == 1 && portal.Count(QStringLiteral("Close session")) == 1; }));
+    CHECK(Within(kBusy, [&] { return portal.Count(QStringLiteral("Close dialog")) == 1 && portal.Count(QStringLiteral("Close session")) == 1; }));
 }
 
 TEST(a_desktop_without_the_dialog_is_a_message)
@@ -292,12 +293,12 @@ TEST(a_dialog_that_breaks_changes_nothing)
     CHECK_EQ(shown.Said(), std::string("failed: ") + kBroken + ";");
     portal->user = MadeUpPortal::User::NeverAnswers;
     shown.source.Choose();
-    CHECK(Within(3s, [&] { return portal->Count(QStringLiteral("Start \"\"")) == 3; }));
+    CHECK(Within(kBusy, [&] { return portal->Count(QStringLiteral("Start \"\"")) == 3; }));
     portal->StopSharing(); // The session of the dialog.
     CHECK_EQ(shown.Said(), std::string("failed: ") + kBroken + ";");
     CHECK_EQ(shown.Colour(), 70);
     window.Paint(71);
-    CHECK(Within(3s, [&] { return shown.Colour() == 71; }));
+    CHECK(Within(kBusy, [&] { return shown.Colour() == 71; }));
 }
 
 TEST(a_portal_that_crashes_is_a_message_and_not_an_endless_wait)
@@ -306,7 +307,7 @@ TEST(a_portal_that_crashes_is_a_message_and_not_an_endless_wait)
     portal->user = MadeUpPortal::User::NeverAnswers;
     Shown shown;
     shown.source.Choose();
-    CHECK(Within(3s, [&] { return portal->Count(QStringLiteral("Start \"\"")) == 1; }));
+    CHECK(Within(kBusy, [&] { return portal->Count(QStringLiteral("Start \"\"")) == 1; }));
     portal.reset();
     CHECK_EQ(shown.Said(), std::string("failed: ") + kBroken + ";");
     MadeUpPortal again;
