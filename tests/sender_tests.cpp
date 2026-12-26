@@ -703,18 +703,68 @@ TEST(frames_go_out_only_while_the_picture_is_in_use_and_in_its_size)
         CHECK_EQ(frames[i].key, i == 0 || frames[i].size != frames[i - 1].size || i == count);
 }
 
+namespace {
+// What this PC can do at this moment: the least that a sender has to do for a picture, 30 times a second, with the
+// sender's rule for one that is late. It draws the same picture and encodes it with the same encoder, and sends
+// nothing. On a PC whose processor and graphics card are busy with other programs it makes fewer than 30, and so
+// does any sender.
+struct Beside {
+    Beside()
+    {
+        thread = std::jthread([this](std::stop_token stop) {
+            winrt::init_apartment();
+            try {
+                const winrt::handle timer(winrt::check_pointer(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS)));
+                H264Encoder encoder(k1080, 10'000'000, H264Encoder::Kind::Any);
+                constexpr uint64_t kEach = 1'000'000 / 30;
+                uint64_t due = Us();
+                for (uint64_t n = 0; !stop.stop_requested(); ++n) {
+                    if (const uint64_t now = Us(); now < due) {
+                        LARGE_INTEGER wait;
+                        wait.QuadPart = -int64_t((due - now) * 10);
+                        SetWaitableTimer(timer.get(), &wait, 0, nullptr, nullptr, FALSE);
+                        WaitForSingleObject(timer.get(), 100);
+                    }
+                    const uint64_t now = Us();
+                    due = std::max(due + kEach, now - kEach); // Late ones are not made up for, as in the sender.
+                    bool key = false;
+                    encoder.Encode(Drawing(k1080, n), now, key);
+                    ++made;
+                }
+            } catch (...) {
+                failed = true;
+            }
+            winrt::uninit_apartment();
+        });
+    }
+    std::atomic<int> made = 0;
+    std::atomic<bool> failed = false;
+    std::jthread thread; // Last: it uses the rest.
+};
+}
+
+// A sender on a PC that has the time makes 30 pictures a second, and 28 at least. On a PC that is busy with other
+// programs no sender can, and the limit of 28 said nothing about the sender: with the processor near 100 percent and
+// the graphics card in use, the sender of before this test made 4.7 to 30 in such a stretch. So the sender is held
+// against what the PC does in the same 3 seconds, beside it: 28 for every 30 of that. On a PC that has the time that
+// is the 28 of before. A sender that is slow by itself still fails.
 TEST(thirty_pictures_a_second)
 {
     Script script(Join({ kWelcome, CameraMessage(k1080, true) }));
     Pc pc(script.port, {}, OnGpu);
+    Beside beside;
     CHECK(script.WaitForMoreThan(15));
+    CHECK(WaitFor([&] { return beside.made > 15 || beside.failed; }, kBusy));
     CHECK(check::OneOfThree([&] {
         const auto from = script.Frames().size();
+        const int madeBefore = beside.made;
         const uint64_t begin = Us();
         Sleep(3000);
-        const double each = double(script.Frames().size() - from) / (double(Us() - begin) / 1e6);
-        std::printf("      %.1f pictures a second at 1920x1080\n", each);
-        return each > 28 && each < 31;
+        const double seconds = double(Us() - begin) / 1e6;
+        const double each = double(script.Frames().size() - from) / seconds;
+        const double can = std::min(30.0, double(beside.made - madeBefore) / seconds);
+        std::printf("      %.1f pictures a second at 1920x1080, where this PC can %.1f now\n", each, can);
+        return !beside.failed && each > can * 28 / 30 && each < 31;
     }));
 }
 
