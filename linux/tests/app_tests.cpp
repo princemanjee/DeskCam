@@ -1088,9 +1088,12 @@ TEST(send_is_off_after_a_restart)
     const QSettings settings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings));
     for (const auto& key : settings.allKeys()) CHECK(key.startsWith(QStringLiteral("AllowedMachines/")));
     SendTest t(true);
-    const auto off = [&](const QString& line) {
+    const auto unsent = [&] {
         CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
         CHECK(!t.Arrow());
+    };
+    const auto off = [&](const QString& line) {
+        unsent();
         CHECK_EQ(t.Line().toStdString(), line.toStdString());
         CHECK_EQ(t.OtherLine().toStdString(), kWaiting.toStdString()); // Nobody came: it would say who, or who had been there.
     };
@@ -1106,6 +1109,11 @@ TEST(send_is_off_after_a_restart)
     CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
     off(QStringLiteral("Showing a window"));
     CHECK_EQ(t.there.Middle(), 16); // Black: the window went nowhere.
+    // And it does not begin a moment later either. No state tells that, so this one is watched for a second.
+    for (int i = 0; i < 20; ++i) {
+        Within(50ms, [] { return false; });
+        unsent();
+    }
     CHECK(t.notifications.shown.isEmpty());
 }
 
