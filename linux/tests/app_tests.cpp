@@ -1084,23 +1084,37 @@ TEST(send_is_off_after_a_restart)
         CHECK(t.quit);
         CHECK(Within(kBusy, [&] { return t.OtherSays(kWaiting + QStringLiteral("\nBlack: test-sender stopped sending.")); }));
     }
+    // Nothing is kept that it could start to send from.
+    const QSettings settings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings));
+    for (const auto& key : settings.allKeys()) CHECK(key.startsWith(QStringLiteral("AllowedMachines/")));
     SendTest t(true);
-    const auto off = [&] {
+    const auto unsent = [&] {
         CHECK(t.Items().contains(kSendTo) && !t.Items().contains(kStopSending));
         CHECK(!t.Arrow());
-        CHECK_EQ(t.Line().toStdString(), kNoSource.toStdString());
+    };
+    const auto off = [&](const QString& line) {
+        unsent();
+        CHECK_EQ(t.Line().toStdString(), line.toStdString());
         CHECK_EQ(t.OtherLine().toStdString(), kWaiting.toStdString()); // Nobody came: it would say who, or who had been there.
     };
     CHECK(t.Says(kNoSource));
-    off();
-    CHECK(t.Offers(QStringLiteral("(test-mac (offline)); test-receiver"))); // Now it also knows where it could send to.
+    off(kNoSource);
+    // Nothing tells that something will never happen. So the restarted DeskCam gets as far as two things that take it a
+    // while, and it must not have begun to send at either. Now it knows where it could send to,
+    CHECK(t.Offers(QStringLiteral("(test-mac (offline)); test-receiver")));
+    off(kNoSource);
+    // and now its own camera has the picture of a newly picked window.
+    t.camera.SetRead(true);
+    t.Pick(255);
+    CHECK(Within(kBusy, [&] { return t.camera.Middle() == 235; }));
+    off(QStringLiteral("Showing a window"));
+    CHECK_EQ(t.there.Middle(), 16); // Black: the window went nowhere.
+    // And it does not begin a moment later either. No state tells that, so this one is watched for a second.
     for (int i = 0; i < 20; ++i) {
         Within(50ms, [] { return false; });
-        off();
+        unsent();
     }
     CHECK(t.notifications.shown.isEmpty());
-    QSettings settings(QStringLiteral("DeskCam"), QLatin1String(kTestInstance.settings));
-    for (const auto& key : settings.allKeys()) CHECK(key.startsWith(QStringLiteral("AllowedMachines/")));
 }
 
 TEST(send_stops_with_a_reason_and_comes_back_after_a_loss)
